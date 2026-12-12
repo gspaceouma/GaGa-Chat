@@ -20,6 +20,17 @@ class GagaTiledMapMathTest {
     }
 
     @Test
+    fun tileRequestsPrioritizePinTileThenExpandOutward() {
+        val order = mapTileRequestOrder(1, 2)
+        assertEquals(15, order.size)
+        assertEquals(15, order.distinct().size)
+        assertEquals(0 to 0, order.first())
+        assertTrue(order.indexOf(0 to 0) < order.indexOf(1 to 0))
+        assertTrue(order.indexOf(1 to 0) < order.indexOf(1 to 1))
+        assertTrue(order.indexOf(1 to 1) < order.indexOf(1 to 2))
+    }
+
+    @Test
     fun worldCoordinateRoundTripsRepresentativeCoordinate() {
         val originalLatitude = 37.7749
         val originalLongitude = -122.4194

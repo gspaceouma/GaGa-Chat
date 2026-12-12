@@ -22,7 +22,7 @@
       {"client_id":"685284450078-umvgd4qu0uc1js0lauv6pj2ehj6iebke.apps.googleusercontent.com","certificate_hash":"b5fd2c337522776356dd15e3e5c195a31508c0ed","note":"Play App Signing deployment key"}
     ]
   },
-  "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjamdiYm1mcWRrdWNmcHFqeGFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNTYyOTAsImV4cCI6MjEwMjgzMjI5MH0.aB0eNNa9O8Kzg6dXJHoF-ccJhXzz0t0bRch6O6j6rupMs",
+  "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjamdiYm1mcWRrdWNmcHFqeGFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNTYyOTAsImV4cCI6MjEwMjgzMjI5MH0.aB0eNNa9O8Kzg6dXJoF-ccJhXzz0t0bRchO6j6rupMs",
   "firebase_capabilities": {
     "plan": "spark",
     "fcm": true,

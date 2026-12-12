@@ -8,10 +8,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performScrollTo
@@ -73,7 +69,7 @@ class ReferenceSharingTest {
         // Capture the Compose root rather than UiAutomation's transient window
         // surface; the latter intermittently saved the empty host Activity while
         // the modal sheet was already present in the Compose semantics tree.
-        val capture = compose.onAllNodes(isRoot() and hasAnyDescendant(hasText("Send to chat")))[0]
+        val capture = compose.onNodeWithTag("media-actions-sheet")
             .captureToImage().asAndroidBitmap()
         File(directory, "media-actions.png").outputStream().use {
             capture.compress(Bitmap.CompressFormat.PNG, 100, it)

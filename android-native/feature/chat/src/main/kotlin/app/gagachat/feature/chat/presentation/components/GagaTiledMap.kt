@@ -210,7 +210,7 @@ fun GagaTiledMap(
         LaunchedEffect(centerTileX, centerTileY, zoomLevel, halfX, halfY) {
             activeTileOffsets = listOf(0 to 0)
             for (offset in tileRequestOrder.drop(1)) {
-                delay(120)
+                delay(35)
                 activeTileOffsets = activeTileOffsets + offset
             }
         }

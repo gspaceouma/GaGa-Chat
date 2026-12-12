@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
+import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -198,6 +199,21 @@ fun GagaTiledMap(
         val tileRequestOrder = remember(halfX, halfY) {
             mapTileRequestOrder(halfX, halfY)
         }
+        val centerTileX = floor(centerX).toInt()
+        val centerTileY = floor(centerY).toInt()
+
+        // Compose starts every AsyncImage request as soon as it enters the tree.
+        // Merely sorting the children does not serialize network work. Add tiles
+        // in a short centre-out queue so a large viewport cannot burst 20–30
+        // requests at once against the public raster endpoint.
+        var activeTileOffsets by remember { mutableStateOf(listOf(0 to 0)) }
+        LaunchedEffect(centerTileX, centerTileY, zoomLevel, halfX, halfY) {
+            activeTileOffsets = listOf(0 to 0)
+            for (offset in tileRequestOrder.drop(1)) {
+                delay(120)
+                activeTileOffsets = activeTileOffsets + offset
+            }
+        }
 
         Box(
             Modifier
@@ -208,9 +224,9 @@ fun GagaTiledMap(
                     scaleY = layerScale
                 },
         ) {
-            for ((dx, dy) in tileRequestOrder) {
-                val tx = floor(centerX).toInt() + dx
-                val ty = floor(centerY).toInt() + dy
+            for ((dx, dy) in activeTileOffsets) {
+                val tx = centerTileX + dx
+                val ty = centerTileY + dy
                 // No vertical wrap: past the poles there is no map.
                 if (ty < 0 || ty >= maxTile) continue
                 val wrapped = ((tx % maxTile) + maxTile) % maxTile

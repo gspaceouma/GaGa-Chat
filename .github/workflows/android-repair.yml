@@ -74,6 +74,8 @@ jobs:
           gradle-version: '8.11.1'
       - name: Verify production artifact gate regression tests
         run: python3 -m unittest discover -s android-native/ci -p 'test_verify_production_release.py' -v
+      - name: Verify release version consistency
+        run: python3 -m unittest discover -s android-native/ci -p 'test_release_version_consistency.py' -v
       - name: Enforce Google Play update-install policy
         run: python3 -m unittest discover -s android-native/ci -p 'test_play_update_policy.py' -v
       - name: Verify the active signing identity and certificate pins
@@ -183,7 +185,7 @@ jobs:
       - name: Production release gate (never upload an unsigned build as Play-ready)
         if: always()
         env:
-          GAGA_PRODUCTION_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') }}
+          GAGA_PRODUCTION_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
         run: |
           if [ -f deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk ] && [ -f deliverables/GaGa-${GAGA_VERSION}-release-unsigned.aab ]; then
             if [ "$GAGA_PRODUCTION_RELEASE" = 'true' ]; then

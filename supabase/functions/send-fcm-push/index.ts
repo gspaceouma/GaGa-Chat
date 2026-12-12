@@ -65,6 +65,15 @@ Deno.serve(async req => {
     return json({ error: "INVALID_PUSH_REQUEST" }, 400);
   }
   try {
+    // Regional policy is authoritative for provider routing. Unassigned legacy
+    // accounts remain FCM-compatible; assigned accounts fail closed unless an
+    // active, signature-verified policy explicitly permits FCM.
+    const regionalPushAllowed = await (await rest("rpc/gaga_regional_push_allowed", {
+      method: "POST", body: JSON.stringify({ p_user_id: body.user_id, p_provider: "FCM" }),
+    })).json();
+    if (regionalPushAllowed !== true) {
+      return json({ success: true, sent: 0, reason: "regional_policy_blocked", dry_run: body.dry_run === true });
+    }
     const devices = await (await rest(`user_devices?select=push_token&user_id=eq.${body.user_id}&revoked_at=is.null&push_token=not.is.null`)).json();
     const tokens: string[] = devices.map((d: { push_token: string }) => d.push_token).filter(Boolean);
     const dryRun = body.dry_run === true;

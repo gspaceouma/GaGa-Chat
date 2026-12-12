@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Tokens delivered by an emailed auth link that returned to the app through the
- * `https://oumaga-chat-app.web.app/auth-callback` App Link.
+ * `https://gagachat.app/auth-callback` App Link (the previous web.app host remains accepted for compatibility).
  *
  * On the free tier Supabase's built-in mailer cannot embed a one-time code, so
  * every sign-in / recovery email contains a link. Redirecting that link back

@@ -1,72 +1,60 @@
-# GaGa Chat website — SEO recovery and Search Console
+# GaGa Chat — official domain and Search Console
 
-## Scope of this branch
+## Canonical public identity
 
-This branch improves the public website's brand identity and technical search metadata. It does not change Android application code, authentication, wallet services, payment processing, Firebase rules, release artifacts or Play Console publication.
+- Official website: https://gagachat.app/
+- Official Android download page: https://gagachat.app/download
+- Official links hub: https://gagachat.app/links
+- Privacy: https://gagachat.app/privacy
+- Terms: https://gagachat.app/terms
+- Account deletion: https://gagachat.app/delete-account
+- Firebase Hosting project/site: `oumaga-chat-app`
+- Firebase default hostname remains available as a technical fallback: `oumaga-chat-app.web.app`
 
-The public positioning is **GaGa Chat — an Android messaging app for private conversations, group chats, voice and video calls, and media sharing**. The homepage does not promote the deferred GaGa Today experience. Wallet is described as in development and is not represented as an available payment service.
+The custom domain was reported restored by the site owner on 11 December 2026. The source branch now sets `gagachat.app` as the canonical host in page metadata, structured data, sitemap and robots.txt. This does not prove that Firebase currently reports the custom domain as Connected or that the new source has been deployed; verify the live Hosting domain status after deployment.
 
-## Changes in this branch
+## Release truth
 
-- Branded homepage title and H1 explicitly identify GaGa Chat and Android messaging.
-- Homepage description, Open Graph and X/Twitter descriptions focus on messaging, group conversations, calling and media sharing.
-- Homepage copy removes deferred Today/daily-planning features and fictional wallet balances/transactions.
-- Wallet wording clearly says the product is in development and not currently offered as a payment service through the website.
-- Homepage and Android download page structured data use the version shown on the official download page: **2.9.2**.
-- Download-page descriptions no longer advertise daily planning and include SoftwareApplication structured data.
-- A stable in-page group-chat anchor supports navigation to the group chat feature.
-- Existing Google Search Console HTML verification token remains unchanged in the homepage head.
-- Existing canonical URLs, sitemap, robots.txt, clean URLs, account-deletion page and noindex app deep-link fallback are preserved.
-- SEO regression tests cover brand positioning, release-version consistency and deferred-feature messaging.
+The current production release is **GaGa Chat 2.11.0, versionCode 91**. Its APK is the signed release asset in the `gspaceouma/GaGa-Chat` repository. The public update registry must not advertise the retired 2.14.0 or 2.15.0 builds. The 2.11.1 / versionCode 92 candidate is not advertised until its APK, AAB, signing identity and release gate have been verified and the release is deliberately published.
 
-## Public URLs in the sitemap
+The Play channel remains versionCode 0 until an actual Play listing and rollout are confirmed. Do not invent a Play Store URL or claim Play availability.
 
-The sitemap intentionally contains only canonical public pages:
+## Technical SEO implemented in source
 
-- https://oumaga-chat-app.web.app/
-- https://oumaga-chat-app.web.app/download
-- https://oumaga-chat-app.web.app/privacy
-- https://oumaga-chat-app.web.app/terms
-- https://oumaga-chat-app.web.app/delete-account
+- One canonical `https://gagachat.app` URL for each indexable public page.
+- Open Graph and X/Twitter cards use the official domain and the GaGa Chat image.
+- Organization, WebSite and SoftwareApplication JSON-LD use the official domain and cross-linked IDs.
+- Organization structured data links to the official source repository (`https://github.com/gspaceouma/GaGa-Chat`).
+- SoftwareApplication metadata describes the Android communication app and current production version.
+- No fabricated reviews or aggregate ratings.
+- `robots.txt` references the official sitemap.
+- Sitemap lists the homepage, download, official links hub, privacy, terms and account-deletion pages.
+- App deep-link fallback remains `noindex`.
+- The web manifest now uses the GaGa brand palette and describes currently available messaging/calling features.
+- Firebase CLI project references are aligned to `oumaga-chat-app`; both Hosting configs use the same site.
+- Download redirects and update registry point to the verified 2.11.0 Build 91 APK, not the retired 2.15.0 release.
 
-Do not add private chat, call, profile or app deep-link URLs to the sitemap. The app-link fallback at `/open` should remain noindex.
+## Search Console steps after deployment
 
-## Source validation
+1. Add a **Domain property** for `gagachat.app` in Google Search Console.
+2. Complete the DNS TXT verification using the exact value generated by Search Console. The old verification tokens in the HTML source were created for earlier properties; do not assume they verify the new domain property.
+3. Optionally add the URL-prefix property `https://gagachat.app/` and use a verification method generated for that exact property.
+4. Submit `https://gagachat.app/sitemap.xml`.
+5. Inspect the homepage, download page and official links hub with URL Inspection and request indexing.
+6. Confirm Google can fetch the canonical pages, logo, Open Graph image, robots file and sitemap.
+7. Monitor queries such as `GaGa Chat`, `GaGa Chat Android`, `GaGa messenger`, `GaGa video calls`, and branded navigational searches.
+8. Review Search Console indexing, duplicate canonical selection, Core Web Vitals, mobile usability and structured-data reports over subsequent crawls.
 
-Run from the repository root:
+Search engines decide indexing and rankings. SEO cannot guarantee the first result for the broad word “GaGa”, which is also used by unrelated products and brands. The objective is to establish a consistent and authoritative result for **GaGa Chat** and its official domain.
 
-```bash
-python3 -m unittest discover -s hosting/tests -p 'test_seo.py'
-```
+## Deployment boundary
 
-These are source-level regression checks. Passing them does not prove that Firebase Hosting has been deployed, Google Search Console ownership is verified, Google has indexed the updated pages, or rankings have changed.
+This branch changes website source and release metadata only. It does not deploy Firebase Hosting, edit Namecheap DNS, alter Firebase Authentication redirect allow-lists, change Supabase Auth settings, publish a new APK, upload an AAB to Play, or request indexing. Those live actions require separate verification and authorization.
 
-## Deployment — manual approval required
-
-After reviewing and merging the pull request, deploy **Hosting only** using an authorized Firebase CLI session:
+After reviewing and merging the pull request, deploy Hosting only from the repository root:
 
 ```bash
 firebase deploy --only hosting --project oumaga-chat-app
 ```
 
-Before deploying, confirm that the Firebase CLI configuration serves `hosting/public` for the intended Hosting site and that the production custom domain is attached to that site. The repository contains more than one Firebase Hosting configuration; do not run `firebase init` as part of this SEO change.
-
-No deployment has been performed by this branch.
-
-## Post-deployment checklist
-
-1. Open https://oumaga-chat-app.web.app/ and verify HTTP 200, rendered content, the canonical URL and the Google verification meta tag in the page source.
-2. Open https://oumaga-chat-app.web.app/download and verify the current download version, canonical URL, APK link and SHA-256 information.
-3. Verify https://oumaga-chat-app.web.app/robots.txt and https://oumaga-chat-app.web.app/sitemap.xml return successfully; confirm the sitemap contains exactly the five public URLs above.
-4. Test clean-URL redirects for `/download.html`, `/privacy.html`, `/terms.html` and `/delete-account.html`.
-5. In the **URL-prefix** Search Console property `https://oumaga-chat-app.web.app/`, use the HTML-tag verification method and confirm ownership. A Domain property requires DNS TXT verification; the HTML tag alone does not verify it.
-6. Submit `https://oumaga-chat-app.web.app/sitemap.xml` in Search Console and inspect the homepage and download page. Request indexing for canonical public pages only. Google controls indexing and ranking.
-7. Check mobile rendering, accessibility, social-card image loading, HTTPS, Core Web Vitals and structured data with live tools.
-8. Monitor branded searches for `GaGa Chat`, `GaGa Chat Android`, `GaGa messaging app` and relevant feature queries. Do not promise a ranking position or removal of unrelated apps from search results.
-
-## Release and privacy safeguards
-
-- Do not add a Google Play link until the exact public listing URL is confirmed.
-- Do not claim that Wallet, deposits, withdrawals, coins or cross-border payments are available unless the production service is actually released and legally supported.
-- Do not change `hosting/public/app-updates/android.json`, release redirects, APKs, signing keys, Firebase Admin credentials, Play Console settings, Firebase rules or backend schemas in this SEO branch.
-- The Google verification HTML file `hosting/public/googlec61001ae56256580.html` remains untouched.
+Then complete the Search Console steps above. Do not use `firebase init` or deploy Firestore/Storage rules as part of this website update.

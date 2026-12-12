@@ -1,4 +1,6 @@
 # GaGa Chat — Phase 0 Repository Audit & Verified Implementation Matrix
+> **Domain status update — 11 December 2026:** The owner has confirmed that `gagachat.app` is restored and working. The old migration narrative below records the temporary outage and should be read as historical evidence, not current configuration. Current source now treats `https://gagachat.app` as the primary website, App Links, auth callback, profile-share and updater origin, while retaining `oumaga-chat-app.web.app` as a compatibility host. See [DNS_AND_SEARCH_CONSOLE.md](DNS_AND_SEARCH_CONSOLE.md) for the current operating policy.
+
 
 **Repository:** `gspaceouma/GaGa` @ `main` (`97ac1bd`, "2.10.0 — media frontend (compression, stickers, GIF) + build setup (#14)")
 **Audit date:** current working session

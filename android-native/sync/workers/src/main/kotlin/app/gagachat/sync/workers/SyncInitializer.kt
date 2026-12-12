@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 class SyncInitializer @Inject constructor(
     private val outboxScheduler: OutboxScheduler,
     private val mediaRepository: MediaRepository,
+    private val offlineSyncManager: OfflineSyncManager,
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) {
     fun start() {
@@ -29,6 +30,7 @@ class SyncInitializer @Inject constructor(
         outboxScheduler.enqueueMediaUpload()
         applicationScope.launch {
             try {
+                offlineSyncManager.requeuePendingMessages()
                 mediaRepository.processQueue()
             } catch (t: kotlinx.coroutines.CancellationException) {
                 throw t

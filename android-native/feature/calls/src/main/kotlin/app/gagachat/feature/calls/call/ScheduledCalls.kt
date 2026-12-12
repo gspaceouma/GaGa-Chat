@@ -29,7 +29,7 @@ data class ScheduledCall(
         val kind = if (isVideo) "video" else "audio"
         // Firebase Hosting default domain is the only canonical origin; the
         // former custom domain has been removed from the product.
-        return "https://oumaga-chat-app.web.app/chat/$conversationId?call=$kind&at=$startAtMillis"
+        return "https://gagachat.app/chat/$conversationId?call=$kind&at=$startAtMillis"
     }
 
     fun endAtMillis(): Long = startAtMillis + durationMinutes * 60_000L

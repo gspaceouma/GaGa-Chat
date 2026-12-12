@@ -1,6 +1,8 @@
 package app.gagachat.core.database.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Upsert
 import app.gagachat.core.database.entity.MessageEntity
@@ -11,6 +13,10 @@ interface MessageDao {
 
     @Upsert
     suspend fun upsert(message: MessageEntity)
+
+    /** Inserts only when neither the local primary key nor unique client ID exists. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(message: MessageEntity): Long
 
     @Upsert
     suspend fun upsertAll(messages: List<MessageEntity>)

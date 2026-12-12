@@ -241,7 +241,7 @@ private fun SearchTab(
             Spacer(Modifier.height(GagaDimens.space4))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = state.profileLink.ifBlank { "https://oumaga-chat-app.web.app/profile/…" },
+                    text = state.profileLink.ifBlank { "https://gagachat.app/profile/…" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,

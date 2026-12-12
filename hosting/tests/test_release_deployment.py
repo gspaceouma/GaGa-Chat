@@ -122,7 +122,7 @@ class DeploymentGateTest(unittest.TestCase):
         """The retired custom domain must be gone from the guard's host list."""
         self.assertEqual(
             deployment.LIVE_MANIFEST_URLS,
-            ("https://oumaga-chat-app.web.app/app-updates/android.json",),
+            ("https://gagachat.app/app-updates/android.json",),
         )
 
 

@@ -82,13 +82,26 @@ class ChatConversationLayoutTest {
         compose.onNodeWithTag("chat-call-card").performClick()
         assertEquals(true, videoCall)
         save("compact-light")
-        compose.onNodeWithTag("chat-message-input").performTextInput("Hello")
+        compose.onNodeWithTag("chat-message-input").assertIsDisplayed().performClick().performTextInput("Hello")
+        compose.onNodeWithTag("chat-message-input").assertTextContains("Hello")
         compose.onNodeWithContentDescription("Send message").assertIsDisplayed().performClick()
         assertEquals(1, sent)
         compose.onNodeWithContentDescription("Record voice message").assertIsDisplayed()
         compose.onNodeWithText("Sample Contact").assertIsDisplayed()
         save("keyboard-input")
     }
+    @Test fun messengerQuickShareActionsStayInlineAndOpenTheFullShareSheet() {
+        render()
+        compose.onNodeWithContentDescription("Open sharing options").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Send photos").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Take a photo").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Open sharing options").performClick()
+        compose.onNodeWithText("Share in chat").assertIsDisplayed()
+        compose.onNodeWithText("Live location").assertIsDisplayed()
+        compose.onNodeWithText("Contact card").assertIsDisplayed()
+        compose.onNodeWithText("Plan & organize").assertIsDisplayed()
+    }
+
     @Test fun locationCardIsCompactAndOpensAnInAppMap() {
         render()
         val node = compose.onNodeWithTag("chat-location-card", useUnmergedTree = true)

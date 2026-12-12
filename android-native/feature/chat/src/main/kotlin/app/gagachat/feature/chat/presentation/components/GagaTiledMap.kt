@@ -1,30 +1,66 @@
 package app.gagachat.feature.chat.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImagePainter
 import coil.compose.AsyncImage
-import kotlin.math.*
+import coil.compose.AsyncImagePainter
+import coil.request.ImageRequest
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.sinh
+import kotlin.math.tan
 
 /** Coordinate maths for the in-app tile map. Degrees are clamped to Web Mercator. */
 internal fun mapWorld(latitude: Double, longitude: Double, zoom: Int): Pair<Double, Double> {
@@ -42,11 +78,60 @@ internal fun worldCoordinate(x: Double, y: Double, zoom: Int): Pair<Double, Doub
         ((lon + 540) % 360) - 180)
 }
 
+/** One raster tile is 256dp square in the Web Mercator scheme. */
+private const val TILE_DP = 256
+
+/** Tile top-left position relative to the viewport centre, in dp. */
+internal fun mapTileOffsetDp(tileIndex: Int, centerCoordinate: Double): Double =
+    (tileIndex - centerCoordinate) * TILE_DP
+
+/** Request the centre tile first, then expand outward so the pin's map is visible
+ * before peripheral tiles finish loading on slow or rate-limited connections. */
+internal fun mapTileRequestOrder(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
+    buildList {
+        for (dy in -halfY..halfY) {
+            for (dx in -halfX..halfX) add(dx to dy)
+        }
+    }.sortedWith(
+        compareBy<Pair<Int, Int>> { abs(it.first) + abs(it.second) }
+            .thenBy { abs(it.second) }
+            .thenBy { abs(it.first) }
+            .thenBy { it.second }
+            .thenBy { it.first },
+    )
+
 /**
- * Real map tiles inside GaGa, rather than launching another application just
- * to pick a location. Tap the map to choose a new centre; +/- changes zoom.
- * Tile attribution remains visible. The original GPS fix isn't sent until
- * the user explicitly confirms in the parent dialog.
+ * Zoom range. The floor keeps the whole world in view without the projection
+ * degenerating; the ceiling is 19 because that is the deepest level the street
+ * basemap carries — at 17-19 individual buildings and house footprints are
+ * drawn, which is what makes a shared pin land on the right house rather than
+ * the right block.
+ */
+internal const val MAP_MIN_ZOOM = 3
+internal const val MAP_MAX_ZOOM = 19
+
+/** Basemap tile endpoint. Esri's street map is key-free and carries roads,
+ *  building footprints and house numbers down to zoom 19. */
+private fun tileUrl(zoom: Int, x: Int, y: Int): String =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$zoom/$y/$x"
+
+/**
+ * Real, interactive map tiles inside GaGa, rather than launching another app
+ * just to pick a location.
+ *
+ * The camera is owned by this composable, not by the caller. Dragging updates
+ * the internal centre and the tiles move on the very next frame; the previous
+ * implementation derived its centre from the `latitude`/`longitude` parameters,
+ * so every drag frame had to round-trip through the parent before anything
+ * moved, which read as sticky, laggy panning. [onSelected] is still invoked on
+ * every camera change so the parent can track the chosen point, but rendering
+ * no longer waits for it.
+ *
+ * Zoom is fractional while a pinch is in flight: the tile layer is scaled by
+ * the leftover fraction so crossing a whole zoom level glides instead of
+ * snapping. Tiles are requested through Coil with an explicit memory + disk
+ * cache key, so panning back over ground you have already seen is instant and
+ * a re-opened pin renders from disk instead of the network.
  */
 @Composable
 fun GagaTiledMap(
@@ -57,126 +142,208 @@ fun GagaTiledMap(
     modifier: Modifier = Modifier.height(205.dp),
     onZoomChanged: ((Int) -> Unit)? = null,
 ) {
+    // Camera state. Seeded from the parameters, then owned locally.
+    var centerLat by remember { mutableDoubleStateOf(latitude) }
+    var centerLon by remember { mutableDoubleStateOf(longitude) }
+    var zoomLevel by remember { mutableIntStateOf(zoom.coerceIn(MAP_MIN_ZOOM, MAP_MAX_ZOOM)) }
+    // Residual 0..1 of the next zoom step, used to scale tiles mid-pinch.
+    var fractional by remember { mutableFloatStateOf(0f) }
+    var centerState by remember { mutableStateOf("Loading map…") }
+
+    // Adopt a new pin pushed down by the parent (a different shared location).
+    // Guarded by an epsilon so the parent echoing our own pan back down does
+    // not fight the drag.
+    LaunchedEffect(latitude, longitude) {
+        if (abs(latitude - centerLat) > 1e-9 || abs(longitude - centerLon) > 1e-9) {
+            centerLat = latitude
+            centerLon = longitude
+        }
+    }
+    LaunchedEffect(zoom) {
+        val target = zoom.coerceIn(MAP_MIN_ZOOM, MAP_MAX_ZOOM)
+        if (target != zoomLevel) {
+            zoomLevel = target
+            fractional = 0f
+        }
+    }
+
     BoxWithConstraints(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(androidx.compose.ui.graphics.Color(0xFFE4EBE6)),
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        var centerState by remember(latitude, longitude, zoom) { mutableStateOf("Loading map…") }
-        val (centerX, centerY) = mapWorld(latitude, longitude, zoom)
-        val left = floor(centerX).toInt()
-        val top = floor(centerY).toInt()
-        val maxTile = 1 shl zoom
+        val density = LocalDensity.current
+        val context = LocalContext.current
         val visibleWidth = maxWidth
         val visibleHeight = maxHeight
-        val density = LocalDensity.current
         val wPx = with(density) { visibleWidth.toPx() }
         val hPx = with(density) { visibleHeight.toPx() }
-        val tilePx = with(density) { 256.dp.toPx() }
+        val tilePx = with(density) { TILE_DP.dp.toPx() }
 
-        for (dy in -1..1) {
-            for (dx in -1..1) {
-                val tx = left + dx
-                val ty = top + dy
-                if (ty !in 0 until maxTile) continue
+        val (centerX, centerY) = mapWorld(centerLat, centerLon, zoomLevel)
+        val maxTile = 1 shl zoomLevel
+
+        // Cover the viewport with the tiles it can actually display plus a compact
+        // one-tile safety margin. Keep the request fan-out bounded: the former
+        // extra ring on both axes could enqueue 49+ raster requests for a single
+        // location preview, leaving visible gaps while the tile server throttled
+        // or queued the rest.
+        val halfX = ceil(wPx / (2f * tilePx)).toInt()
+        val halfY = ceil(hPx / (2f * tilePx)).toInt()
+
+        // Smooth zoom: scale the layer by the in-flight fraction.
+        val layerScale = 2.0.pow(fractional.toDouble()).toFloat()
+
+        val tileRequestOrder = remember(halfX, halfY) {
+            mapTileRequestOrder(halfX, halfY)
+        }
+
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    transformOrigin = TransformOrigin.Center
+                    scaleX = layerScale
+                    scaleY = layerScale
+                },
+        ) {
+            for ((dx, dy) in tileRequestOrder) {
+                val tx = floor(centerX).toInt() + dx
+                val ty = floor(centerY).toInt() + dy
+                // No vertical wrap: past the poles there is no map.
+                if (ty < 0 || ty >= maxTile) continue
                 val wrapped = ((tx % maxTile) + maxTile) % maxTile
-                val url = "https://server.arcgisonline.com/ArcGIS/rest/services/" +
-                    "World_Street_Map/MapServer/tile/$zoom/$ty/$wrapped"
+                val url = tileUrl(zoomLevel, wrapped, ty)
                 AsyncImage(
-                    model = url,
-                    contentDescription = null,
-                    onState = { state ->
-                        if (dx == 0 && dy == 0) centerState = when (state) {
-                            is AsyncImagePainter.State.Success -> ""
-                            is AsyncImagePainter.State.Error -> "Map preview unavailable"
-                            else -> "Loading map…"
-                        }
-                    },
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier
-                        .offset(
-                            x = visibleWidth / 2 + ((tx - centerX) * 256).dp,
-                            y = visibleHeight / 2 + ((ty - centerY) * 256).dp,
-                        )
-                        .size(256.dp),
-                )
+                        model = ImageRequest.Builder(context)
+                            .data(url)
+                            .memoryCacheKey(url)
+                            .diskCacheKey(url)
+                            .crossfade(false)
+                            .build(),
+                        contentDescription = null,
+                        onState = { state ->
+                            if (dx == 0 && dy == 0) {
+                                centerState = when (state) {
+                                    is AsyncImagePainter.State.Success -> ""
+                                    is AsyncImagePainter.State.Error -> "Map preview unavailable"
+                                    else -> "Loading map…"
+                                }
+                            }
+                        },
+                        contentScale = ContentScale.FillBounds,
+                        modifier = Modifier
+                            .offset(
+                                // Half a tile back, because offset() places the
+                                // tile's top-left corner, not its centre.
+                                x = visibleWidth / 2 + mapTileOffsetDp(tx, centerX).dp,
+                                y = visibleHeight / 2 + mapTileOffsetDp(ty, centerY).dp,
+                            )
+                            .size(TILE_DP.dp),
+                    )
             }
         }
 
-        // Read the latest centre and callback without restarting pointer input on
-        // every coordinate update. This keeps a drag continuous while tiles recompose.
-        val currentCenterX by rememberUpdatedState(centerX)
-        val currentCenterY by rememberUpdatedState(centerY)
-        val currentZoom by rememberUpdatedState(zoom)
-        val currentOnSelected by rememberUpdatedState(onSelected)
-        val currentOnZoomChanged by rememberUpdatedState(onZoomChanged)
         Box(
-            Modifier.fillMaxSize()
+            Modifier
+                .fillMaxSize()
                 .then(
-                    if (onSelected != null) {
+                    if (onSelected != null || onZoomChanged != null) {
                         Modifier
                             .pointerInput(Unit) {
                                 detectTapGestures { pos: Offset ->
-                                    val x = currentCenterX + (pos.x - wPx / 2f) / tilePx
-                                    val y = currentCenterY + (pos.y - hPx / 2f) / tilePx
-                                    val (lat, lon) = worldCoordinate(x, y, currentZoom)
-                                    currentOnSelected?.invoke(lat, lon)
+                                    // Read the camera at gesture time so the tap
+                                    // lands on what the user is actually seeing.
+                                    val (cx, cy) = mapWorld(centerLat, centerLon, zoomLevel)
+                                    val effectiveTilePx = tilePx * layerScale
+                                    val x = cx + (pos.x - wPx / 2f) / effectiveTilePx
+                                    val y = cy + (pos.y - hPx / 2f) / effectiveTilePx
+                                    val (lat, lon) = worldCoordinate(x, y, zoomLevel)
+                                    centerLat = lat
+                                    centerLon = lon
+                                    onSelected?.invoke(lat, lon)
                                 }
                             }
-                            // Native map gestures: one finger pans continuously; a
-                            // two-finger pinch changes zoom while preserving the selected
-                            // centre. Pointer input stays alive while Compose redraws tiles.
+                            // One finger pans continuously; two fingers pinch to
+                            // zoom. Pointer input stays alive while Compose
+                            // redraws tiles, so a drag never stutters mid-gesture.
                             .pointerInput(tilePx) {
-                                var fractionalZoom = 0.0
-                                var lastReportedZoom = currentZoom
-                                detectTransformGestures { _, pan, zoomChange, _ ->
+                                detectTransformGestures { _, pan, gestureZoom, _ ->
                                     if (pan != Offset.Zero) {
-                                        val x = currentCenterX - pan.x / tilePx
-                                        val y = currentCenterY - pan.y / tilePx
-                                        val (lat, lon) = worldCoordinate(x, y, currentZoom)
-                                        currentOnSelected?.invoke(lat, lon)
+                                        val (cx, cy) = mapWorld(centerLat, centerLon, zoomLevel)
+                                        val effectiveTilePx = tilePx * layerScale
+                                        val x = cx - pan.x / effectiveTilePx
+                                        val y = cy - pan.y / effectiveTilePx
+                                        val (lat, lon) = worldCoordinate(x, y, zoomLevel)
+                                        centerLat = lat
+                                        centerLon = lon
+                                        onSelected?.invoke(lat, lon)
                                     }
-                                    if (currentZoom != lastReportedZoom) {
-                                        lastReportedZoom = currentZoom
-                                        fractionalZoom = 0.0
-                                    }
-                                    if (zoomChange.isFinite() && zoomChange > 0f && kotlin.math.abs(zoomChange - 1f) > 0.003f) {
-                                        fractionalZoom += kotlin.math.ln(zoomChange.toDouble()) / kotlin.math.ln(2.0)
-                                        val wholeSteps = fractionalZoom.toInt()
-                                        if (wholeSteps != 0) {
-                                            val nextZoom = (currentZoom + wholeSteps).coerceIn(3, 18)
-                                            fractionalZoom -= wholeSteps
-                                            if (nextZoom != currentZoom) {
-                                                lastReportedZoom = nextZoom
-                                                currentOnZoomChanged?.invoke(nextZoom)
+                                    if (gestureZoom.isFinite() &&
+                                        abs(gestureZoom - 1f) > 0.003f &&
+                                        onZoomChanged != null
+                                    ) {
+                                        fractional += (ln(gestureZoom.toDouble()) / ln(2.0)).toFloat()
+                                        // Consume whole steps. Each one is
+                                        // reported up so the parent's zoom
+                                        // buttons and label stay in sync.
+                                        while (fractional >= 1f || fractional <= -1f) {
+                                            val step = if (fractional >= 1f) 1 else -1
+                                            fractional -= step
+                                            val next = (zoomLevel + step)
+                                                .coerceIn(MAP_MIN_ZOOM, MAP_MAX_ZOOM)
+                                            if (next != zoomLevel) {
+                                                zoomLevel = next
+                                                onZoomChanged.invoke(next)
+                                            } else {
+                                                // Already at the limit: drop the
+                                                // residual so the layer does not
+                                                // stay visually stretched.
+                                                fractional = 0f
+                                                break
                                             }
                                         }
                                     }
                                 }
                             }
-                    } else Modifier
+                    } else {
+                        Modifier
+                    },
                 ),
         )
+
         Icon(
             Icons.Outlined.LocationOn,
             contentDescription = "Selected location pin",
-            tint = androidx.compose.ui.graphics.Color(0xFFE53935),
-            modifier = Modifier.align(Alignment.Center).offset(y = (-17).dp).size(34.dp),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = (-17).dp)
+                .size(34.dp),
         )
-        if (centerState.isNotEmpty()) Text(centerState,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.align(Alignment.TopStart)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
-                .padding(horizontal = 6.dp, vertical = 2.dp))
+
+        if (centerState.isNotEmpty()) {
+            Text(
+                centerState,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
+
         Text(
             "© Esri · World Street Map",
             // Cartographic attribution stays compact when app body text grows;
             // Android's system font scaling still applies to these sp values.
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 14.sp),
-            color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.BottomEnd)
-                .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.65f))
+            color = Color.White,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .background(Color.Black.copy(alpha = 0.65f))
                 .padding(horizontal = 5.dp, vertical = 2.dp),
         )
     }
@@ -190,27 +357,37 @@ fun LocationMapViewerDialog(
     onDismiss: () -> Unit,
 ) {
     var zoom by remember { mutableIntStateOf(16) }
+    var centerLat by remember(latitude, longitude) { mutableDoubleStateOf(latitude) }
+    var centerLon by remember(longitude) { mutableDoubleStateOf(longitude) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GagaTiledMap(latitude, longitude, zoom, null)
+                GagaTiledMap(
+                    latitude = centerLat,
+                    longitude = centerLon,
+                    zoom = zoom,
+                    onSelected = { lat, lon -> centerLat = lat; centerLon = lon },
+                    onZoomChanged = { zoom = it },
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        String.format(Locale.US, "%.5f, %.5f", latitude, longitude),
+                        String.format(Locale.US, "%.5f, %.5f", centerLat, centerLon),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { zoom = (zoom - 1).coerceAtLeast(3) }) {
+                    IconButton(onClick = { zoom = (zoom - 1).coerceAtLeast(MAP_MIN_ZOOM) }) {
                         Icon(Icons.Outlined.Remove, contentDescription = "Zoom out")
                     }
-                    IconButton(onClick = { zoom = (zoom + 1).coerceAtMost(18) }) {
+                    IconButton(onClick = { zoom = (zoom + 1).coerceAtMost(MAP_MAX_ZOOM) }) {
                         Icon(Icons.Default.Add, contentDescription = "Zoom in")
                     }
                 }
-                Text("Shared pin · viewable inside GaGa. Directions can still open your preferred navigation app.",
-                    style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "Shared pin · viewable inside GaGa. Directions can still open your preferred navigation app.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },

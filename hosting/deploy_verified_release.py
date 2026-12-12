@@ -21,7 +21,7 @@ API = 'https://firebasehosting.googleapis.com/v1beta1/'
 # the former custom domain has been removed from the product and no longer
 # resolves. Kept in step with AppUpdateRepository.MANIFEST_URLS.
 LIVE_MANIFEST_URLS = (
-    'https://oumaga-chat-app.web.app/app-updates/android.json',
+    'https://gagachat.app/app-updates/android.json',
 )
 
 

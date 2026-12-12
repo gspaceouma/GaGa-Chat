@@ -15,7 +15,7 @@ import app.gagachat.feature.calls.navigation.CallRoutes
  *  - gagachat://requests                                       → the People screen (friend requests)
  *  - gagachat://profile/<userId>                               → a user profile
  *  - gagachat://security                                       → Security settings
- *  - https://oumaga-chat-app.web.app/chat/<id>                 → same as the gagachat scheme
+ *  - https://gagachat.app/chat/<id>                 → same as the gagachat scheme
  *
  * The rule is that a tap never simply opens Home: it resolves to the exact
  * destination the notification is about.
@@ -33,15 +33,11 @@ object DeepLinkRouter {
     private const val SCHEME = "gagachat"
 
     /**
-     * Hosts that carry GaGa web links.
-     *
-     * `oumaga-chat-app.web.app` is the single canonical origin. The former
-     * custom domain has been removed from the product, so accepting it here
-     * would only route links that can no longer be minted; the host is also
-     * gone from the manifest's `autoVerify` filter, which means Android would
-     * never hand such a link to this app anyway.
+     * Official domain first; keep the Firebase hostname for links already
+     * shared with users before the custom domain was restored.
      */
     private val WEB_HOSTS = setOf(
+        "gagachat.app",
         "oumaga-chat-app.web.app",
     )
     private const val AUTH_CALLBACK = "auth-callback"
@@ -50,7 +46,7 @@ object DeepLinkRouter {
     fun capture(intent: Intent?) {
         val data = intent?.data ?: return
         // Emailed auth links return to the app as
-        // https://oumaga-chat-app.web.app/auth-callback with the session in the
+        // https://gagachat.app/auth-callback with the session in the
         // URL fragment; hand those to the auth shell.
         if (isAuthCallback(data)) {
             parseAuthCallback(data)?.let(PendingAuthLink::set)

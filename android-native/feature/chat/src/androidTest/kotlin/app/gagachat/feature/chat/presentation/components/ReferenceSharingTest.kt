@@ -5,8 +5,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
@@ -57,13 +60,21 @@ class ReferenceSharingTest {
             MediaActionsSheet(true, onDismiss = { cancels++ }, onSave = {}, onShare = {}, onOpen = {}, onExtract = {},
                 onForward = { sends++ }, onFavorite = {}, onEdit = {}, onLocate = {}, onAllMedia = {})
         } }
-        compose.waitForIdle()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val directory = File(instrumentation.targetContext.getExternalFilesDir("screenshots"), "reference-sharing").apply { mkdirs() }
-        instrumentation.uiAutomation.takeScreenshot()?.let { capture ->
-            File(directory, "media-actions.png").outputStream().use { capture.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            capture.recycle()
+        compose.waitUntil(5_000) {
+            runCatching { compose.onNodeWithText("Send to chat").assertIsDisplayed(); true }.getOrDefault(false)
         }
+        val directory = File(
+            InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir("screenshots"),
+            "reference-sharing",
+        ).apply { mkdirs() }
+        // Capture the Compose root rather than UiAutomation's transient window
+        // surface; the latter intermittently saved the empty host Activity while
+        // the modal sheet was already present in the Compose semantics tree.
+        val capture = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(directory, "media-actions.png").outputStream().use {
+            capture.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        capture.recycle()
         assertEquals(0, sends)
         compose.onNodeWithText("Send to chat").performClick()
         assertEquals(1, sends)

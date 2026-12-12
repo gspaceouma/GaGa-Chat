@@ -5,6 +5,11 @@ import org.junit.Test
 
 class SupabaseConfigTest {
     @Test
+    fun authRedirectUsesOfficialGaGaDomain() {
+        assertEquals("https://gagachat.app", SupabaseConfig.SITE_URL)
+    }
+
+    @Test
     fun realtimeSocketPrefersActivePublishableKeyAndRetainsLegacyFallback() {
         val config = SupabaseConfig(
             url = "https://example.supabase.co",

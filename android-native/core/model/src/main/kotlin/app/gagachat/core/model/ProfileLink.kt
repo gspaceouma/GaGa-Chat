@@ -11,16 +11,15 @@ object ProfileLink {
     /**
      * Canonical public host for shareable links.
      *
-     * The Firebase Hosting default domain is canonical. The former custom
-     * domain has been removed from the product entirely, so it is no longer
-     * recognised when parsing either: it never resolved, so no link carrying it
-     * could have worked.
+     * The restored gagachat.app domain is canonical. The Firebase Hosting
+     * default domain remains a compatibility host for previously shared links.
      */
-    const val WEB_PREFIX = "https://oumaga-chat-app.web.app/profile/"
+    const val WEB_PREFIX = "https://gagachat.app/profile/"
 
     /** Prefixes recognised as a GaGa profile link, canonical first. */
     val RECOGNISED_PREFIXES: List<String> = listOf(
         WEB_PREFIX,
+        "https://oumaga-chat-app.web.app/profile/",
     )
 
     fun forUser(userId: String): String = "$WEB_PREFIX$userId"

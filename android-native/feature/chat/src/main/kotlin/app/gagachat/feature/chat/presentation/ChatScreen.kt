@@ -1,6 +1,8 @@
 package app.gagachat.feature.chat.presentation
 
 import android.Manifest
+import android.os.Build
+import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.ShareLocation
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Language
@@ -73,6 +76,8 @@ import app.gagachat.feature.chat.presentation.components.MessageMenuAction
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -124,6 +129,12 @@ import app.gagachat.core.model.ConversationMember
 import app.gagachat.core.model.LinkPreview
 import app.gagachat.core.model.Message
 import app.gagachat.core.model.MessageStatus
+import app.gagachat.core.data.repository.NearbyTransportSessionState
+import app.gagachat.core.data.repository.NearbyTransportKind
+import app.gagachat.core.data.repository.NearbyPeerDevice
+import app.gagachat.core.data.repository.NearbyPairingQr
+import app.gagachat.core.ui.component.GagaQrCode
+import app.gagachat.feature.qr.QrCameraScanner
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.ui.component.GagaEmptyState
 import app.gagachat.core.ui.component.MessengerChatBackdrop
@@ -288,6 +299,9 @@ fun ChatRoute(
     var translateDraftOpen by remember { mutableStateOf(false) }
     var showFileBrowser by remember { mutableStateOf(false) }
     var showGaGaContacts by remember { mutableStateOf(false) }
+    var showNearbyPairing by remember { mutableStateOf(false) }
+    val nearbyPeers by viewModel.nearbyDiscoveredPeers.collectAsStateWithLifecycle()
+    val nearbyPairingQr by viewModel.nearbyPairingQr.collectAsStateWithLifecycle()
     val mediaPicker = rememberMediaPicker(
         onImagesPicked = { uris ->
             if (uris.isNotEmpty()) reviewUris = uris
@@ -556,6 +570,17 @@ fun ChatRoute(
                         Icon(Icons.Filled.Close, contentDescription = "Cancel selection")
                     }
                 } else {
+                    // Nearby relay is a direct-chat action only. It uses a short-
+                    // lived QR secret and requires the two users to verify the
+                    // same session fingerprint before messages can flow.
+                    if (!state.isGroup && state.otherUserId.isNotBlank()) {
+                        IconButton(
+                            onClick = { showNearbyPairing = true },
+                            modifier = Modifier.testTag("chat-header-nearby-relay"),
+                        ) {
+                            Icon(Icons.Outlined.QrCodeScanner, contentDescription = "Nearby secure chat")
+                        }
+                    }
                     // 1:1 LiveKit calling is supported. Do not display the same
                     // controls on group conversations without group-call support.
                     if (voiceInHeader) {
@@ -741,6 +766,26 @@ fun ChatRoute(
                         queued = state.messages.count { it.status == MessageStatus.PENDING },
                         online = state.isOnline,
                     )
+                }
+                when (val nearby = state.nearbySession) {
+                    is NearbyTransportSessionState.Connecting -> NearbySessionBanner(
+                        text = "Connecting to ${nearby.peerUserId.take(8)}…",
+                        onDisconnect = viewModel::disconnectNearbyPeer,
+                    )
+                    is NearbyTransportSessionState.AwaitingConfirmation -> NearbySessionBanner(
+                        text = "Compare this code on both phones: ${nearby.sessionFingerprint}",
+                        onDisconnect = viewModel::disconnectNearbyPeer,
+                        onConfirm = viewModel::confirmNearbyPeerIdentity,
+                    )
+                    is NearbyTransportSessionState.Connected -> NearbySessionBanner(
+                        text = "Nearby relay connected · ${nearby.transport.replace('_', ' ').lowercase()}",
+                        onDisconnect = viewModel::disconnectNearbyPeer,
+                    )
+                    is NearbyTransportSessionState.Failed -> NearbySessionBanner(
+                        text = "Nearby relay stopped · ${nearby.reason}",
+                        onDisconnect = viewModel::disconnectNearbyPeer,
+                    )
+                    NearbyTransportSessionState.Disconnected -> Unit
                 }
                 MessageComposer(
                     draft = state.draft,
@@ -1166,6 +1211,22 @@ fun ChatRoute(
             }
         }
 
+        if (showNearbyPairing) {
+            NearbyPairingDialog(
+                conversationTitle = state.otherUserName.ifBlank { state.title },
+                pairingQr = nearbyPairingQr,
+                peers = nearbyPeers,
+                session = state.nearbySession,
+                onCreatePairing = { viewModel.createNearbyPairingQr(it) },
+                onScanPairing = { viewModel.consumeNearbyPairingQr(it) },
+                onConnect = { viewModel.connectNearbyPeer(it) },
+                onConfirmIdentity = { viewModel.confirmNearbyPeerIdentity() },
+                onDisconnect = { viewModel.disconnectNearbyPeer() },
+                onStopDiscovery = { viewModel.stopNearbyDiscovery() },
+                onDismiss = { showNearbyPairing = false },
+            )
+        }
+
         if (showBackgroundPicker) {
             ChatBackgroundPicker(
                 selected = state.chatBackground,
@@ -1188,6 +1249,187 @@ fun ChatRoute(
             )
         }
     }
+}
+
+@Composable
+private fun NearbyPairingDialog(
+    conversationTitle: String,
+    pairingQr: NearbyPairingQr?,
+    peers: List<NearbyPeerDevice>,
+    session: NearbyTransportSessionState,
+    onCreatePairing: (NearbyTransportKind) -> Unit,
+    onScanPairing: (String) -> Unit,
+    onConnect: (String) -> Unit,
+    onConfirmIdentity: () -> Unit,
+    onDisconnect: () -> Unit,
+    onStopDiscovery: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    app.gagachat.core.ui.security.SensitiveScreenEffect()
+    val context = LocalContext.current
+    var transport by remember { mutableStateOf(NearbyTransportKind.BLUETOOTH) }
+    var scanning by remember { mutableStateOf(false) }
+    var pastedQr by remember { mutableStateOf("") }
+    var permissionError by remember { mutableStateOf<String?>(null) }
+    var pendingPermissionAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        val granted = result.values.all { it }
+        val action = pendingPermissionAction
+        pendingPermissionAction = null
+        if (granted) action?.invoke() else permissionError = "Nearby permission was not granted. You can enable it in Android Settings."
+    }
+    val discoverableLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode != android.app.Activity.RESULT_OK) {
+            permissionError = "Bluetooth discoverability was not enabled. The other phone may not find this device."
+        }
+    }
+
+    fun permissionsFor(kind: NearbyTransportKind, host: Boolean): Array<String> = when (kind) {
+        NearbyTransportKind.BLUETOOTH -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (host) arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+            else arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else if (host) emptyArray() else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        NearbyTransportKind.WIFI_DIRECT -> if (Build.VERSION.SDK_INT >= 33) {
+            arrayOf(Manifest.permission.NEARBY_WIFI_DEVICES)
+        } else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    fun runWithPermissions(kind: NearbyTransportKind, host: Boolean, action: () -> Unit) {
+        val missing = permissionsFor(kind, host).filter {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }.toTypedArray()
+        permissionError = null
+        if (missing.isEmpty()) action() else {
+            pendingPermissionAction = action
+            permissionLauncher.launch(missing)
+        }
+    }
+
+    fun createHostQr() {
+        runWithPermissions(transport, host = true) {
+            onCreatePairing(transport)
+            if (transport == NearbyTransportKind.BLUETOOTH && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                discoverableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+                    putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
+                })
+            } else if (transport == NearbyTransportKind.BLUETOOTH) {
+                discoverableLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
+                    putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
+                })
+            }
+        }
+    }
+
+    fun startGuestScan(raw: String) {
+        if (raw.isBlank()) {
+            permissionError = "Scan a GaGa nearby QR code or paste its content first."
+            return
+        }
+        runWithPermissions(transport, host = false) {
+            onScanPairing(raw.trim())
+            scanning = false
+            pastedQr = ""
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nearby secure chat") },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    "Pair with ${conversationTitle}. Messages use an encrypted local connection when internet access is unavailable.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { transport = NearbyTransportKind.BLUETOOTH; permissionError = null }) {
+                        Text(if (transport == NearbyTransportKind.BLUETOOTH) "✓ Bluetooth" else "Bluetooth")
+                    }
+                    OutlinedButton(onClick = { transport = NearbyTransportKind.WIFI_DIRECT; permissionError = null }) {
+                        Text(if (transport == NearbyTransportKind.WIFI_DIRECT) "✓ Wi-Fi Direct" else "Wi-Fi Direct")
+                    }
+                }
+                if (pairingQr != null) {
+                    Text("Show this ${pairingQr.transport.name.replace('_', ' ').lowercase()} QR to ${conversationTitle}", style = MaterialTheme.typography.titleSmall)
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        GagaQrCode(
+                            content = pairingQr.value,
+                            size = 220.dp,
+                            contentDescription = "Temporary nearby pairing QR code",
+                        )
+                    }
+                    Text("This code expires automatically. Keep both phones nearby and make sure Bluetooth discoverability is enabled if you chose Bluetooth.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    Button(onClick = ::createHostQr, modifier = Modifier.fillMaxWidth()) {
+                        Text("Create my pairing QR")
+                    }
+                    OutlinedButton(onClick = { scanning = !scanning }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (scanning) "Hide QR scanner" else "Scan the other phone's QR")
+                    }
+                    if (scanning) {
+                        QrCameraScanner(
+                            requestPermissionOnOpen = true,
+                            onCodeScanned = ::startGuestScan,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TextField(
+                            value = pastedQr,
+                            onValueChange = { pastedQr = it.take(4096) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Or paste pairing QR content") },
+                            minLines = 2,
+                        )
+                        OutlinedButton(onClick = { startGuestScan(pastedQr) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Verify QR and find devices")
+                        }
+                    }
+                    if (peers.isNotEmpty()) {
+                        Text("Nearby devices", style = MaterialTheme.typography.titleSmall)
+                        peers.forEach { peer ->
+                            OutlinedButton(
+                                onClick = { onConnect(peer.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Connect · ${peer.name}")
+                            }
+                        }
+                    }
+                }
+                when (session) {
+                    is NearbyTransportSessionState.AwaitingConfirmation -> {
+                        Text("Compare this fingerprint on both phones before accepting:", style = MaterialTheme.typography.bodyMedium)
+                        Text(session.sessionFingerprint, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Button(onClick = onConfirmIdentity, modifier = Modifier.fillMaxWidth()) {
+                            Text("I verified the fingerprint")
+                        }
+                    }
+                    is NearbyTransportSessionState.Connected -> Text(
+                        "Secure nearby connection active (${session.transport.replace('_', ' ').lowercase()}).",
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    is NearbyTransportSessionState.Connecting -> Text("Connecting securely…")
+                    is NearbyTransportSessionState.Failed -> Text(session.reason, color = MaterialTheme.colorScheme.error)
+                    NearbyTransportSessionState.Disconnected -> Unit
+                }
+                permissionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+        dismissButton = {
+            TextButton(onClick = { onStopDiscovery(); onDisconnect(); onDismiss() }) { Text("Cancel pairing") }
+        },
+    )
 }
 
 /** A chat-scoped wallpaper picker; an explicit action changes the global default. */
@@ -1537,6 +1779,32 @@ private fun MessageSearchBar(
                 Icon(Icons.Filled.Close, contentDescription = "Close search")
             }
         }
+    }
+}
+
+@Composable
+private fun NearbySessionBanner(
+    text: String,
+    onDisconnect: () -> Unit,
+    onConfirm: (() -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.CloudQueue, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = text,
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+        )
+        onConfirm?.let { confirm -> TextButton(onClick = confirm) { Text("Confirm") } }
+        TextButton(onClick = onDisconnect) { Text("Disconnect") }
     }
 }
 

@@ -1,0 +1,29 @@
+name: Retention worker unit tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/gaga-storage-retention/**"
+      - ".github/workflows/retention-parser-tests.yml"
+  push:
+    branches:
+      - "integration/nearby-qr-regional-2.11.0"
+    paths:
+      - "supabase/functions/gaga-storage-retention/**"
+      - ".github/workflows/retention-parser-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  storage-url-parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check parser and tests
+        run: deno check supabase/functions/gaga-storage-retention/storage_object.ts supabase/functions/gaga-storage-retention/storage_object_test.ts
+      - name: Run parser security tests
+        run: deno test --no-check supabase/functions/gaga-storage-retention/storage_object_test.ts

@@ -65,7 +65,7 @@ interface AuthRepository {
 
     /**
      * Establishes a session from tokens delivered by an emailed deep link
-     * (`https://oumaga-chat-app.web.app/auth-callback#access_token=...`), fetching the user
+     * (`https://gagachat.app/auth-callback#access_token=...`), fetching the user
      * so the app can render Home immediately.
      */
     suspend fun adoptSession(accessToken: String, refreshToken: String, expiresInSeconds: Long): AppResult<AuthSession>

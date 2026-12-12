@@ -32,6 +32,11 @@ import app.gagachat.core.data.media.StickerPack
 import app.gagachat.core.data.media.StickerStore
 import app.gagachat.core.data.repository.MediaRepository
 import app.gagachat.core.data.repository.MessageRepository
+import app.gagachat.core.data.repository.NearbyMessageTransport
+import app.gagachat.core.data.repository.NearbyTransportKind
+import app.gagachat.core.data.repository.NearbyPairingQr
+import app.gagachat.core.data.repository.NearbyPeerDevice
+import app.gagachat.core.data.repository.NearbyTransportSessionState
 import app.gagachat.core.data.repository.SavedPlacesRepository
 import app.gagachat.core.data.repository.UserRepository
 import app.gagachat.core.data.repository.mediaKindLabel
@@ -157,6 +162,7 @@ data class ChatUiState(
     val transcribingMessageIds: Set<String> = emptySet(),
     /** Per-message transcription failures, cleared on retry. */
     val transcriptErrors: Map<String, String> = emptyMap(),
+    val nearbySession: NearbyTransportSessionState = NearbyTransportSessionState.Disconnected,
 ) {
     /** The transcript already fetched for [messageId], if any. */
     fun transcriptFor(messageId: String): String? = transcripts[messageId]
@@ -272,6 +278,7 @@ class ChatViewModel @Inject constructor(
     private val transcribeApi: app.gagachat.core.network.rest.TranscribeApi,
     savedStateHandle: SavedStateHandle,
     private val messageRepository: MessageRepository,
+    private val nearbyMessageTransport: NearbyMessageTransport,
     private val conversationRepository: ConversationRepository,
     private val userRepository: UserRepository,
     private val mediaRepository: MediaRepository,
@@ -596,6 +603,7 @@ class ChatViewModel @Inject constructor(
         .combine(transcripts) { ui, byId -> ui.copy(transcripts = byId) }
         .combine(transcribingMessageIds) { ui, ids -> ui.copy(transcribingMessageIds = ids) }
         .combine(transcriptErrors) { ui, errors -> ui.copy(transcriptErrors = errors) }
+        .combine(nearbyMessageTransport.state) { ui, nearby -> ui.copy(nearbySession = nearby) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatUiState(conversationId = conversationId))
 
     init {
@@ -767,6 +775,15 @@ class ChatViewModel @Inject constructor(
                     members = state.value.mentionCandidates,
                 ),
             )
+            if (result is AppResult.Success && result.data.status == MessageStatus.PENDING) {
+                // Keep the durable server outbox untouched. A nearby relay uses
+                // the same clientMessageId, so the eventual server/realtime row
+                // merges into this message rather than creating a second bubble.
+                val nearby = nearbyMessageTransport.sendPendingText(result.data)
+                if (nearby.isSuccess) {
+                    notice.value = "Relayed over the nearby connection. Server synchronization is still pending."
+                }
+            }
             if (result is AppResult.Failure) {
                 // The optimistic row was never created, so nothing is queued:
                 // give the user their text (and reply target) back rather than
@@ -779,6 +796,46 @@ class ChatViewModel @Inject constructor(
                 error.value = result.error.toUserMessage()
             }
         }
+    }
+
+    val nearbyDiscoveredPeers: StateFlow<List<NearbyPeerDevice>> = nearbyMessageTransport.discoveredPeers
+    val nearbyPairingQr: StateFlow<NearbyPairingQr?> = nearbyMessageTransport.pairingQr
+
+    fun createNearbyPairingQr(transport: NearbyTransportKind) = viewModelScope.launch {
+        nearbyMessageTransport.createPairingQr(conversationId, state.value.otherUserId, transport)
+            .onFailure { notice.value = it.message ?: "Could not create nearby pairing code." }
+    }
+
+    fun consumeNearbyPairingQr(value: String) = viewModelScope.launch {
+        nearbyMessageTransport.consumePairingQr(value, conversationId, state.value.otherUserId)
+            .onSuccess {
+                notice.value = "QR verified. Searching for the other phone…"
+                nearbyMessageTransport.startDiscovery(NearbyTransportKind.BLUETOOTH)
+                    .onFailure { notice.value = it.message ?: "Nearby device discovery failed." }
+            }
+            .onFailure { notice.value = it.message ?: "This nearby pairing code is invalid." }
+    }
+
+    fun startNearbyDiscovery(transport: NearbyTransportKind) = viewModelScope.launch {
+        nearbyMessageTransport.startDiscovery(transport)
+            .onFailure { notice.value = it.message ?: "Nearby device discovery failed." }
+    }
+
+    fun connectNearbyPeer(deviceId: String) = viewModelScope.launch {
+        nearbyMessageTransport.connectToPeer(deviceId)
+            .onFailure { notice.value = it.message ?: "Could not connect to nearby device." }
+    }
+
+    fun stopNearbyDiscovery() = viewModelScope.launch { nearbyMessageTransport.stopDiscovery() }
+
+    fun confirmNearbyPeerIdentity() = viewModelScope.launch {
+        nearbyMessageTransport.confirmPeerIdentity()
+            .onFailure { notice.value = it.message ?: "Nearby identity confirmation failed." }
+    }
+
+    fun disconnectNearbyPeer() = viewModelScope.launch {
+        nearbyMessageTransport.disconnect()
+        notice.value = "Nearby connection closed."
     }
 
     /**

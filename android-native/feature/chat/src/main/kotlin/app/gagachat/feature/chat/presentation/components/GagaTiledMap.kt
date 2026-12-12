@@ -85,6 +85,21 @@ private const val TILE_DP = 256
 internal fun mapTileOffsetDp(tileIndex: Int, centerCoordinate: Double): Double =
     (tileIndex - centerCoordinate) * TILE_DP
 
+/** Request the centre tile first, then expand outward so the pin's map is visible
+ * before peripheral tiles finish loading on slow or rate-limited connections. */
+internal fun mapTileRequestOrder(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
+    buildList {
+        for (dy in -halfY..halfY) {
+            for (dx in -halfX..halfX) add(dx to dy)
+        }
+    }.sortedWith(
+        compareBy<Pair<Int, Int>> { abs(it.first) + abs(it.second) }
+            .thenBy { abs(it.second) }
+            .thenBy { abs(it.first) }
+            .thenBy { it.second }
+            .thenBy { it.first },
+    )
+
 /**
  * Zoom range. The floor keeps the whole world in view without the projection
  * degenerating; the ceiling is 19 because that is the deepest level the street
@@ -180,6 +195,10 @@ fun GagaTiledMap(
         // Smooth zoom: scale the layer by the in-flight fraction.
         val layerScale = 2.0.pow(fractional.toDouble()).toFloat()
 
+        val tileRequestOrder = remember(halfX, halfY) {
+            mapTileRequestOrder(halfX, halfY)
+        }
+
         Box(
             Modifier
                 .fillMaxSize()
@@ -189,15 +208,14 @@ fun GagaTiledMap(
                     scaleY = layerScale
                 },
         ) {
-            for (dy in -halfY..halfY) {
-                for (dx in -halfX..halfX) {
-                    val tx = floor(centerX).toInt() + dx
-                    val ty = floor(centerY).toInt() + dy
-                    // No vertical wrap: past the poles there is no map.
-                    if (ty < 0 || ty >= maxTile) continue
-                    val wrapped = ((tx % maxTile) + maxTile) % maxTile
-                    val url = tileUrl(zoomLevel, wrapped, ty)
-                    AsyncImage(
+            for ((dx, dy) in tileRequestOrder) {
+                val tx = floor(centerX).toInt() + dx
+                val ty = floor(centerY).toInt() + dy
+                // No vertical wrap: past the poles there is no map.
+                if (ty < 0 || ty >= maxTile) continue
+                val wrapped = ((tx % maxTile) + maxTile) % maxTile
+                val url = tileUrl(zoomLevel, wrapped, ty)
+                AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(url)
                             .memoryCacheKey(url)
@@ -224,7 +242,6 @@ fun GagaTiledMap(
                             )
                             .size(TILE_DP.dp),
                     )
-                }
             }
         }
 

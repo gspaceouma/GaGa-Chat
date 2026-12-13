@@ -4,9 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: "Type DEPLOY to publish the website from main"
+        description: "Confirm production website deployment"
         required: true
-        type: string
+        type: choice
+        options:
+          - DEPLOY
 
 permissions:
   contents: read
@@ -19,8 +21,22 @@ jobs:
   deploy:
     name: Deploy Hosting only
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY'
     steps:
+      - name: Validate manual deployment request
+        shell: bash
+        env:
+          SELECTED_REF: ${{ github.ref }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          if [[ "$SELECTED_REF" != "refs/heads/main" ]]; then
+            echo "::error::Select the main branch before deploying."
+            exit 1
+          fi
+          if [[ "$CONFIRMATION" != "DEPLOY" ]]; then
+            echo "::error::Select DEPLOY in the confirmation field."
+            exit 1
+          fi
+
       - name: Check out main
         uses: actions/checkout@v4
         with:

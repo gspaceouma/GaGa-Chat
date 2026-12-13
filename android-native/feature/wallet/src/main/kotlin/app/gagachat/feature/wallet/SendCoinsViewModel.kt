@@ -72,6 +72,15 @@ class SendCoinsViewModel @Inject constructor(
     }
 
     fun select(friend: Friend) = _state.update { it.copy(selected = friend, error = null) }
+
+    /** Selects a conversation recipient once the current friend list is available. */
+    fun selectRecipient(userId: String) {
+        if (userId.isBlank()) return
+        _state.update { current ->
+            if (current.selected != null) current
+            else current.copy(selected = current.friends.firstOrNull { it.user.id == userId }, error = null)
+        }
+    }
     fun onAmountChange(value: String) = _state.update {
         it.copy(amountText = value.filter { c -> c.isDigit() }.take(9), error = null)
     }

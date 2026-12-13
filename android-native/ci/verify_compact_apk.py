@@ -18,6 +18,11 @@ def verify(normal: Path, compact: Path, aapt: str) -> dict:
         paths = relevant(base)
         assert paths == relevant(small), "Compact APK lost payload files"
         for path in paths:
+            # AGP regenerates this dexopt profile metadata for each packaging variant.
+            # It is not application payload; require the entry in both APKs (via paths equality)
+            # but compare every executable/resource/media payload byte-for-byte.
+            if path == 'assets/dexopt/baseline.profm':
+                continue
             assert hashlib.sha256(base.read(path)).digest() == hashlib.sha256(small.read(path)).digest(), f"Payload changed: {path}"
         libs = [n for n in paths if n.startswith('lib/') and n.endswith('.so')]
         assert libs and all(small.getinfo(n).compress_type == ZIP_DEFLATED for n in libs), "Native libraries are not compressed"

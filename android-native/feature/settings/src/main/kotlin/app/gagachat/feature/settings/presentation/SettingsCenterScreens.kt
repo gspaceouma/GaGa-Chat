@@ -129,10 +129,7 @@ fun AiAssistantSettingsScreen(
             SettingsBanner("The assistant never sends messages, creates events, changes shared records or starts payments on its own. Your confirmation is always required.")
             SettingsGroup("ASSISTANT") {
                 ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, key = "ai.enabled", subtitle = "Off until you turn it on", icon = Icons.Outlined.SmartToy)
-                ToggleRow("AI daily summary", s.toggle("ai.dailySummary", false), { vm.setToggle("ai.dailySummary", it) }, key = "ai.dailySummary")
-                ToggleRow("Smart priority recommendations", s.toggle("ai.priorityRecommendations", false), { vm.setToggle("ai.priorityRecommendations", it) }, key = "ai.priorityRecommendations")
                 ToggleRow("Suggested replies", s.toggle("ai.suggestedReplies", false), { vm.setToggle("ai.suggestedReplies", it) }, key = "ai.suggestedReplies")
-                ToggleRow("Chat-to-action suggestions", s.toggle("ai.chatToAction", false), { vm.setToggle("ai.chatToAction", it) }, key = "ai.chatToAction")
                 ToggleRow("Summarize conversations", s.toggle("ai.summarize", false), { vm.setToggle("ai.summarize", it) }, key = "ai.summarize", subtitle = "Only conversations you choose")
             }
             SettingsGroup("LANGUAGE") {

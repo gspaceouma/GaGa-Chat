@@ -107,11 +107,27 @@ class GroupInfoViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             if (_state.value !is ScreenState.Content) _state.value = ScreenState.Loading
-            when (val result = groupRepository.getGroup(groupId)) {
-                is AppResult.Success -> _state.value = ScreenState.Content(result.data)
-                is AppResult.Failure -> _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
-                AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
+            try {
+                when (val result = groupRepository.getGroup(groupId)) {
+                    is AppResult.Success -> _state.value = ScreenState.Content(result.data)
+                    is AppResult.Failure -> _state.value =
+                        result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
+                    AppResult.Loading -> showIncompleteGroupRefresh()
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                showIncompleteGroupRefresh()
             }
+        }
+    }
+
+    private fun showIncompleteGroupRefresh() {
+        val current = _state.value
+        _state.value = when {
+            current is ScreenState.Content -> current.copy(isRefreshing = false, isPartial = true)
+            !networkMonitor.isCurrentlyOnline() -> ScreenState.Offline
+            else -> ScreenState.Error("Group details could not be loaded. Please retry.")
         }
     }
 

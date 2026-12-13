@@ -320,6 +320,12 @@ class SeoSourceChecks(unittest.TestCase):
         self.assertIn("no Monetag ad scripts or ad placements are installed in the native GaGa Android app", privacy)
         self.assertNotIn("we do not show advertising", privacy.lower())
 
+    def test_terms_disclose_optional_sponsored_links(self) -> None:
+        terms = (PUBLIC / "terms.html").read_text(encoding="utf-8")
+        self.assertIn("9. Sponsored links and third-party websites", terms)
+        self.assertIn("Sponsored links are optional", terms)
+        self.assertIn("Last updated: 14 December 2026", terms)
+
     def test_monetag_service_worker_has_no_cache_headers(self) -> None:
         for config in (BASE / "firebase.json", BASE.parent / "firebase.json"):
             document = json.loads(config.read_text(encoding="utf-8"))

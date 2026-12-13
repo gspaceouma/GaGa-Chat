@@ -732,7 +732,9 @@ class NearbySessionRunner @Inject constructor(
                 durationMs = received.envelope.durationMs,
                 sentAtEpochMillis = received.envelope.sentAtEpochMillis,
             )) {
-                is AppResult.Success -> Unit
+                is AppResult.Success -> {
+                    if (result.data.localMediaPath != finalFile.absolutePath) finalFile.delete()
+                }
                 is AppResult.Failure -> throw SecurityException(
                     result.error.message ?: "Incoming nearby media could not be saved.",
                 )

@@ -1624,7 +1624,6 @@ private fun MessageActionSheet(
                     ActionRow(Icons.Outlined.ShareLocation, "Share this location", onShareLocation)
                     ActionRow(Icons.Outlined.LocationOn, "Start live location", onStartLiveLocation)
                 }
-                if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Outlined.NoteAdd, "Save as private note", onNote)
                 }
                 ActionRow(Icons.Outlined.Info, "Message info", onMessageInfo)
             }

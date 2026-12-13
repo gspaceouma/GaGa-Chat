@@ -507,7 +507,9 @@ class DefaultMessageRepository @Inject constructor(
             // A concurrent socket/realtime delivery can race the first insert.
             // Re-read by the unique client ID before returning an error.
             val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
-            if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId) {
+            if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId &&
+                raced.type == messageType && !raced.localMediaPath.isNullOrBlank()
+            ) {
                 AppResult.Success(raced.toDomain())
             } else {
                 AppResult.Failure(ErrorMapper.map(t))
@@ -549,7 +551,9 @@ class DefaultMessageRepository @Inject constructor(
 
             val existing = messageDao.getByClientMessageId(clientMessageId)
             if (existing != null) {
-                if (existing.conversationId != conversationId || existing.senderId != senderId) {
+                if (existing.conversationId != conversationId || existing.senderId != senderId ||
+                    existing.type != messageType || existing.localMediaPath.isNullOrBlank()
+                ) {
                     return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
                 }
                 return@withContext AppResult.Success(existing.toDomain())
@@ -586,7 +590,9 @@ class DefaultMessageRepository @Inject constructor(
             if (inserted == -1L) {
                 val duplicate = messageDao.getByClientMessageId(clientMessageId)
                     ?: return@withContext AppResult.Failure(AppError.Database("Nearby media could not be persisted."))
-                if (duplicate.conversationId != conversationId || duplicate.senderId != senderId) {
+                if (duplicate.conversationId != conversationId || duplicate.senderId != senderId ||
+                    duplicate.type != messageType || duplicate.localMediaPath.isNullOrBlank()
+                ) {
                     return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
                 }
                 return@withContext AppResult.Success(duplicate.toDomain())

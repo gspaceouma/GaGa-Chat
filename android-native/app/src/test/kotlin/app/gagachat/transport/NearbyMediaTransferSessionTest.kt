@@ -1,6 +1,7 @@
 package app.gagachat.transport
 
 import java.io.ByteArrayOutputStream
+import java.io.EOFException
 import java.io.File
 import java.util.ArrayDeque
 import java.util.UUID
@@ -36,6 +37,33 @@ class NearbyMediaTransferSessionTest {
             assertArrayEquals(payload, output.toByteArray())
             assertArrayEquals(received.manifest.sha256, received.verifiedSha256)
             assertEquals(0, frames.size)
+        } finally {
+            source.delete()
+        }
+    }
+
+    @Test
+    fun interruptedTransferNeverReturnsVerifiedMedia() {
+        val source = File.createTempFile("gaga-nearby-interrupted", ".bin")
+        val payload = ByteArray(NearbyMediaFrame.CHUNK_BYTES + 11) { (it % 197).toByte() }
+        source.writeBytes(payload)
+        val frames = ArrayDeque<ByteArray>()
+        try {
+            val sender = NearbyMediaTransferSession(QueueChannel(frames), "sender", "recipient", "conversation")
+            sender.sendFile(source, "application/octet-stream", "message-interrupted", "FILE")
+            // Keep the envelope, manifest and first chunk, then simulate a dropped connection.
+            frames.removeLast()
+            val interruptedChannel = object : NearbyFrameChannel {
+                override fun send(payload: ByteArray) = error("Receiver must not send during this transfer.")
+                override fun receive(): ByteArray = frames.pollFirst() ?: throw EOFException("Nearby peer disconnected.")
+            }
+            val receiver = NearbyMediaTransferSession(interruptedChannel, "recipient", "sender", "conversation")
+            val output = ByteArrayOutputStream()
+            assertThrows(EOFException::class.java) {
+                receiver.receiveFile(output, "conversation")
+            }
+            assertEquals(NearbyMediaFrame.CHUNK_BYTES, output.size())
+            assertArrayEquals(payload.copyOfRange(0, NearbyMediaFrame.CHUNK_BYTES), output.toByteArray())
         } finally {
             source.delete()
         }

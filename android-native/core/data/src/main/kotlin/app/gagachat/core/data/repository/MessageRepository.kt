@@ -508,7 +508,7 @@ class DefaultMessageRepository @Inject constructor(
             // Re-read by the unique client ID before returning an error.
             val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
             if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId &&
-                raced.type == MessageType.TEXT
+                raced.toDomain().type == MessageType.TEXT
             ) {
                 AppResult.Success(raced.toDomain())
             } else {

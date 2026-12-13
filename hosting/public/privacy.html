@@ -47,7 +47,7 @@
 <main id="main">
 <article class="doc">
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: 17 October 2026 &middot; Applies to the GaGa Chat Android app and gagachat.app</p>
+  <p class="updated">Last updated: 13 December 2026 &middot; Applies to the GaGa Chat Android app and gagachat.app</p>
   <p>This Privacy Policy explains what information GaGa Chat collects, how we use and protect it, how long we keep it, and the choices and rights you have. We designed GaGa Chat to collect as little as possible while keeping your conversations working reliably for users around the world. We do not sell your personal information and we do not show advertising.</p>
 
   <h2>1. Information we collect</h2>
@@ -55,7 +55,7 @@
     <li><strong>Account details</strong> — the email address, phone number and display name you provide when you register, plus your profile photo if you add one.</li>
     <li><strong>Messages and media</strong> — the text, photos, videos, voice notes, documents and locations you choose to send, together with delivery/read metadata needed to display them.</li>
     <li><strong>Contacts</strong> — the phone contacts you explicitly choose to share so you can find friends. You can decline or revoke this at any time.</li>
-    <li><strong>Device and diagnostic data</strong> — app version, device model, operating-system version and crash diagnostics used to keep the app stable and secure.</li>
+    <li><strong>Device, diagnostic and usage analytics</strong> — app version, device model, operating-system version, crash diagnostics and app interaction events used to maintain, secure and improve the Service. Analytics may include device/app identifiers and approximate region; it does not include message or call contents.</li>
     <li><strong>Push tokens</strong> — a device messaging token used only to deliver notifications and incoming-call alerts to your device.</li>
   </ul>
 
@@ -91,7 +91,8 @@
   <p>GaGa Chat is not intended for children under 13 (or the minimum age in your country). We do not knowingly collect data from children under that age. If you believe a child has provided us with personal data, contact us and we will delete it.</p>
 
   <h2>9. Cookies and analytics</h2>
-  <p>The gagachat.app website uses only the minimum storage necessary to function. The app uses crash and stability diagnostics to fix faults; these do not include the contents of your messages.</p>
+  <p>The gagachat.app website uses Firebase Analytics (Google Analytics for Firebase) only if you choose “Accept analytics” in the website preference panel. If enabled, it measures page views and website interactions and may process browser/device information, online identifiers and approximate location inferred from network information. It does not collect the contents of your GaGa chats, calls or account credentials. You can reject analytics or change your choice at any time using the “Privacy settings” control on the website. Your choice is stored in this browser.</p>
+  <p>The GaGa Chat Android app also uses Firebase Analytics to measure app usage and stability. This may process app/device information, usage events and identifiers to help us understand reliability and improve features. It does not collect the contents of messages, calls or shared media for analytics. Firebase Crashlytics provides separate crash diagnostics. These services are provided by Google/Firebase and may process data on infrastructure outside your country, as described in section 6.</p>
 
   <h2>10. Changes</h2>
   <p>We may update this policy. We will notify you of material changes in the app and update the date above. Continued use after changes take effect constitutes acceptance.</p>
@@ -136,5 +137,6 @@
     </div>
   </div>
 </footer>
+  <script type="module" src="/assets/firebase-analytics.js"></script>
 </body>
 </html>

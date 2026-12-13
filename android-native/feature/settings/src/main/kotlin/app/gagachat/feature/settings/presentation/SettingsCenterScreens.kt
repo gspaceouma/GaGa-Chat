@@ -255,7 +255,6 @@ fun MultiDeviceSettingsScreen(
             }
             SettingsGroup("SYNCHRONIZATION") {
                 ToggleRow("Sync preferences across devices", s.toggle("devices.syncPreferences", true), { vm.setToggle("devices.syncPreferences", it) }, key = "devices.syncPreferences")
-                ToggleRow("Sync chat drafts", s.toggle("devices.syncDrafts", true), { vm.setToggle("devices.syncDrafts", it) }, key = "devices.syncDrafts")
                 ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) }, key = "devices.conflictPolicy")
                                 InfoRow("Last successful sync", "Up to date")
                 ComingSoonRow("Retry synchronization", "Device sync is not implemented yet")

@@ -101,6 +101,12 @@ internal fun mapTileRequestOrder(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
             .thenBy { it.first },
     )
 
+/** Load a useful 3×3 neighbourhood immediately; queue the remaining viewport
+ * tiles in small batches so Compose screenshot/idle passes and slow networks
+ * never leave the map showing only its centre tile for an extended period. */
+internal fun mapTileInitialRequestOffsets(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
+    mapTileRequestOrder(halfX, halfY).take(9)
+
 /**
  * Zoom range. The floor keeps the whole world in view without the projection
  * degenerating; the ceiling is 19 because that is the deepest level the street
@@ -208,10 +214,11 @@ fun GagaTiledMap(
         // requests at once against the public raster endpoint.
         var activeTileOffsets by remember { mutableStateOf(listOf(0 to 0)) }
         LaunchedEffect(centerTileX, centerTileY, zoomLevel, halfX, halfY) {
-            activeTileOffsets = listOf(0 to 0)
-            for (offset in tileRequestOrder.drop(1)) {
-                delay(35)
-                activeTileOffsets = activeTileOffsets + offset
+            val initialBatch = mapTileInitialRequestOffsets(halfX, halfY)
+            activeTileOffsets = initialBatch
+            tileRequestOrder.drop(initialBatch.size).chunked(8).forEach { batch ->
+                delay(120)
+                activeTileOffsets = activeTileOffsets + batch
             }
         }
 

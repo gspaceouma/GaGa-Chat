@@ -27,4 +27,31 @@ class WalletInsightsTest {
         assertEquals(4, insights.loadedCount)
         assertEquals(20L, insights.largestIncoming)
     }
+
+    @Test
+    fun walletStatementLabelsLoadedRecordsAndIncludesTransactionReferences() {
+        val entry = CoinActivity(
+            id = "ledger-ref-123",
+            type = CoinActivityType.SENT,
+            amount = 42,
+            createdAt = 0,
+            counterpartyName = "Alex",
+            note = "private note must not be exported",
+            counterpartyId = "private-user-id",
+        )
+
+        val statement = formatWalletStatement(listOf(entry))
+
+        assertTrue(statement.contains("currently loaded"))
+        assertTrue(statement.contains("Sent to Alex"))
+        assertTrue(statement.contains("Amount: 42 coins"))
+        assertTrue(statement.contains("Reference: ledger-ref-123"))
+        assertFalse(statement.contains("private note must not be exported"))
+        assertFalse(statement.contains("private-user-id"))
+    }
+
+    @Test
+    fun walletStatementForEmptyActivityIsEmpty() {
+        assertEquals("", formatWalletStatement(emptyList()))
+    }
 }

@@ -28,8 +28,8 @@ class WalletLayoutTest {
                     Column(Modifier.width(320.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         BalanceCard(Wallet("wallet-fixture", "owner-fixture", coins = 1234))
                         AssetRow("G", "GaGa Coins", "In-app coins", "1,234", "Available") { opens++ }
-                        AssetRow("$", "US Dollar", "USD · Server balance", "$12.34", "Read only") { opens++ }
-                        AssetRow("T", "Tether", "USDT", "Not connected", "Setup needed") { opens++ }
+                        AssetRow("$", "US Dollar", "USD · Account record", "$12.34", "Read only · Coming soon") { opens++ }
+                        AssetRow("T", "Tether", "USDT · Provider integration pending", "Unavailable", "Coming soon") { opens++ }
                     }
                 }
             }
@@ -41,7 +41,7 @@ class WalletLayoutTest {
         save("$name-balance.png")
         compose.onNodeWithText("Tether").performScrollTo().assertIsDisplayed().performClick()
         assertTrue(opens == 1)
-        compose.onNodeWithText("Not connected").assertIsDisplayed()
+        compose.onNodeWithText("Coming soon").assertIsDisplayed()
         save("$name-assets.png")
     }
     private fun save(name: String) {

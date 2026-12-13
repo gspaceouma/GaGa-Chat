@@ -80,9 +80,9 @@ class NearbyMediaTransferSession(
     }
 
     /** Receives and verifies one transfer into a caller-owned temporary stream. */
-    fun receiveFile(output: OutputStream, expectedConversationId: String): ReceivedMedia {
+    fun receiveFile(output: OutputStream, expectedConversationId: String, envelopeBytes: ByteArray? = null): ReceivedMedia {
         require(expectedConversationId == allowedConversation) { "Nearby media conversation does not match the paired session." }
-        val envelope = NearbyMediaTransferCodec.decode(channel.receive())
+        val envelope = NearbyMediaTransferCodec.decode(envelopeBytes ?: channel.receive())
         require(envelope.conversationId == allowedConversation)
         require(envelope.senderUserId == pairedPeerUserId && envelope.recipientUserId == localUserId) {
             "Nearby media identity does not match the authenticated peer."

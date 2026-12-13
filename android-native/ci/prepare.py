@@ -102,4 +102,4 @@ android_home = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROO
     + "SUPABASE_REALTIME_ANON_KEY=" + config["SUPABASE_REALTIME_ANON_KEY"] + "\n"
     + "SUPABASE_STORAGE_BUCKET=chat-media\n"
 )
-print("Wrote app/google-services.json (app_id=" + v["google_app_id"] + ") and local.properties")
+print("Wrote app/google-services.json (app_id=" + v["google_app_id"] + ", analytics_stream_id=" + v.get("analytics_stream_id", "not configured") + ") and local.properties")

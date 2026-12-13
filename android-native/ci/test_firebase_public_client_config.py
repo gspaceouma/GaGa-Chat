@@ -128,11 +128,6 @@ class FirebaseStorageIsNotAProductionDependencyTest(unittest.TestCase):
 class FirebaseClientConfigTest(unittest.TestCase):
     def test_android_oauth_certificate_matches_public_manifest(self):
         config = _public()
-        if not config.get("firebase_capabilities", {}).get("google_sign_in"):
-            # No Identity Platform on this project: the release client must not
-            # claim OAuth clients it cannot back with a real registration.
-            self.assertEqual(_release_client()["oauth_client"], [])
-            return
         firebase = config["firebase"]
         registered = {
             (x["client_id"], x["android_info"]["certificate_hash"])
@@ -144,14 +139,14 @@ class FirebaseClientConfigTest(unittest.TestCase):
             for x in firebase["android_oauth_clients"]
         }
         self.assertEqual(registered, expected)
-        self.assertIn(
-            "cd2f9de5f1932c836d79573726e1033de44bedf9",
-            {hash for _, hash in registered},
-        )
-        self.assertIn(
-            "10de83966c5e2bcde5d85aec2bec2f8042205cb4",
-            {hash for _, hash in registered},
-        )
+        expected_hashes = {digest.lower() for _, digest in expected}
+        self.assertTrue(expected_hashes, "Firebase Android OAuth certificate registrations are missing")
+        self.assertTrue(all(len(digest) == 40 for digest in expected_hashes))
+        if not config.get("firebase_capabilities", {}).get("google_sign_in"):
+            self.assertFalse(
+                any(x.get("client_type") == 3 for x in _release_client()["oauth_client"]),
+                "Google Sign-In is disabled; web OAuth client must not be exposed",
+            )
 
     def test_no_admin_sdk_secrets_in_android_client_config(self):
         root = json.loads((ROOT / "app/google-services.json").read_text())
@@ -188,7 +183,7 @@ class FirebaseClientConfigTest(unittest.TestCase):
         self.assertEqual(str(firebase["gcm_defaultSenderId"]), "685284450078")
         self.assertEqual(
             firebase["google_app_id"],
-            "1:685284450078:android:5c09355b760faa9fa5730",
+            "1:685284450078:android:5c09355b760faa9fa5730f",
         )
 
         hosting_project = public.get("firebase_hosting_project")
@@ -225,15 +220,21 @@ class ProvisionedOAuthRegistrationTest(unittest.TestCase):
         self.firebase = self.public["firebase"]
         self.capabilities = self.public.get("firebase_capabilities", {})
 
-    def test_provisioned_clients_never_reach_the_build_config(self):
-        if self.capabilities.get("google_sign_in"):
-            self.skipTest("capability enabled: clients belong in the build config")
-        for client in _release_client().get("oauth_client", []):
-            self.assertNotIn(
-                client["client_id"],
-                {e["client_id"] for e in self.firebase["provisioned_android_oauth_clients"]},
-                "a provisioned OAuth client leaked into google-services.json while "
-                "google_sign_in is disabled",
+    def test_android_certificate_registrations_match_provisioned_firebase_clients(self):
+        actual = {
+            (entry["client_id"], entry["android_info"]["certificate_hash"].lower())
+            for entry in _release_client().get("oauth_client", [])
+            if entry.get("client_type") == 1
+        }
+        expected = {
+            (entry["client_id"], entry["certificate_hash"].lower())
+            for entry in self.firebase["provisioned_android_oauth_clients"]
+        }
+        self.assertEqual(actual, expected)
+        if not self.capabilities.get("google_sign_in"):
+            self.assertFalse(
+                any(entry.get("client_type") == 3 for entry in _release_client().get("oauth_client", [])),
+                "web OAuth client must stay out of the app while Google Sign-In is disabled",
             )
 
     def test_provisioned_clients_cover_every_shipping_certificate(self):

@@ -47,7 +47,7 @@ class VersionConsistencyTests(unittest.TestCase):
     def test_version_code_increases_with_name(self) -> None:
         version, code = gradle_version()
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
-        self.assertGreaterEqual(int(code), 79, "versionCode must not regress")
+        self.assertGreaterEqual(int(code), 93, "versionCode 92 is already released to internal testing; candidate must increment")
 
 
 if __name__ == "__main__":

@@ -78,6 +78,8 @@ jobs:
         run: python3 -m unittest discover -s android-native/ci -p 'test_release_version_consistency.py' -v
       - name: Enforce Google Play update-install policy
         run: python3 -m unittest discover -s android-native/ci -p 'test_play_update_policy.py' -v
+      - name: Verify Advertising ID is excluded by app policy
+        run: python3 -m unittest discover -s android-native/ci -p 'test_play_advertising_id.py' -v
       - name: Verify the active signing identity and certificate pins
         run: python3 -m unittest discover -s android-native/ci -p 'test_signing_identity.py' -v
       - name: Validate Firebase public configuration
@@ -135,7 +137,26 @@ jobs:
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+      - name: Verify merged release manifest excludes Advertising ID
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path('android-native/app/build/intermediates/merged_manifest/release')
+          manifests = list(root.rglob('AndroidManifest.xml')) if root.exists() else []
+          assert manifests, 'Release merged manifest was not generated; cannot verify Advertising ID policy'
+          android = '{http://schemas.android.com/apk/res/android}'
+          ad_id = 'com.google.android.gms.permission.AD_ID'
+          for path in manifests:
+              manifest = ET.parse(path).getroot()
+              permissions = {
+                  node.get(android + 'name')
+                  for node in manifest
+                  if node.tag in ('uses-permission', 'uses-permission-sdk-23')
+              }
+              assert ad_id not in permissions, f'Advertising ID permission leaked into merged manifest: {path}'
+          print('Verified: Advertising ID permission is absent from the merged release manifest.')
+          PY
       - name: Package release artifacts
         run: |
           mkdir -p deliverables
@@ -144,7 +165,7 @@ jobs:
       - name: Build and validate size-limited direct-download APK
         run: |
           cd android-native
-          gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
+          gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
           cd ..
           cp android-native/app/build/outputs/apk/release/app-release-unsigned.apk deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk
           python3 android-native/ci/verify_compact_apk.py --normal deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk --compact deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt"

@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- GaGa does not serve ads. Firebase Analytics is enabled for GA4,
+         but the Advertising ID permission and collection remain disabled. -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+
     <!-- Networking -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -154,6 +160,12 @@
                 <action android:name="app.gagachat.push.ACTION_MARK_READ" />
             </intent-filter>
         </receiver>
+
+        <!-- GA4: use Firebase app identity for the linked Android data stream,
+             while explicitly preventing Advertising ID collection. -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
 
         <!-- Default notification channel metadata -->
         <meta-data

@@ -38,7 +38,9 @@ class BlockedUsersViewModel @Inject constructor(
                     _state.value = if (users.isEmpty()) ScreenState.Empty else ScreenState.Content(users)
                 }
                 is AppResult.Failure -> _state.value = r.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
-                AppResult.Loading -> Unit
+                AppResult.Loading -> if (_state.value !is ScreenState.Content) {
+                    _state.value = ScreenState.Error("Blocked users are still loading. Please retry.")
+                }
             }
         }
     }

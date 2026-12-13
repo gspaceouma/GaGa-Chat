@@ -29,7 +29,7 @@ data class WalletInsights(
     val sentThisMonth: Long,
     val netThisMonth: Long,
     val monthCount: Int,
-    val lifetimeCount: Int,
+    val loadedCount: Int,
     val largestIncoming: Long,
 ) {
     val hasData: Boolean get() = monthCount > 0 || lifetimeCount > 0
@@ -68,7 +68,7 @@ data class WalletUi(
             sentThisMonth = sent,
             netThisMonth = received - sent,
             monthCount = month.size,
-            lifetimeCount = entries.size,
+            loadedCount = entries.size,
             largestIncoming = largest,
         )
     }
@@ -150,7 +150,11 @@ class WalletViewModel @Inject constructor(
                             _topUpMessage.value = "Refresh failed. Showing previously loaded data; pull down to try again."
                         }
                     }
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> {
+                        if (_state.value !is ScreenState.Content) {
+                            _state.value = ScreenState.Error("Wallet is still loading. Please retry.")
+                        }
+                    }
                 }
             } finally {
                 _refreshing.value = false

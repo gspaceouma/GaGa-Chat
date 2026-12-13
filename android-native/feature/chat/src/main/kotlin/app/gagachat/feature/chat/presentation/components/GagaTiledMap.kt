@@ -104,8 +104,12 @@ internal fun mapTileRequestOrder(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
 /** Load a useful 3×3 neighbourhood immediately; queue the remaining viewport
  * tiles in small batches so Compose screenshot/idle passes and slow networks
  * never leave the map showing only its centre tile for an extended period. */
-internal fun mapTileInitialRequestOffsets(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
-    mapTileRequestOrder(halfX, halfY).take(9)
+internal fun mapTileInitialRequestOffsets(halfX: Int, halfY: Int): List<Pair<Int, Int>> {
+    val immediate = mapTileRequestOrder(1, 1)
+    return immediate.filter { (dx, dy) ->
+        dx in -halfX..halfX && dy in -halfY..halfY
+    }
+}
 
 /**
  * Zoom range. The floor keeps the whole world in view without the projection
@@ -216,7 +220,8 @@ fun GagaTiledMap(
         LaunchedEffect(centerTileX, centerTileY, zoomLevel, halfX, halfY) {
             val initialBatch = mapTileInitialRequestOffsets(halfX, halfY)
             activeTileOffsets = initialBatch
-            tileRequestOrder.drop(initialBatch.size).chunked(8).forEach { batch ->
+            val initialSet = initialBatch.toSet()
+            tileRequestOrder.filterNot { it in initialSet }.chunked(8).forEach { batch ->
                 delay(120)
                 activeTileOffsets = activeTileOffsets + batch
             }

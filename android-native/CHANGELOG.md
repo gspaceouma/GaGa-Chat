@@ -11,6 +11,7 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 ### Validation focus
 - Re-run release compilation, unit and instrumentation tests on this exact candidate.
 - Verify Firebase project/app identity, FCM/Crashlytics initialization and notification delivery.
+- Verify optional Firebase Analytics remains disabled until consent and the merged release manifest excludes Advertising ID permission.
 - Verify Play App Signing update compatibility from the currently distributed production app.
 - Recheck map/location UI and call/chat critical flows on emulator and physical devices.
 

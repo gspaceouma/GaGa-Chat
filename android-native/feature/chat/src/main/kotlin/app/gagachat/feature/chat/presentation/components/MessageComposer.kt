@@ -138,7 +138,7 @@ fun MessageComposer(
      */
     onTransferCoins: () -> Unit = {},
     /** Direct peer transfers are only available in one-to-one conversations. */
-    canTransferCoins: Boolean = true,
+    canTransferCoins: Boolean = false,
     /** Opens the shared-expense split flow backed by the real split-bill RPCs. */
     onSplitBill: () -> Unit = {},
     /** Opens the authoritative wallet ledger (payment history) screen. */

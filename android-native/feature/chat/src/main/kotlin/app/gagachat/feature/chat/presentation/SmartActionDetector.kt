@@ -35,11 +35,14 @@ object SmartActionDetector {
         if (raw.isBlank()) return emptyList()
         val suggestions = linkedMapOf<SmartActionKind, SmartActionSuggestion>()
         val detectedMoney = money(raw)
+        val looksLikeRecordedExpense = Regex("(?i)\\b(?:recorded|logged|added)\\s+(?:an?\\s+)?expense\\b")
+            .containsMatchIn(raw)
         val looksLikeQuestion = raw.endsWith("?") || raw.endsWith("？")
 
         // Chat launch scope deliberately excludes Today/daily-life records.
         // Keep only communication-adjacent actions and in-chat payment splitting.
-        if (detectedMoney != null) {
+        // A statement that an expense was recorded is not a request to split a bill.
+        if (detectedMoney != null && !looksLikeRecordedExpense) {
             suggestions[SmartActionKind.SPLIT_BILL] = SmartActionSuggestion(SmartActionKind.SPLIT_BILL, "Split bill")
         }
         if (hasLocation(raw)) suggestions[SmartActionKind.LOCATION] = SmartActionSuggestion(SmartActionKind.LOCATION, "Open location")

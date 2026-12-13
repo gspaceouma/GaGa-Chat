@@ -106,6 +106,21 @@ interface MessageRepository {
         sentAtEpochMillis: Long,
     ): AppResult<Message>
 
+    /** Persists a verified nearby attachment as a local-first incoming message. */
+    suspend fun acceptNearbyMedia(
+        conversationId: String,
+        clientMessageId: String,
+        senderId: String,
+        recipientId: String,
+        messageType: MessageType,
+        localMediaPath: String,
+        mime: String,
+        size: Long,
+        caption: String?,
+        durationMs: Long?,
+        sentAtEpochMillis: Long,
+    ): AppResult<Message>
+
     suspend fun sendLocation(
         conversationId: String,
         senderId: String,
@@ -491,6 +506,96 @@ class DefaultMessageRepository @Inject constructor(
             if (t is CancellationException) throw t
             // A concurrent socket/realtime delivery can race the first insert.
             // Re-read by the unique client ID before returning an error.
+            val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
+            if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId) {
+                AppResult.Success(raced.toDomain())
+            } else {
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
+    }
+
+    override suspend fun acceptNearbyMedia(
+        conversationId: String,
+        clientMessageId: String,
+        senderId: String,
+        recipientId: String,
+        messageType: MessageType,
+        localMediaPath: String,
+        mime: String,
+        size: Long,
+        caption: String?,
+        durationMs: Long?,
+        sentAtEpochMillis: Long,
+    ): AppResult<Message> = withContext(dispatchers.io) {
+        try {
+            val file = java.io.File(localMediaPath)
+            if (conversationId.isBlank() || clientMessageId.isBlank() || clientMessageId.length > 128 ||
+                senderId.isBlank() || recipientId.isBlank() || senderId == recipientId ||
+                messageType !in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.AUDIO, MessageType.FILE) ||
+                !file.isFile || !file.canRead() || file.length() != size || size <= 0L ||
+                mime.isBlank() || sentAtEpochMillis <= 0L
+            ) {
+                return@withContext AppResult.Failure(AppError.Validation("Nearby media message is invalid."))
+            }
+            val conversation = conversationDao.getById(conversationId)
+                ?: return@withContext AppResult.Failure(AppError.Validation("Conversation is not available on this device."))
+            val members = conversationDao.getMembers(conversationId)
+            val sender = members.firstOrNull { it.userId == senderId }
+            val recipientIsMember = members.any { it.userId == recipientId }
+            if (sender == null || !recipientIsMember) {
+                return@withContext AppResult.Failure(AppError.Validation("Nearby peer is not a member of this conversation."))
+            }
+
+            val existing = messageDao.getByClientMessageId(clientMessageId)
+            if (existing != null) {
+                if (existing.conversationId != conversationId || existing.senderId != senderId) {
+                    return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
+                }
+                return@withContext AppResult.Success(existing.toDomain())
+            }
+
+            val now = timeProvider.nowMillis()
+            if (sentAtEpochMillis > now + 5 * 60_000L) {
+                return@withContext AppResult.Failure(AppError.Validation("Nearby media timestamp is invalid."))
+            }
+            val receivedAt = maxOf(1L, sentAtEpochMillis)
+            val label = caption?.trim()?.takeIf { it.isNotEmpty() } ?: when (messageType) {
+                MessageType.IMAGE -> "Photo"
+                MessageType.VIDEO -> "Video"
+                MessageType.AUDIO -> "Audio"
+                else -> "Attachment"
+            }
+            val incoming = Message(
+                localId = clientMessageId,
+                clientMessageId = clientMessageId,
+                conversationId = conversationId,
+                senderId = senderId,
+                type = messageType,
+                text = caption?.trim()?.takeIf { it.isNotEmpty() },
+                createdAtClient = receivedAt,
+                status = MessageStatus.DELIVERED,
+                senderName = sender.displayName,
+                senderAvatar = sender.avatar,
+                localMediaPath = file.absolutePath,
+                mediaMime = mime,
+                mediaSize = size,
+                mediaDurationMs = durationMs,
+            )
+            val inserted = messageDao.insertIfAbsent(incoming.toEntity())
+            if (inserted == -1L) {
+                val duplicate = messageDao.getByClientMessageId(clientMessageId)
+                    ?: return@withContext AppResult.Failure(AppError.Database("Nearby media could not be persisted."))
+                if (duplicate.conversationId != conversationId || duplicate.senderId != senderId) {
+                    return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
+                }
+                return@withContext AppResult.Success(duplicate.toDomain())
+            }
+            conversationDao.updateLastMessageIfNewer(conversationId, clientMessageId, label.take(180), receivedAt)
+            conversationDao.incrementUnreadCount(conversationId)
+            AppResult.Success(incoming)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
             val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
             if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId) {
                 AppResult.Success(raced.toDomain())

@@ -53,5 +53,6 @@ interface NearbyMessageTransport {
     suspend fun stopDiscovery()
     suspend fun confirmPeerIdentity(): Result<Unit>
     suspend fun sendPendingText(message: Message): Result<String>
+    suspend fun sendPendingMedia(message: Message): Result<String>
     suspend fun disconnect()
 }

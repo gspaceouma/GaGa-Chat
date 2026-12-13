@@ -56,7 +56,7 @@ object NearbyMediaFrame {
         val mime = value.mimeType.toByteArray(Charsets.UTF_8)
         return ByteBuffer.allocate(MANIFEST_FIXED_BYTES + name.size + mime.size)
             .order(ByteOrder.BIG_ENDIAN)
-            .putInt(MAGIC).put(VERSION).put(MANIFEST)
+            .putInt(MAGIC).put(VERSION).put(MANIFEST.toByte())
             .put(uuidBytes(value.transferId)).putLong(value.sizeBytes).putInt(value.chunkCount)
             .putShort(name.size.toShort()).put(name).put(mime.size.toByte())
             .put(mime).put(value.sha256).array()
@@ -86,7 +86,7 @@ object NearbyMediaFrame {
         if (chunk.index < expectedChunkCount - 1) require(chunk.bytes.size == CHUNK_BYTES)
         return ByteBuffer.allocate(4 + 1 + 1 + 16 + 4 + 4 + chunk.bytes.size)
             .order(ByteOrder.BIG_ENDIAN)
-            .putInt(MAGIC).put(VERSION).put(CHUNK).put(uuidBytes(chunk.transferId))
+            .putInt(MAGIC).put(VERSION).put(CHUNK.toByte()).put(uuidBytes(chunk.transferId))
             .putInt(chunk.index).putInt(chunk.bytes.size).put(chunk.bytes).array()
     }
 

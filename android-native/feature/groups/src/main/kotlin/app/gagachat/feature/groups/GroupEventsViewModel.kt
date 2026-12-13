@@ -68,7 +68,7 @@ class GroupEventsViewModel @Inject constructor(
                             },
                         )
                     }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isLoading = false, errorMessage = "Events are still loading. Please retry.") }
             }
         }
     }
@@ -115,7 +115,7 @@ class GroupEventsViewModel @Inject constructor(
                 }
                 is AppResult.Failure ->
                     _state.update { it.copy(isSaving = false, errorMessage = result.error.toUserMessage()) }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSaving = false, errorMessage = "The event action could not be confirmed. Refresh before retrying.") }
             }
         }
     }
@@ -136,7 +136,7 @@ class GroupEventsViewModel @Inject constructor(
                 }
                 is AppResult.Failure ->
                     _state.update { it.copy(isSaving = false, errorMessage = result.error.toUserMessage()) }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSaving = false, errorMessage = "The event action could not be confirmed. Refresh before retrying.") }
             }
         }
     }
@@ -156,7 +156,7 @@ class GroupEventsViewModel @Inject constructor(
                 }
                 is AppResult.Failure ->
                     _state.update { it.copy(isSaving = false, errorMessage = result.error.toUserMessage()) }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSaving = false, errorMessage = "The event action could not be confirmed. Refresh before retrying.") }
             }
         }
     }

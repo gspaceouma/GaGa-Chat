@@ -167,6 +167,13 @@ class SettingsPreferences @Inject constructor(
     }
     suspend fun setNotificationPreview(value: NotificationPreview) = context.settingsDataStore.edit { it[previewKey] = value.name }
 
+    private val analyticsConsentKey = booleanPreferencesKey("analytics_consent")
+    /** Optional app-usage analytics; off until the user explicitly opts in. */
+    val analyticsConsent: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[analyticsConsentKey] ?: false }
+    suspend fun setAnalyticsConsent(enabled: Boolean) =
+        context.settingsDataStore.edit { it[analyticsConsentKey] = enabled }
+
     private val notificationsKey = booleanPreferencesKey("notifications_enabled")
     private val messageSoundsKey = booleanPreferencesKey("message_sounds")
     private val readReceiptsKey = booleanPreferencesKey("read_receipts")

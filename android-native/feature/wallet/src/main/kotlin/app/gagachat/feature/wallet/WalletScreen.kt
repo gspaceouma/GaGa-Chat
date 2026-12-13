@@ -329,12 +329,33 @@ fun WalletScreen(
 
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
-                            SectionTitle(
-                                "Coin activity",
-                                "Newest first, from your coin ledger",
-                                actionLabel = "See all",
-                                onAction = onActivity,
-                            )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "Coin activity",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        "Newest first, from your coin ledger",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { shareWalletStatement(context, visible) },
+                                    enabled = visible.isNotEmpty(),
+                                ) {
+                                    Icon(Icons.Outlined.Share, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Share")
+                                }
+                                TextButton(onClick = onActivity) { Text("See all") }
+                            }
                             OutlinedTextField(
                                 value = query,
                                 onValueChange = { query = it },
@@ -491,6 +512,40 @@ private fun CoinActivity.searchable(): String = buildString {
 
 private fun usdAmount(value: String?): String =
     value?.toBigDecimalOrNull()?.let { "$" + it.toPlainString() } ?: "Unavailable"
+
+/**
+ * Shares only the records currently visible in the wallet list. The statement
+ * explicitly says it is a loaded subset, not a complete account statement.
+ * Android's system chooser keeps the destination under the user's control.
+ */
+private fun shareWalletStatement(context: android.content.Context, entries: List<CoinActivity>) {
+    if (entries.isEmpty()) return
+    val statement = buildString {
+        appendLine("GaGa Coins activity")
+        appendLine("Shared from records currently loaded in GaGa; this may not be full account history.")
+        appendLine()
+        entries.forEach { entry ->
+            val title = activityTitle(entry)
+            val date = if (entry.createdAt > 0) {
+                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                    .format(Date(entry.createdAt))
+            } else {
+                "Date unavailable"
+            }
+            appendLine(title)
+            appendLine("Amount: ${entry.amount} coins")
+            appendLine("Date: $date")
+            appendLine("Reference: ${entry.id}")
+            appendLine()
+        }
+    }
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "GaGa Coins activity")
+        putExtra(Intent.EXTRA_TEXT, statement)
+    }
+    context.startActivity(Intent.createChooser(sendIntent, "Share wallet activity"))
+}
 
 @Composable
 private fun SectionTitle(

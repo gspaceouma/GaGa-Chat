@@ -351,7 +351,7 @@ fun WalletScreen(
                                     Text("Global payments", fontWeight = FontWeight.SemiBold)
                                 }
                                 Text(
-                                    "Coming soon: real USD transactions, deposits, withdrawals, transfers, exchange and supported digital assets. These services will be enabled only after a gateway provider is integrated and required eligibility and settlement checks are complete.",
+                                    "Coming soon: GaGa Coin top-ups and purchases, real USD transactions, deposits, withdrawals, transfers, exchange, supported digital assets and virtual-card funding. These services will be enabled only after the required gateway or issuing provider is integrated and eligibility, compliance and settlement checks are complete.",
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 Text(

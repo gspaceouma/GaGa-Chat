@@ -184,9 +184,8 @@ class WalletViewModel @Inject constructor(
         // Funding is intentionally not exposed: coins may only be credited by the
         // provider-settlement webhook after a verified payment. There is no
         // client-side balance write path, so we never fake a successful top-up.
-        _topUpMessage.value = "Coin funding isn't available yet — top-ups are credited only " +
-            "after a verified payment settlement. Use Daily Life → Money Book to record " +
-            "personal expenses."
+        _topUpMessage.value = "Coin funding is not available yet. Top-ups will appear only " +
+            "after a supported payment provider confirms settlement."
     }
 
     fun consumeTopUpMessage() { _topUpMessage.value = null }

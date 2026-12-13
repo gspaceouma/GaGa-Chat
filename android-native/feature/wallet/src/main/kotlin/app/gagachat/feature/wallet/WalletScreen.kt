@@ -70,7 +70,6 @@ private data class AssetInfo(
 fun WalletScreen(
     onSendCoins: () -> Unit,
     onBack: () -> Unit,
-    onExternalWallets: () -> Unit = {},
     onActivity: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
@@ -168,7 +167,7 @@ fun WalletScreen(
                             onSend = onSendCoins,
                             onReceive = { showReceive = true },
                             onAdd = { viewModel.topUp(0) },
-                            onWallets = onExternalWallets,
+                            showTopUp = WalletFeatureFlags.COIN_TOP_UP,
                         )
                     }
 
@@ -256,11 +255,21 @@ fun WalletScreen(
                                 )
                             }
                             AssetRow(
-                                "₮", "Tether", "USDT · External wallet", "View wallets", "Not connected",
-                            ) { onExternalWallets() }
+                                "₮", "Tether", "USDT · Provider connection required", "Unavailable", "Not connected",
+                            ) {
+                                assetSheet = AssetInfo(
+                                    "₮", "Tether", "USDT · Provider connection required", "Unavailable", "Not connected",
+                                    "USDT deposits, withdrawals, custody and transfers are not enabled. A supported provider, permitted launch jurisdiction, network configuration and settlement controls must be completed before this asset can be used.",
+                                )
+                            }
                             AssetRow(
-                                "$", "USD Coin", "USDC · External wallet", "View wallets", "Not connected",
-                            ) { onExternalWallets() }
+                                "$", "USD Coin", "USDC · Provider connection required", "Unavailable", "Not connected",
+                            ) {
+                                assetSheet = AssetInfo(
+                                    "$", "USD Coin", "USDC · Provider connection required", "Unavailable", "Not connected",
+                                    "USDC deposits, withdrawals, custody and transfers are not enabled. A supported provider, permitted launch jurisdiction, network configuration and settlement controls must be completed before this asset can be used.",
+                                )
+                            }
                         }
                     }
 
@@ -333,7 +342,11 @@ fun WalletScreen(
                                     "Buy, sell, exchange and withdraw will become available after a supported provider is connected and your eligibility is verified.",
                                     style = MaterialTheme.typography.bodySmall,
                                 )
-                                TextButton(onClick = onExternalWallets) { Text("View availability") }
+                                Text(
+                                    "Provider status: not connected",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
@@ -629,7 +642,7 @@ private fun QuickActions(
     onSend: () -> Unit,
     onReceive: () -> Unit,
     onAdd: () -> Unit,
-    onWallets: () -> Unit,
+    showTopUp: Boolean,
 ) {
     // Four gradient circles on a floating card, matching the reference wallet
     // layout. Labels stay GaGa's real capabilities (no fake "Swap"/"QR Pay"
@@ -652,18 +665,14 @@ private fun QuickActions(
                 gradientIndex = 1,
                 onClick = onSend,
             )
-            MessengerActionCircle(
-                icon = Icons.Default.Add,
-                label = "Top up",
-                gradientIndex = 2,
-                onClick = onAdd,
-            )
-            MessengerActionCircle(
-                icon = Icons.Outlined.AccountBalanceWallet,
-                label = "Wallets",
-                gradientIndex = 3,
-                onClick = onWallets,
-            )
+            if (showTopUp) {
+                MessengerActionCircle(
+                    icon = Icons.Default.Add,
+                    label = "Top up",
+                    gradientIndex = 2,
+                    onClick = onAdd,
+                )
+            }
         }
     }
 }

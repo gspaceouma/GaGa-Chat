@@ -139,12 +139,22 @@ class SendCoinsViewModel @Inject constructor(
                     is IntegrityDecision.Allowed -> Unit
                 }
             }
-            when (val r = walletRepository.sendCoins(
-                toUserId = target.user.id,
-                toName = target.user.displayName,
-                amount = snapshot.amount,
-                note = snapshot.note.ifBlank { null },
-            )) {
+            val result = try {
+                walletRepository.sendCoins(
+                    toUserId = target.user.id,
+                    toName = target.user.displayName,
+                    amount = snapshot.amount,
+                    note = snapshot.note.ifBlank { null },
+                )
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(isSending = false, error = "Transfer status couldn't be confirmed. Refresh wallet activity before retrying.")
+                }
+                return@launch
+            }
+            when (result) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isSending = false) }
                     onSent()
@@ -152,7 +162,12 @@ class SendCoinsViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSending = false, error = r.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update {
+                    it.copy(
+                        isSending = false,
+                        error = "Transfer status is still being checked. Refresh wallet activity before retrying.",
+                    )
+                }
             }
         }
     }

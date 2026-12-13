@@ -51,9 +51,32 @@ class CreateGroupViewModel @Inject constructor(
         if (_state.value.isCreating) return
         _state.update { it.copy(isLoadingFriends = true, friendsError = null) }
         viewModelScope.launch {
-            val result = friendsRepository.refresh()
-            _state.update { it.copy(isLoadingFriends = false, friendsError =
-                (result as? AppResult.Failure)?.error?.toUserMessage()) }
+            try {
+                val result = friendsRepository.refresh()
+                when (result) {
+                    is AppResult.Success -> _state.update {
+                        it.copy(isLoadingFriends = false, friendsError = null)
+                    }
+                    is AppResult.Failure -> _state.update {
+                        it.copy(isLoadingFriends = false, friendsError = result.error.toUserMessage())
+                    }
+                    AppResult.Loading -> _state.update {
+                        it.copy(
+                            isLoadingFriends = false,
+                            friendsError = "Friends are still loading. Please retry.",
+                        )
+                    }
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(
+                        isLoadingFriends = false,
+                        friendsError = "Could not load friends. Check your connection and retry.",
+                    )
+                }
+            }
         }
     }
 

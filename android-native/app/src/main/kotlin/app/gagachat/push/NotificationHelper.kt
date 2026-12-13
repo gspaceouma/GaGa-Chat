@@ -86,7 +86,7 @@ object NotificationHelper {
             .setCategory(if (isGroup) NotificationCompat.CATEGORY_SOCIAL else NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
-            .setGroup(GROUP_KEY_MESSAGES)
+            .setGroup(groupKey(conversationId))
             // Android 11+ conversation-aware bundling: each conversation keeps
             // its own notification entry while sharing the app summary.
             .setShortcutId(conversationId)
@@ -98,7 +98,7 @@ object NotificationHelper {
         }
 
         val posted = post(context, notificationId, builder.build())
-        if (posted) postGroupSummary(context, channel)
+        if (posted) postGroupSummary(context, channel, conversationId)
     }
 
     /** Inline reply action backed by [NotificationReplyReceiver]. */
@@ -364,19 +364,25 @@ object NotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
 
-    /** Posts the single summary that stacks all per-conversation message groups. */
-    private fun postGroupSummary(context: Context, channel: String) {
+    /** Posts a separate summary for this conversation's notification group. */
+    private fun postGroupSummary(context: Context, channel: String, conversationId: String) {
         val summary = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("GaGa Chat")
             .setContentText("New messages")
-            .setGroup(GROUP_KEY_MESSAGES)
+            .setGroup(groupKey(conversationId))
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(privatePreview(context, channel))
             .build()
-        post(context, GROUP_SUMMARY_ID, summary)
+        post(context, groupSummaryId(conversationId), summary)
+    }
+
+    /** Cancels both the conversation notification and its group summary. */
+    fun cancelConversation(context: Context, conversationId: String) {
+        cancel(context, conversationId.hashCode())
+        cancel(context, groupSummaryId(conversationId))
     }
 
     private fun post(context: Context, id: Int, notification: android.app.Notification): Boolean {
@@ -446,6 +452,9 @@ object NotificationHelper {
     /** Per-conversation group so threads stack independently. */
     private fun groupKey(conversationId: String) = "$GROUP_KEY_MESSAGES:$conversationId"
 
+    private fun groupSummaryId(conversationId: String) =
+        groupKey(conversationId).hashCode() xor GROUP_SUMMARY_ID_SALT
+
     private const val GROUP_KEY_MESSAGES = "gaga_messages_group"
-    private const val GROUP_SUMMARY_ID = 0x6A6A0001
+    private const val GROUP_SUMMARY_ID_SALT = 0x6A6A0001
 }

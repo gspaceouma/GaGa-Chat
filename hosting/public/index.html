@@ -117,6 +117,7 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 .rv{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.rv.on{opacity:1;transform:none}.c.rv.on:hover{transform:translateY(-3px)}
 .sticky{display:none;position:fixed;left:14px;right:14px;bottom:14px;z-index:40;justify-content:center}
 @media(max-width:860px){.shots{grid-template-columns:1fr}.sticky.on{display:flex}.fl{display:none}}
+.video-showcase{background:var(--card);border-block:1px solid var(--line)}.video-showcase .w{display:grid;grid-template-columns:1fr minmax(230px,340px);gap:42px;align-items:center}.yt-frame{width:100%;aspect-ratio:9/16;border:0;border-radius:22px;background:#07120b;box-shadow:0 22px 48px rgba(0,40,10,.2)}.video-copy p{color:var(--mut);font-size:17px;max-width:560px}.video-copy .btn{margin-top:20px}@media(max-width:860px){.video-showcase .w{grid-template-columns:1fr;gap:24px}.yt-frame{max-width:340px;margin:0 auto}}
 @media(prefers-reduced-motion:reduce){.fl,.mq div{animation:none}.rv{opacity:1;transform:none}}
 .skip{position:absolute;left:-999px;top:8px;background:var(--brand);color:var(--ink);padding:8px 14px;border-radius:8px;font-weight:700;z-index:99}.skip:focus{left:8px}
 :focus-visible{outline:3px solid var(--brand);outline-offset:3px}
@@ -154,7 +155,7 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 <div class="bar" id="bar"></div>
 <nav><div class="w">
 <a class="logo" href="#top"><img src="assets/logo-192.png" alt="" width="32" height="32">GaGa Chat</a>
-<div class="l"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#groups">Groups</a><a href="#privacy">Security</a><a href="#wallet">Wallet</a><a href="#faq">FAQ</a></div>
+<div class="l"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#video">Watch</a><a href="#groups">Groups</a><a href="#privacy">Security</a><a href="#wallet">Wallet</a><a href="#faq">FAQ</a></div>
 <a class="btn p" href="/download">Get the app</a>
 </div></nav>
 
@@ -179,6 +180,11 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 <div class="m o">Thanks! Splitting the bill later</div>
 </div></div></div>
 </div></header>
+
+<section class="video-showcase" id="video" aria-labelledby="video-title"><div class="w">
+<div class="video-copy"><span class="k">Watch GaGa Chat</span><h2 id="video-title">See GaGa Chat in motion.</h2><p>Watch the GaGa Chat video shared by our team. Open the original Short on YouTube for the full viewing experience.</p><a class="btn" href="https://youtube.com/shorts/-joGYlJneow" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></div>
+<iframe class="yt-frame" src="https://www.youtube-nocookie.com/embed/-joGYlJneow?rel=0" title="GaGa Chat promotional video on YouTube" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div></section>
 
 <div class="mq" aria-hidden="true"><div><span>Private messaging</span><span>Group chats</span><span>HD voice calls</span><span>Video calls</span><span>Photo sharing</span><span>Video sharing</span><span>File sharing</span><span>Live location</span><span>Message controls</span><span>Privacy settings</span><span>Block and report</span><span>Account controls</span><span>Android messenger</span></div></div>
 <div class="stats"><div class="w">

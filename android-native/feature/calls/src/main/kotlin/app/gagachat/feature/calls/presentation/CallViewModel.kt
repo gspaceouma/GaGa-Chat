@@ -585,7 +585,10 @@ class CallViewModel @Inject constructor(
                     is AppResult.Failure ->
                         _state.update { it.copy(phase = CallPhase.ENDED, error = result.error.toUserMessage()) }
 
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> {
+                        liveKitCallManager.disconnect()
+                        finalizeCall(CallStatus.FAILED, "Call setup did not complete. Please try again.")
+                    }
                 }
             } catch (timeout: TimeoutCancellationException) {
                 liveKitCallManager.disconnect()
@@ -938,7 +941,9 @@ class CallViewModel @Inject constructor(
                             addParticipantError = result.error.toUserMessage(),
                         )
                     }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update {
+                    it.copy(isAddingParticipant = false, addParticipantError = "The invite was not completed. Please retry.")
+                }
             }
         }
     }

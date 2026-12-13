@@ -885,7 +885,13 @@ class ChatViewModel @Inject constructor(
                         error.value = result.error.toUserMessage()
                     }
                     is AppResult.Success -> notice.value = "Message scheduled"
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> {
+                        if (draft.value.isBlank()) {
+                            draft.value = text
+                            draftStore.set(conversationId, text)
+                        }
+                        error.value = "Schedule status couldn't be confirmed. Check this chat before retrying."
+                    }
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
@@ -1365,7 +1371,7 @@ class ChatViewModel @Inject constructor(
             if (session.userId == currentUserId) when (result) {
                 is AppResult.Success -> notice.value = "Contact card added to the send queue"
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Contact card status couldn't be confirmed. Check the chat before retrying."
             }
         }
     }
@@ -1394,7 +1400,7 @@ class ChatViewModel @Inject constructor(
                 else when (val result = friendsRepository.sendRequest(id)) {
                     is AppResult.Success -> SharedContactActionState(accountId = id, requestSent = true)
                     is AppResult.Failure -> SharedContactActionState(accountId = id, message = result.error.toUserMessage())
-                    AppResult.Loading -> SharedContactActionState(accountId = id)
+                    AppResult.Loading -> SharedContactActionState(accountId = id, message = "Friend request status couldn't be confirmed. Refresh contacts before retrying.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (_: Exception) {
@@ -1421,7 +1427,7 @@ class ChatViewModel @Inject constructor(
             when (val result = blockRepository.block(target)) {
                 is AppResult.Success -> notice.value = "This user has been blocked."
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Block status couldn't be confirmed. Refresh this chat before retrying."
             }
         }
     }
@@ -1437,7 +1443,7 @@ class ChatViewModel @Inject constructor(
             when (val result = friendsRepository.removeFriend(target)) {
                 is AppResult.Success -> notice.value = "Removed from your friends."
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Friend removal status couldn't be confirmed. Refresh contacts before retrying."
             }
         }
     }
@@ -1671,7 +1677,7 @@ class ChatViewModel @Inject constructor(
                     }
                 }
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Live location status couldn't be confirmed. Check the chat before retrying."
             }
         }
     }
@@ -1890,7 +1896,7 @@ class ChatViewModel @Inject constructor(
                         if (result.data.size < Constants.MESSAGE_PAGE_SIZE) hasMoreOlder.value = false
                     }
                     is AppResult.Failure -> error.value = result.error.toUserMessage()
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> error.value = "Older messages are still loading. Pull up again to retry."
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t

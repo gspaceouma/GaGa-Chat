@@ -205,7 +205,7 @@ fun ChatRoute(
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
     onOpenChatInfo: (conversationId: String) -> Unit,
-    onTransferCoins: () -> Unit = {},
+    onTransferCoins: (recipientId: String, recipientName: String) -> Unit = { _, _ -> },
     onOpenPaymentHistory: () -> Unit = {},
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
@@ -757,7 +757,8 @@ fun ChatRoute(
                         showPollComposer = true
                     },
                     onScheduleClick = { showSchedulePicker = true },
-                    onTransferCoins = onTransferCoins,
+                    onTransferCoins = { onTransferCoins(state.otherUserId, state.title) },
+                    canTransferCoins = !state.isGroup && state.otherUserId.isNotBlank(),
                     onSplitBill = { showSplitBillFromMenu = true },
                     onOpenPaymentHistory = onOpenPaymentHistory,
                     onTranslateDraft = {

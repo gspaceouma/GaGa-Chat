@@ -205,7 +205,7 @@ private fun shareMessageLocation(context: android.content.Context, message: Mess
     runCatching { context.startActivity(Intent.createChooser(intent, "Share location")) }
 }
 
-remove plan suggestion UIprivate val QuickReactions = listOf("\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22", "\uD83D\uDE4F")
+private val QuickReactions = listOf("\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22", "\uD83D\uDE4F")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

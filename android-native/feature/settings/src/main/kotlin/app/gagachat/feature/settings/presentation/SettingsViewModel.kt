@@ -44,6 +44,7 @@ data class SettingsUiState(
     val securityBusy: Boolean = false,
     val securityNotice: String? = null,
     val sessions: List<app.gagachat.core.model.AccountSession> = emptyList(),
+    val sessionsLoading: Boolean = false,
     val privacy: AccountPrivacy = AccountPrivacy(),
     val privacyLoading: Boolean = true,
     val privacySaving: Boolean = false,
@@ -416,11 +417,14 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun loadSessions() = viewModelScope.launch {
+        _state.update { it.copy(sessionsLoading = true, securityNotice = null) }
         try {
-            _state.update { it.copy(sessions = api.getAccountSessions(), securityNotice = null) }
+            _state.update { it.copy(sessions = api.getAccountSessions()) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             _state.update { it.copy(securityNotice = "Could not load sessions. Retry when connected.") }
+        } finally {
+            _state.update { it.copy(sessionsLoading = false) }
         }
     }
 

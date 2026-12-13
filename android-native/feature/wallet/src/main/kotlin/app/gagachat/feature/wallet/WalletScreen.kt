@@ -518,9 +518,9 @@ private fun usdAmount(value: String?): String =
  * explicitly says it is a loaded subset, not a complete account statement.
  * Android's system chooser keeps the destination under the user's control.
  */
-private fun shareWalletStatement(context: android.content.Context, entries: List<CoinActivity>) {
-    if (entries.isEmpty()) return
-    val statement = buildString {
+internal fun formatWalletStatement(entries: List<CoinActivity>): String {
+    if (entries.isEmpty()) return ""
+    return buildString {
         appendLine("GaGa Coins activity")
         appendLine("Shared from records currently loaded in GaGa; this may not be full account history.")
         appendLine()
@@ -539,6 +539,11 @@ private fun shareWalletStatement(context: android.content.Context, entries: List
             appendLine()
         }
     }
+}
+
+private fun shareWalletStatement(context: android.content.Context, entries: List<CoinActivity>) {
+    val statement = formatWalletStatement(entries)
+    if (statement.isBlank()) return
     val sendIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, "GaGa Coins activity")
@@ -546,7 +551,6 @@ private fun shareWalletStatement(context: android.content.Context, entries: List
     }
     context.startActivity(Intent.createChooser(sendIntent, "Share wallet activity"))
 }
-
 @Composable
 private fun SectionTitle(
     title: String,

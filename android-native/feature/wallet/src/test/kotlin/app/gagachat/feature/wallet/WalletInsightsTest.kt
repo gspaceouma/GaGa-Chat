@@ -4,6 +4,8 @@ import app.gagachat.core.model.CoinActivity
 import app.gagachat.core.model.CoinActivityType
 import app.gagachat.core.model.Wallet
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WalletInsightsTest {

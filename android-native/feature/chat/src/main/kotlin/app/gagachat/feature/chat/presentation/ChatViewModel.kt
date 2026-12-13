@@ -960,9 +960,10 @@ class ChatViewModel @Inject constructor(
                 durationMs = durationMs,
                 caption = caption,
                 compression = compression,
+                deferProcessing = true,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-            if (result is AppResult.Success) relayPendingNearbyMedia(result.data)
+            if (result is AppResult.Success) relayPendingNearbyMediaAndStartUpload(result.data)
         }
     }
 
@@ -1062,9 +1063,10 @@ class ChatViewModel @Inject constructor(
                 type = MessageType.IMAGE,
                 sticker = true,
                 compression = MediaCompressionPolicy.ORIGINAL,
+                deferProcessing = true,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-            if (result is AppResult.Success) relayPendingNearbyMedia(result.data)
+            if (result is AppResult.Success) relayPendingNearbyMediaAndStartUpload(result.data)
         }
     }
 
@@ -1102,6 +1104,15 @@ class ChatViewModel @Inject constructor(
                 },
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+        }
+    }
+
+    /** Attempts nearby delivery first, then always releases the durable cloud upload queue. */
+    private suspend fun relayPendingNearbyMediaAndStartUpload(message: Message) {
+        try {
+            relayPendingNearbyMedia(message)
+        } finally {
+            mediaRepository.startQueuedUploads()
         }
     }
 
@@ -1191,9 +1202,10 @@ class ChatViewModel @Inject constructor(
                 size = size,
                 type = MessageType.AUDIO,
                 durationMs = durationMs,
+                deferProcessing = true,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-            if (result is AppResult.Success) relayPendingNearbyMedia(result.data)
+            if (result is AppResult.Success) relayPendingNearbyMediaAndStartUpload(result.data)
         }
     }
 

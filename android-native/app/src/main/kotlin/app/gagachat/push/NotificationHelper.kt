@@ -370,7 +370,7 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("GaGa Chat")
             .setContentText("New messages")
-            .setGroup(groupKey(conversationId))
+            .setGroup(NotificationGroupPolicy.groupKey(conversationId))
             .setGroupSummary(true)
             .setAutoCancel(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

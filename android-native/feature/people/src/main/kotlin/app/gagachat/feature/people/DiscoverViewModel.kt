@@ -114,7 +114,7 @@ class DiscoverViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSearching = false, error = result.error.toUserMessage(), searched = true)
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSearching = false, error = "Search is still processing. Try again.", searched = true) }
             }
         }
     }
@@ -130,7 +130,7 @@ class DiscoverViewModel @Inject constructor(
                 when (val result = friendsRepository.sendRequest(user.id)) {
                     is AppResult.Success -> Unit
                     is AppResult.Failure -> if (owner == authRepository.sessionFlow.value?.userId) _state.update { it.copy(notice = result.error.toUserMessage()) }
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> if (owner == authRepository.sessionFlow.value?.userId) _state.update { it.copy(notice = "Friend request status could not be confirmed. Refresh requests before retrying.") }
                 }
             } catch (error: CancellationException) { throw error }
             catch (_: Exception) { if (owner == authRepository.sessionFlow.value?.userId) _state.update { it.copy(notice = "Could not send friend request.") } }
@@ -158,7 +158,7 @@ class DiscoverViewModel @Inject constructor(
                 when (val result = operation()) {
                     is AppResult.Success -> Unit
                     is AppResult.Failure -> if (owner == authRepository.sessionFlow.value?.userId) _state.update { it.copy(notice = result.error.toUserMessage()) }
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> if (owner == authRepository.sessionFlow.value?.userId) _state.update { it.copy(notice = "Friend request status could not be confirmed. Refresh requests before retrying.") }
                 }
             } catch (error: CancellationException) { throw error }
             catch (_: Exception) { if (owner == authRepository.sessionFlow.value?.userId) _state.update { it.copy(notice = "Couldn't update friend request. Retry.") } }

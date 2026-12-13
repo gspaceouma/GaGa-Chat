@@ -28,4 +28,4 @@ Monetag's published JavaScript SDK documentation is for Telegram Mini Apps. It i
 
 ## Deployment
 
-The repository's `.github/workflows/deploy-gaga-website.yml` deploys Firebase Hosting only to site/project `oumaga-chat-app`. After the change is reviewed and merged to `main`, run that workflow manually with confirmation `DEPLOY`. Verify `https://gagachat.app/sw.js`, the homepage sponsored link, and the live Privacy Policy. Monetag's dashboard installation/website verification check is a separate step.
+The repository's `.github/workflows/deploy-gaga-website.yml` deploys Firebase Hosting only to site/project `oumaga-chat-app`. A merge to `main` that changes the website or Hosting config triggers the workflow's existing push deployment. Alternatively, the workflow can be run manually from `main` with confirmation `DEPLOY`. Verify `https://gagachat.app/sw.js`, the homepage sponsored link, and the live Privacy Policy. Monetag's dashboard installation/website verification check is a separate step.

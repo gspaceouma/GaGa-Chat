@@ -205,48 +205,7 @@ private fun shareMessageLocation(context: android.content.Context, message: Mess
     runCatching { context.startActivity(Intent.createChooser(intent, "Share location")) }
 }
 
-private fun locationPlanText(message: Message): String =
-    messageLocationUrl(message)?.let { "Location plan: $it" } ?: "Location plan"
-
-/** Conservative, optional hint only. No dates, tasks, or notifications are created here. */
-internal fun looksLikeAPlan(text: String): Boolean {
-    if (text.length !in 4..1200) return false
-    return Regex("""(?i)\b(tomorrow|meeting|appointment|class at|at \d{1,2}(?::\d{2})?\s*(?:am|pm))\b""").containsMatchIn(text)
-}
-
-@Composable
-private fun ChatPlanSuggestion(
-    onCreateEvent: () -> Unit,
-    onRemind: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-    ) {
-        Column(Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.CalendarMonth, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Turn this message into a plan?",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Dismiss plan suggestion")
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onCreateEvent) { Text("Create event") }
-                TextButton(onClick = onRemind) { Text("Set reminder") }
-            }
-        }
-    }
-}
-
-private val QuickReactions = listOf("\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22", "\uD83D\uDE4F")
+remove plan suggestion UIprivate val QuickReactions = listOf("\uD83D\uDC4D", "\u2764\uFE0F", "\uD83D\uDE02", "\uD83D\uDE2E", "\uD83D\uDE22", "\uD83D\uDE4F")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -255,7 +214,6 @@ fun ChatRoute(
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
     onOpenChatInfo: (conversationId: String) -> Unit,
-    onDailyAction: (String, String, String, String) -> Unit = { _, _, _, _ -> },
     onTransferCoins: () -> Unit = {},
     onOpenPaymentHistory: () -> Unit = {},
     viewModel: ChatViewModel = hiltViewModel(),
@@ -400,7 +358,6 @@ fun ChatRoute(
     var infoMessage by remember { mutableStateOf<Message?>(null) }
     // Local id of the bubble briefly highlighted after a jump-to-message.
     var highlightedLocalId by remember { mutableStateOf<String?>(null) }
-    var dismissedPlanMessageId by remember { mutableStateOf<String?>(null) }
     // Requests RECORD_AUDIO the first time the mic is tapped, then starts the
     // recording. If the user denies, the ViewModel surfaces an actionable notice.
     val micPermissionLauncher = rememberLauncherForActivityResult(
@@ -737,26 +694,6 @@ fun ChatRoute(
                             .padding(GagaDimens.space16),
                     )
                 }
-                // A suggestion never writes a task/event itself. Both options open the
-                // existing record editor, where the user must explicitly save.
-                val latestPlanMessage = state.messages.lastOrNull()?.takeIf {
-                    it.localId != dismissedPlanMessageId && looksLikeAPlan(it.text.orEmpty())
-                }
-                if (latestPlanMessage != null && !selectionMode && !state.isSearching) {
-                    ChatPlanSuggestion(
-                        onCreateEvent = {
-                            dismissedPlanMessageId = latestPlanMessage.localId
-                            onDailyAction("event", latestPlanMessage.text.orEmpty(),
-                                latestPlanMessage.conversationId, latestPlanMessage.serverMessageId.orEmpty())
-                        },
-                        onRemind = {
-                            dismissedPlanMessageId = latestPlanMessage.localId
-                            onDailyAction("reminder", latestPlanMessage.text.orEmpty(),
-                                latestPlanMessage.conversationId, latestPlanMessage.serverMessageId.orEmpty())
-                        },
-                        onDismiss = { dismissedPlanMessageId = latestPlanMessage.localId },
-                    )
-                }
                 // A queued message used to look identical whether the phone was
                 // online or had been offline for hours: a small cloud icon on the
                 // bubble and nothing else. Say it plainly, above the composer,
@@ -1047,10 +984,6 @@ fun ChatRoute(
                     viewModel.selectMessage(null)
                     documentSaver.save(selected)
                 },
-                onTask = { viewModel.selectMessage(null); onDailyAction("task", selected.text.orEmpty(), selected.conversationId, selected.serverMessageId.orEmpty()) },
-                onNote = { viewModel.selectMessage(null); onDailyAction("note", selected.text.orEmpty(), selected.conversationId, selected.serverMessageId.orEmpty()) },
-                onRemind = { viewModel.selectMessage(null); onDailyAction("reminder", selected.text.orEmpty(), selected.conversationId, selected.serverMessageId.orEmpty()) },
-                onExpense = { viewModel.selectMessage(null); onDailyAction("expense", selected.text.orEmpty(), selected.conversationId, selected.serverMessageId.orEmpty()) },
                 onSplitBill = {
                     splitSourceMessage = selected
                     viewModel.selectMessage(null)
@@ -1076,11 +1009,6 @@ fun ChatRoute(
                         Manifest.permission.ACCESS_COARSE_LOCATION,
                     ))
                 },
-                onSaveLocationPlan = {
-                    viewModel.selectMessage(null)
-                    onDailyAction("note", locationPlanText(selected), selected.conversationId, selected.serverMessageId.orEmpty())
-                },
-                onEvent = { viewModel.selectMessage(null); onDailyAction("event", selected.text.orEmpty(), selected.conversationId, selected.serverMessageId.orEmpty()) },
                 onPoll = {
                     pollSeedQuestion = selected.text.orEmpty()
                     viewModel.selectMessage(null)
@@ -1614,17 +1542,11 @@ private fun MessageActionSheet(
     onDeleteForMe: () -> Unit,
     onSave: () -> Unit,
     onSaveToDevice: () -> Unit,
-    onTask: () -> Unit,
-    onNote: () -> Unit,
-    onRemind: () -> Unit,
-    onExpense: () -> Unit,
     onSplitBill: () -> Unit,
     onTranslate: () -> Unit,
     onOpenLocation: () -> Unit,
     onShareLocation: () -> Unit,
     onStartLiveLocation: () -> Unit,
-    onSaveLocationPlan: () -> Unit,
-    onEvent: () -> Unit,
     onPoll: () -> Unit,
     onMessageInfo: () -> Unit,
     onSelectMultiple: () -> Unit,
@@ -1660,7 +1582,6 @@ private fun MessageActionSheet(
                     add(MessageMenuAction("Delete", Icons.Filled.Delete) { deleteOptions = true })
                     add(MessageMenuAction("Select", Icons.Outlined.Checklist, onSelectMultiple))
                     add(MessageMenuAction("Quote", Icons.AutoMirrored.Outlined.Reply, onReply))
-                    if (!message.isViewOnce) add(MessageMenuAction("Reminder", Icons.Outlined.NotificationsActive, onRemind))
                     if (canCopy) add(MessageMenuAction("Copy", Icons.Outlined.ContentCopy, onCopy))
                     if (!message.isViewOnce && message.type in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.FILE, MessageType.LOCATION))
                         add(MessageMenuAction("Open", Icons.Outlined.OpenInNew, onOpen))
@@ -1686,22 +1607,15 @@ private fun MessageActionSheet(
                     Text("Suggested", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
                     smartSuggestions.forEach { suggestion ->
                         when (suggestion.kind) {
-                            SmartActionKind.EVENT -> ActionRow(Icons.Outlined.CalendarMonth, suggestion.label, onEvent)
-                            SmartActionKind.REMINDER -> ActionRow(Icons.Outlined.NotificationsActive, suggestion.label, onRemind)
-                            SmartActionKind.EXPENSE -> ActionRow(Icons.AutoMirrored.Outlined.ReceiptLong, suggestion.label, onExpense)
                             SmartActionKind.SPLIT_BILL -> ActionRow(Icons.Outlined.Group, suggestion.label, onSplitBill)
                             SmartActionKind.LOCATION -> ActionRow(Icons.Outlined.LocationOn, suggestion.label, onOpenLocation)
-                            SmartActionKind.TASK -> ActionRow(Icons.Filled.TaskAlt, suggestion.label, onTask)
                             SmartActionKind.POLL -> ActionRow(Icons.Outlined.Poll, suggestion.label, onPoll)
+                            else -> Unit
                         }
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                 }
-                Text("GaGa Actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                ActionRow(Icons.Outlined.CalendarMonth, "Create event", onEvent)
-                ActionRow(Icons.Filled.TaskAlt, "Create task", onTask)
-                ActionRow(Icons.Outlined.NotificationsActive, "Remind me", onRemind)
-                ActionRow(Icons.AutoMirrored.Outlined.ReceiptLong, "Create expense", onExpense)
+                Text("Payments", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
                 ActionRow(Icons.Outlined.Group, "Split bill", onSplitBill)
                 if (hasLocationAction) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
@@ -1709,7 +1623,6 @@ private fun MessageActionSheet(
                     ActionRow(Icons.Outlined.LocationOn, "Open map", onOpenLocation)
                     ActionRow(Icons.Outlined.ShareLocation, "Share this location", onShareLocation)
                     ActionRow(Icons.Outlined.LocationOn, "Start live location", onStartLiveLocation)
-                    ActionRow(Icons.Filled.Bookmark, "Save location plan", onSaveLocationPlan)
                 }
                 if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Outlined.NoteAdd, "Save as private note", onNote)
                 }

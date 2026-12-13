@@ -11,6 +11,7 @@ import app.gagachat.core.common.di.ApplicationScope
 import app.gagachat.core.common.diagnostics.AnrWatchdog
 import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
 import app.gagachat.core.data.repository.AuthRepository
+import app.gagachat.core.data.repository.MediaRepository
 import app.gagachat.core.data.repository.UserRepository
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.sync.RealtimeCoordinator
@@ -61,6 +62,9 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
 
     @Inject
     lateinit var userRepository: UserRepository
+
+    @Inject
+    lateinit var mediaRepository: MediaRepository
 
     @Inject
     lateinit var settingsPreferences: SettingsPreferences
@@ -132,6 +136,10 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
         applicationScope.launch {
             authRepository.sessionFlow.collect { session ->
                 if (session != null) {
+                    // Recover Room-backed uploads left queued if the process died
+                    // before ChatViewModel completed its nearby-first relay.
+                    runCatching { mediaRepository.startQueuedUploads() }
+                        .onFailure { Log.w(TAG, "Pending media upload recovery could not start", it) }
                     userDao.redactOtherProfiles(session.userId)
                     userDao.clearMemberAvatars()
                     imageLoader.memoryCache?.clear()

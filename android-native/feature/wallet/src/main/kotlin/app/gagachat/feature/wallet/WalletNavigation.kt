@@ -21,11 +21,12 @@ object WalletRoutes {
  * table (one row per user) and the `transactions` jsonb ledger, so balance and
  * activity are authoritative on the server and shared across devices.
  */
-fun NavGraphBuilder.walletGraph(navController: NavController) {
+fun NavGraphBuilder.walletGraph(navController: NavController, onOpenSecurity: () -> Unit = {}) {
     composable(WalletRoutes.WALLET) {
         WalletScreen(
             onSendCoins = { navController.navigate(WalletRoutes.SEND) },
             onActivity = { navController.navigate(WalletRoutes.ACTIVITY) },
+            onOpenSecurity = onOpenSecurity,
             onBack = { navController.popBackStack() },
         )
     }

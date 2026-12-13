@@ -68,6 +68,7 @@ fun WalletScreen(
     onSendCoins: () -> Unit,
     onBack: () -> Unit,
     onActivity: () -> Unit = {},
+    onOpenSecurity: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -292,6 +293,41 @@ fun WalletScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    item {
+                        Surface(
+                            onClick = onOpenSecurity,
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(GagaDimens.space16),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Security,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text("Security & privacy", fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "Manage account protection and privacy settings",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.ArrowForwardIos,
+                                    contentDescription = "Open security settings",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
                             }
                         }
                     }

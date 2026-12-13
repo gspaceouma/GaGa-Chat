@@ -31,6 +31,17 @@ class GagaTiledMapMathTest {
     }
 
     @Test
+    fun initialTileBatchCoversCentreAndImmediateNeighbourhood() {
+        val initial = mapTileInitialRequestOffsets(2, 2)
+        assertEquals(9, initial.size)
+        assertEquals(9, initial.distinct().size)
+        assertTrue(initial.containsAll(
+            listOf(-1 to -1, 0 to -1, 1 to -1, -1 to 0, 0 to 0,
+                1 to 0, -1 to 1, 0 to 1, 1 to 1)
+        ))
+    }
+
+    @Test
     fun worldCoordinateRoundTripsRepresentativeCoordinate() {
         val originalLatitude = 37.7749
         val originalLongitude = -122.4194

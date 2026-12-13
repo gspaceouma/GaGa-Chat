@@ -48,7 +48,9 @@ class GroupsViewModel @Inject constructor(
                 is AppResult.Failure -> if (!loaded) {
                     _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> if (!loaded) {
+                    _state.value = ScreenState.Error("Groups are still loading. Please retry.")
+                }
             }
         }
     }

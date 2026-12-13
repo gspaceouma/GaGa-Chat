@@ -1,0 +1,52 @@
+name: Deploy GaGa Website to Firebase Hosting
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Type DEPLOY to publish the website from main"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gaga-firebase-hosting-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Hosting only
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'DEPLOY'
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Validate deployment target
+        shell: bash
+        run: |
+          test -f firebase.json
+          test -f .firebaserc
+          test -f hosting/public/index.html
+          node -e "const c=require('./firebase.json'); if(c.hosting?.site !== 'oumaga-chat-app' || c.hosting?.public !== 'hosting/public') process.exit(1); console.log('Validated Firebase Hosting site and public directory.')"
+          node -e "const c=require('./.firebaserc'); if(c.projects?.default !== 'oumaga-chat-app') process.exit(1); console.log('Validated default Firebase project.')"
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_OUMAGA_CHAT_APP }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Firebase Hosting only
+        run: firebase deploy --only hosting --project oumaga-chat-app --non-interactive

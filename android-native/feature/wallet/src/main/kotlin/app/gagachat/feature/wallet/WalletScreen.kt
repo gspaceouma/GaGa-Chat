@@ -588,10 +588,10 @@ private fun InsightsCard(insights: WalletInsights) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text("This month", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("This month · loaded records", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (insights.hasData) "${insights.monthCount} transactions · ${insights.lifetimeCount} lifetime"
-                        else "No activity yet this month",
+                        if (insights.hasData) "${insights.monthCount} transactions · ${insights.loadedCount} loaded"
+                        else "No activity in the loaded history this month",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

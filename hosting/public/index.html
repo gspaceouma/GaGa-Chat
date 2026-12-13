@@ -121,6 +121,61 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 @media(prefers-reduced-motion:reduce){.fl,.mq div{animation:none}.rv{opacity:1;transform:none}}
 .skip{position:absolute;left:-999px;top:8px;background:var(--brand);color:var(--ink);padding:8px 14px;border-radius:8px;font-weight:700;z-index:99}.skip:focus{left:8px}
 :focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+
+/* GaGa visual system refresh: consistent contrast, spacing and motion */
+:root{color-scheme:light;--bg:#fbfdfb;--fg:#14251c;--mut:#52665b;--card:#f1f7f3;--line:#d8e5dc;--brand:#087a50;--brand2:#075c3f;--ink:#fff;--sh:0 12px 34px rgba(5,54,33,.09)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1410;--fg:#edf7f0;--mut:#a8b9ae;--card:#132019;--line:#263a2e;--brand:#27a875;--brand2:#71d8a8;--ink:#071b12;--sh:0 14px 34px rgba(0,0,0,.24)}}
+body{background:var(--bg);color:var(--fg)}
+nav{background:color-mix(in srgb,var(--bg) 94%,transparent);border-color:var(--line)}
+nav .l a{color:var(--mut)}nav .l a:hover{color:var(--brand2)}
+.hero{background:radial-gradient(650px 320px at 82% 0%,rgba(8,122,80,.13),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--card) 72%,var(--bg)),var(--bg))}
+.hero:before{background:#9ce5c2;opacity:.22}.hero:after{background:#b5e9d0;opacity:.14}
+h1 em{background:none;color:var(--brand2);-webkit-text-fill-color:var(--brand2)}
+.btn{border-color:var(--line);color:var(--fg);box-shadow:none}
+.btn.p,.btn.p:hover{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 8px 20px rgba(8,122,80,.2)}
+.eyebrow{background:color-mix(in srgb,var(--brand) 9%,var(--card));color:var(--brand2)}
+.ph-h,.sh{background:var(--brand);color:#fff}
+.m.o{background:var(--brand);border-color:var(--brand);color:#fff}
+.stats{background:var(--card)}.stats b{color:var(--brand2)}
+.c{background:var(--card);border-color:var(--line);box-shadow:var(--sh)}
+.c .ic{background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand2)}
+.t{background:var(--brand);color:#fff}.t.s{background:transparent;color:var(--mut);border-color:var(--line)}
+.chips button{background:var(--bg);color:var(--mut);border-color:var(--line)}
+.chips button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.alt{background:color-mix(in srgb,var(--card) 72%,var(--bg));border-color:var(--line)}
+.alt .c{background:var(--bg)}
+.wal{background:linear-gradient(145deg,#06452f,#087a50 70%,#0a9360);color:#fff}
+.wal .row{background:rgba(255,255,255,.13)}
+.steps div{background:var(--card)}.steps b{background:var(--brand);color:#fff}
+.dl{background:linear-gradient(135deg,#06452f,#087a50);color:#fff;box-shadow:0 18px 44px rgba(5,75,48,.18)}
+.dl .btn{background:#fff;border-color:#fff;color:#06452f}
+.dl .btn[href="/open"]{background:transparent;color:#fff;border-color:rgba(255,255,255,.65)}
+footer{border-color:var(--line)}footer h4{color:var(--fg)}
+.bar{background:linear-gradient(90deg,#087a50,#71d8a8)}
+.fl{color:var(--fg)}.fl svg{color:var(--brand2)}
+.video-showcase{background:var(--card);border-color:var(--line)}
+.sc{border-color:#17251d;background:var(--card)}
+.rv{transform:translateY(18px)}.rv.on{transform:translateY(0)}
+:focus-visible{outline-color:var(--brand2)}
+/* Privacy and offline explainers */
+.explain{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:30px;align-items:stretch}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;min-width:0}
+.diagram h3{font-size:18px;margin-bottom:8px}
+.flowline{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:9px;align-items:center;margin-top:22px}
+.flowstep{min-height:108px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:12px 8px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font-size:13px;font-weight:700}
+.flowstep svg{width:26px;height:26px;color:var(--brand2)}
+.flowarrow{color:var(--brand2);font-weight:900;font-size:20px}
+.diagram p,.explain-note{color:var(--mut);font-size:14px;margin-top:14px}
+.statusline{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.statusline span{font-size:12px;font-weight:800;border-radius:99px;padding:5px 10px;background:color-mix(in srgb,var(--brand) 10%,var(--card));color:var(--brand2);border:1px solid color-mix(in srgb,var(--brand) 24%,var(--line))}
+.offline-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.offline-item{padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--bg)}
+.offline-item b{display:block;margin-bottom:5px}.offline-item p{color:var(--mut);font-size:14px}
+.privacy-caveat{border-left:3px solid var(--brand);padding:12px 15px;background:var(--card);color:var(--mut);border-radius:0 12px 12px 0;margin-top:18px;font-size:14px}
+@media(max-width:860px){.explain{grid-template-columns:1fr}.flowline{grid-template-columns:1fr;gap:7px}.flowarrow{transform:rotate(90deg);text-align:center}.flowstep{min-height:76px}.offline-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.offline-grid{grid-template-columns:1fr}.diagram{padding:18px}.hero .w{gap:24px}.phone{max-width:260px;width:100%}.stats .w{padding-block:20px}.stats b{font-size:25px}}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.btn,.c{transition:none!important}.fl,.mq div{animation:none!important}}
+
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gagachat.app/#organization","name":"GaGa Chat","alternateName":"GaGa","url":"https://gagachat.app/","sameAs":["https://github.com/gspaceouma/GaGa-Chat"],"logo":{"@type":"ImageObject","url":"https://gagachat.app/assets/logo-512.png","width":512,"height":512},"description":"GaGa Chat is an Android messaging application for private chats, group conversations, voice and video calls, and media sharing."},{"@type":"WebSite","@id":"https://gagachat.app/#website","url":"https://gagachat.app/","name":"GaGa Chat","inLanguage":"en","publisher":{"@id":"https://gagachat.app/#organization"}},{"@type":"SoftwareApplication","@id":"https://gagachat.app/#app","name":"GaGa Chat","alternateName":"GaGa Messenger","applicationCategory":"CommunicationApplication","applicationSubCategory":"Messaging","operatingSystem":"Android 8.0 and up","url":"https://gagachat.app/","downloadUrl":"https://gagachat.app/download","installUrl":"https://gagachat.app/download","softwareVersion":"2.11.0","image":"https://gagachat.app/assets/og-image.png","description":"Android messaging with private conversations, group chats, voice and video calls, and media sharing.","publisher":{"@id":"https://gagachat.app/#organization"},"inLanguage":"en","isAccessibleForFree":true}]}</script>
 </head>
@@ -155,7 +210,7 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 <div class="bar" id="bar"></div>
 <nav><div class="w">
 <a class="logo" href="#top"><img src="assets/logo-192.png" alt="" width="32" height="32">GaGa Chat</a>
-<div class="l"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#video">Watch</a><a href="#groups">Groups</a><a href="#privacy">Security</a><a href="#wallet">Wallet</a><a href="#faq">FAQ</a></div>
+<div class="l"><a href="#features">Features</a><a href="#screens">Screens</a><a href="#video">Watch</a><a href="#groups">Groups</a><a href="#privacy">Privacy</a><a href="#offline">Offline</a><a href="#wallet">Wallet</a><a href="#faq">FAQ</a></div>
 <a class="btn p" href="/download">Get the app</a>
 </div></nav>
 
@@ -257,6 +312,40 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 <article class="c"><div class="ic"><svg class="i"><use href="#users"/></svg></div><h3>Families</h3><p>Family group chats, photo and video sharing, and voice and video calls with relatives overseas.</p></article>
 </div></div></section>
 
+
+<section class="alt" id="offline"><div class="w">
+<div class="k">Resilient communication</div>
+<h2>Offline communication is being developed</h2>
+<p class="sub">GaGa’s offline work is designed to help messages move when internet access is weak or unavailable. The capabilities below describe the engineering direction; they are not presented as released Build 91 features.</p>
+<div class="explain">
+<div class="diagram"><h3>How offline message delivery is intended to work</h3>
+<div class="flowline">
+<div class="flowstep"><svg class="i"><use href="#phone"/></svg>Your device<br><small>Queues a message</small></div><div class="flowarrow">→</div>
+<div class="flowstep"><svg class="i"><use href="#users"/></svg>Nearby relay<br><small>Bluetooth / Wi-Fi Direct</small></div><div class="flowarrow">→</div>
+<div class="flowstep"><svg class="i"><use href="#chat"/></svg>Recipient device<br><small>Syncs when reachable</small></div>
+</div><p>When a direct internet route is unavailable, nearby devices may relay supported messages. Delivery depends on compatible devices being nearby and the feature passing device-level validation.</p>
+<div class="statusline"><span>Engineering in progress</span><span>Physical-device testing required</span></div>
+</div>
+<div class="diagram"><h3>QR pairing and device trust</h3>
+<div class="flowline">
+<div class="flowstep"><svg class="i"><use href="#qr"/></svg>Scan QR<br><small>Start pairing</small></div><div class="flowarrow">→</div>
+<div class="flowstep"><svg class="i"><use href="#lock"/></svg>Verify device<br><small>Confirm fingerprint</small></div><div class="flowarrow">→</div>
+<div class="flowstep"><svg class="i"><use href="#shield"/></svg>Secure session<br><small>Encrypted link</small></div>
+</div><p>The design uses key agreement and authenticated encryption for a nearby session. The final implementation must pass interoperability and security testing before release.</p>
+<div class="statusline"><span>Candidate implementation</span><span>Validation pending</span></div>
+</div>
+</div>
+<div class="offline-grid">
+<div class="offline-item"><b>Queued message outbox</b><p>Keep outgoing messages locally until a supported route becomes available, then retry safely.</p></div>
+<div class="offline-item"><b>Automatic reconnection</b><p>Prefer internet when available, with eligible nearby transports considered as fallback.</p></div>
+<div class="offline-item"><b>Wi-Fi Direct relay</b><p>Transfer supported payloads between nearby compatible Android devices without a router.</p></div>
+<div class="offline-item"><b>Bluetooth discovery</b><p>Discover nearby peers and establish a short-range communication path.</p></div>
+<div class="offline-item"><b>QR-based pairing</b><p>Pair devices with a visible confirmation step and device identity checks.</p></div>
+<div class="offline-item"><b>Duplicate-safe recovery</b><p>Use stable message identifiers to reduce duplicate delivery during retries and sync recovery.</p></div>
+</div>
+<div class="privacy-caveat">Offline mode does not mean every feature works without internet. Calls, cloud media, account actions and delivery across distant networks may still require connectivity. Initial nearby development is focused on supported text-message transport; broader media and calling support is not yet confirmed.</div>
+</div></section>
+
 <section id="roadmap"><div class="w"><div class="k">Roadmap</div><h2>What we are building next</h2>
 <p class="sub">The roadmap is separate from currently available features. We will announce new capabilities when they are implemented and ready for users.</p>
 <div class="g rm" style="margin-top:28px">
@@ -290,11 +379,19 @@ h1 em{background:linear-gradient(90deg,#075233,#D2F2E1);-webkit-background-clip:
 <div class="k">Privacy &amp; safety</div>
 <h2>Your conversations stay yours</h2>
 <p class="sub">Review the privacy controls available in GaGa Chat and read the published policy for details about data handling and account choices.</p>
-<div class="g" style="margin-top:28px">
-<article class="c"><div class="ic"><svg class="i"><use href="#lock"/></svg></div><h3>Encrypted in transit</h3><p>Modern TLS protects everything between your phone and our servers.</p></article>
-<article class="c"><div class="ic"><svg class="i"><use href="#file"/></svg></div><h3>Private media storage</h3><p>Photos, videos and files are stored privately and shared only with the people you send them to.</p></article>
-<article class="c"><div class="ic"><svg class="i"><use href="#shield"/></svg></div><h3>You are in control</h3><p>Block, report, hide chats, manage sessions, and delete your account at any time.</p></article>
+<div class="explain">
+<div class="diagram"><h3>How connection protection works</h3>
+<div class="flowline">
+<div class="flowstep"><svg class="i"><use href="#phone"/></svg>Your phone<br><small>GaGa Chat app</small></div><div class="flowarrow">→</div>
+<div class="flowstep"><svg class="i"><use href="#lock"/></svg>TLS protection<br><small>Encrypted in transit</small></div><div class="flowarrow">→</div>
+<div class="flowstep"><svg class="i"><use href="#globe"/></svg>GaGa services<br><small>App backend</small></div>
+</div><p>TLS helps protect data while it travels between the app and GaGa’s servers. It does not, by itself, mean messages are end-to-end encrypted.</p></div>
+<div class="diagram"><h3>Privacy controls and choices</h3>
+<div class="offline-grid" style="grid-template-columns:1fr 1fr">
+<div class="offline-item"><b>Block</b><p>Stop unwanted contact.</p></div><div class="offline-item"><b>Report</b><p>Flag abusive behaviour.</p></div><div class="offline-item"><b>Account</b><p>Review account options.</p></div><div class="offline-item"><b>Delete</b><p>Use the account deletion process.</p></div>
+</div><p>Controls depend on the app version and account state. Consult the in-app settings and published policy for current details.</p></div>
 </div>
+<div class="privacy-caveat">GaGa Chat’s published protection statement is limited here to encryption in transit. This page does not claim end-to-end encryption. Review the Privacy Policy for the categories of data collected, retention, sharing and deletion procedures.</div>
 <h2 style="margin-top:64px">Get started in three steps</h2>
 <div class="steps">
 <div><b>1</b><h3>Download</h3><p>Get GaGa Chat for Android from this site.</p></div>

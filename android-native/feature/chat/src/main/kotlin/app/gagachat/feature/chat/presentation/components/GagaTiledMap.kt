@@ -222,7 +222,10 @@ fun GagaTiledMap(
             activeTileOffsets = initialBatch
             val initialSet = initialBatch.toSet()
             tileRequestOrder.filterNot { it in initialSet }.chunked(8).forEach { batch ->
-                delay(120)
+                // The initial 3×3 neighbourhood is already active. Advance the
+                // remaining visible tiles quickly enough to avoid a persistent
+                // cross-shaped map while still limiting request bursts.
+                delay(35)
                 activeTileOffsets = activeTileOffsets + batch
             }
         }

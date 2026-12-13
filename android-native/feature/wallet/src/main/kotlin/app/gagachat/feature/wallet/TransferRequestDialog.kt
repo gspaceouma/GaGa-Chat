@@ -1,5 +1,7 @@
 package app.gagachat.feature.wallet
 
+import app.gagachat.core.model.*
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState

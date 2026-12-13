@@ -8,23 +8,20 @@ class QrPayloadTest {
     private val id = "e3bb7ca9-2f3e-4965-a4dd-f8124077dc13"
 
     @Test fun encodesShareableProfileLink() {
-        assertEquals("https://oumaga-chat-app.web.app/profile/$id", QrPayload.encodeUser(id))
+        assertEquals("https://gagachat.app/profile/$id", QrPayload.encodeUser(id))
     }
 
     @Test fun decodesCanonicalAndInAppForms() {
+        assertEquals(id, QrPayload.decodeUserId("https://gagachat.app/profile/$id"))
         assertEquals(id, QrPayload.decodeUserId("https://oumaga-chat-app.web.app/profile/$id"))
         assertEquals(id, QrPayload.decodeUserId("gaga://user/$id"))
         assertEquals(id, QrPayload.decodeUserId("gagachat://profile/$id"))
         assertEquals(id, QrPayload.decodeUserId(id))
-        assertEquals(id, QrPayload.decodeUserId("Add on GaGa: https://oumaga-chat-app.web.app/profile/$id"))
-        assertEquals(id, QrPayload.decodeUserId("https://oumaga-chat-app.web.app/profile/$id?ref=qr"))
+        assertEquals(id, QrPayload.decodeUserId("Add on GaGa: https://gagachat.app/profile/$id"))
+        assertEquals(id, QrPayload.decodeUserId("https://gagachat.app/profile/$id?ref=qr"))
     }
 
-    @Test fun retiredCustomDomainIsNoLongerDecoded() {
-        // The custom domain was removed from the product and never resolved, so
-        // no scannable code carrying it can have worked. Accepting it would only
-        // mint links the app cannot open.
-        assertNull(QrPayload.decodeUserId("https://gagachat.app/profile/$id"))
+    @Test fun nonCanonicalHostAliasesAreNotAccepted() {
         assertNull(QrPayload.decodeUserId("https://www.gagachat.app/profile/$id"))
     }
 

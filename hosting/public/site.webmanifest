@@ -1,7 +1,7 @@
 {
   "name": "GaGa Chat",
   "short_name": "GaGa",
-  "description": "Free global messaging, HD voice and video calls, live location, wallet and coins.",
+  "description": "Private messaging, group chats, voice and video calls, and secure media sharing.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

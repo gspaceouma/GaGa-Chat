@@ -12,6 +12,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.process)
+    implementation(project(":feature:qr"))
 
     // Keep all Media3 artifacts on the same compatible release.
     implementation("androidx.media3:media3-transformer:1.8.0")

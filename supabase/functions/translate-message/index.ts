@@ -44,6 +44,7 @@ const ALLOWED_TARGETS = new Set([
 ]);
 
 const allowedOrigins = new Set([
+  'https://gagachat.app',
   'https://oumaga-chat-app.web.app',
   'https://oumaga-chat-app.firebaseapp.com',
   'https://oumagachat.web.app',

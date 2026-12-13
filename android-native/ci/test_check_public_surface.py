@@ -12,6 +12,12 @@ import unittest
 import check_public_surface as surface
 
 
+class PublicDomainConfigTests(unittest.TestCase):
+    def test_official_domain_is_the_live_app_link_host(self) -> None:
+        self.assertEqual(surface.APP_LINK_HOST, "gagachat.app")
+        self.assertEqual(surface.FALLBACK_BASE, "https://gagachat.app")
+
+
 class AssetFilenameTests(unittest.TestCase):
     def test_plain_path(self) -> None:
         self.assertEqual(

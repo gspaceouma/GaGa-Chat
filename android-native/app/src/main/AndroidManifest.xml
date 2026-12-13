@@ -46,12 +46,19 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission
         android:name="android.permission.BLUETOOTH"
         android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
 
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -96,12 +103,18 @@
                 <data android:host="call" />
                 <data android:host="profile" />
             </intent-filter>
-            <!-- The Firebase Hosting default domain is the single canonical
-                 origin. The former custom domain has been removed everywhere,
-                 so only one host is declared: the filter must serve
-                 /.well-known/assetlinks.json with the production certificate,
-                 and declaring a host that does not resolve would make Android
-                 fail verification for the whole filter. -->
+            <!-- gagachat.app is the official App Links host. Keep the Firebase
+                 web.app hostname during migration so older shared links continue
+                 to open. Both hosts must serve /.well-known/assetlinks.json with
+                 the production signing fingerprints. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="gagachat.app" />
+            </intent-filter>
+            <!-- Keep fallback-host verification separate so it cannot suppress
+                 the official-domain verification on older Android versions. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

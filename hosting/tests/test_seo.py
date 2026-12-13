@@ -17,17 +17,18 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
 PUBLIC = BASE / "public"
-SITE = "https://oumaga-chat-app.web.app"
+SITE = "https://gagachat.app"
 PUBLIC_PAGES = {
     "index.html": "/",
     "download.html": "/download",
+    "links.html": "/links",
     "privacy.html": "/privacy",
     "terms.html": "/terms",
     "delete-account.html": "/delete-account",
 }
-# Both Search Console properties are verified from the same head: the
-# URL-prefix property uses the meta tag, and the older token is retained so the
-# previously verified property is not lost during the domain migration.
+# Preserve the two existing Search Console verification tokens. Their presence
+# in source does not prove current property ownership or domain-property DNS
+# verification; confirm both in Search Console after deployment.
 VERIFICATION = "r1RIACY44uVA1SVD6Cy_-zyFQgcTpwwYgSn-6C9yI1Y"
 LEGACY_VERIFICATION = "nmyW__zH-LC191JoeiIxM8EQbOOrcTYUL8A0nuay7l0"
 VERIFICATION_HTML = "google5c5c7934b5445edd.html"
@@ -92,7 +93,7 @@ def app_node(head: HeadParser) -> dict:
 
 
 class SeoSourceChecks(unittest.TestCase):
-    def test_search_console_verification_in_homepage_head_once(self) -> None:
+    def test_existing_search_console_verification_tokens_are_preserved_once(self) -> None:
         source = (PUBLIC / "index.html").read_text(encoding="utf-8")
         head = read_head("index.html")
         tokens = [m["content"] for m in head.meta
@@ -132,6 +133,14 @@ class SeoSourceChecks(unittest.TestCase):
                 urls = [link.get("href") for link in head.links
                         if link.get("rel") == "canonical"]
                 self.assertEqual(urls, [SITE + relative])
+                og_urls = [m["content"] for m in head.meta if m.get("property") == "og:url"]
+                self.assertEqual(og_urls, [SITE + relative])
+                self.assertTrue(any(m.get("name") == "twitter:card"
+                                    and m.get("content") == "summary_large_image"
+                                    for m in head.meta))
+                self.assertTrue(any(m.get("property") == "og:image"
+                                    and m.get("content") == SITE + "/assets/og-image.png"
+                                    for m in head.meta))
                 self.assertTrue("".join(head.title).strip())
                 self.assertEqual(
                     len([m for m in head.meta if m.get("name") == "description"]), 1,
@@ -187,6 +196,15 @@ class SeoSourceChecks(unittest.TestCase):
         self.assertEqual(home_app["softwareVersion"], download_app["softwareVersion"])
         self.assertEqual(download_app["applicationCategory"], "CommunicationApplication")
 
+    def test_official_links_hub_lists_only_grounded_official_resources(self) -> None:
+        html = (PUBLIC / "links.html").read_text(encoding="utf-8")
+        for url in ("/", "/download", "/privacy", "/terms", "/delete-account",
+                    "https://github.com/gspaceouma/GaGa-Chat"):
+            self.assertIn(url, html)
+        self.assertIn("Official GaGa Chat links", html)
+        self.assertNotIn("play.google.com", html)
+
+
     def test_download_metadata_uses_messaging_and_calling_positioning(self) -> None:
         html = (PUBLIC / "download.html").read_text(encoding="utf-8")
         self.assertIn("private messaging", html.lower())
@@ -226,6 +244,68 @@ class SeoSourceChecks(unittest.TestCase):
         self.assertTrue(any(m.get("name") == "robots"
                             and "noindex" in m.get("content", "")
                             for m in head.meta))
+
+
+    def test_every_public_page_uses_official_domain_and_current_app_version(self) -> None:
+        for name in PUBLIC_PAGES:
+            with self.subTest(page=name):
+                html = (PUBLIC / name).read_text(encoding="utf-8")
+                self.assertNotIn("oumaga-chat-app.web.app", html)
+                self.assertNotIn("firebaseapp.com", html)
+                self.assertNotIn("2.8.20", html)
+                self.assertNotIn("2.10.0", html)
+                app = app_node(read_head(name))
+                self.assertEqual(app["softwareVersion"], "2.11.0")
+                organization = next(
+                    n for n in graph_nodes(read_head(name))
+                    if n.get("@type") == "Organization"
+                )
+                self.assertIn("https://github.com/gspaceouma/GaGa-Chat",
+                              organization.get("sameAs", []))
+                self.assertEqual(organization.get("alternateName"), "GaGa")
+                self.assertEqual(app.get("alternateName"), "GaGa Messenger")
+                self.assertIn(SITE + "/assets/logo-512.png",
+                              json.dumps(organization.get("logo", {})))
+
+    def test_download_page_matches_verified_production_manifest(self) -> None:
+        manifest = json.loads(
+            (PUBLIC / "app-updates" / "android.json").read_text(encoding="utf-8")
+        )
+        html = (PUBLIC / "download.html").read_text(encoding="utf-8")
+        self.assertEqual(manifest["latestVersionName"], "2.11.0")
+        self.assertEqual(manifest["latestVersionCode"], 91)
+        self.assertEqual(manifest["channels"]["apk"]["versionCode"], 91)
+        self.assertEqual(manifest["channels"]["apk"]["sizeBytes"], 52539788)
+        self.assertEqual(
+            manifest["channels"]["apk"]["url"],
+            "https://github.com/gspaceouma/GaGa-Chat/releases/download/"
+            "android-2.11.0-build91/GaGa-2.11.0-release.apk",
+        )
+        self.assertIn(manifest["channels"]["apk"]["sha256"], html)
+        self.assertIn("Version 2.11.0 (build 91)", html)
+        self.assertIn("52.5 MB", html)
+        self.assertEqual(manifest["channels"]["play"]["url"], SITE + "/download")
+        sums = (PUBLIC / "downloads" / "releases" / "2.11.0" / "SHA256SUMS.txt").read_text(encoding="utf-8")
+        self.assertIn(manifest["channels"]["apk"]["sha256"], sums)
+        self.assertIn("GaGa-2.11.0-release.apk", sums)
+        for config in (BASE / "firebase.json", BASE.parent / "firebase.json"):
+            document = json.loads(config.read_text(encoding="utf-8"))
+            redirects = {row["source"]: row["destination"]
+                         for row in document["hosting"]["redirects"]}
+            self.assertEqual(redirects["/downloads/SHA256SUMS.txt"],
+                             "/downloads/releases/2.11.0/SHA256SUMS.txt")
+            self.assertIn("android-2.11.0-build91", redirects["/downloads/gaga-latest.apk"])
+
+    def test_manifest_and_robots_advertise_only_official_domain(self) -> None:
+        robots = (PUBLIC / "robots.txt").read_text(encoding="utf-8")
+        sitemap = (PUBLIC / "sitemap.xml").read_text(encoding="utf-8")
+        webmanifest = json.loads(
+            (PUBLIC / "site.webmanifest").read_text(encoding="utf-8")
+        )
+        self.assertNotIn("oumaga-chat-app.web.app", robots + sitemap)
+        self.assertIn("https://gagachat.app/sitemap.xml", robots)
+        self.assertIn("gagachat.app", sitemap)
+        self.assertNotIn("wallet and coins", webmanifest["description"].lower())
 
 
 if __name__ == "__main__":

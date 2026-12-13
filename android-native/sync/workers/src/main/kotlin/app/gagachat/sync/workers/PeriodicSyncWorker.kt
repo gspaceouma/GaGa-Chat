@@ -26,11 +26,13 @@ class PeriodicSyncWorker @AssistedInject constructor(
     private val conversationRepository: ConversationRepository,
     private val callRepository: CallRepository,
     private val mediaRepository: MediaRepository,
+    private val offlineSyncManager: OfflineSyncManager,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
         runCatching { conversationRepository.syncConversations() }
         runCatching { callRepository.syncHistory() }
+        runCatching { offlineSyncManager.requeuePendingMessages() }
         runCatching { mediaRepository.processQueue() }
         return Result.success()
     }

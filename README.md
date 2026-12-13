@@ -3,21 +3,16 @@
 GaGa Chat is a real-time messaging and calling product. **This repository contains
 the native Android application** (Kotlin + Jetpack Compose) plus the static
 marketing / download website served at
-[oumaga-chat-app.web.app](https://oumaga-chat-app.web.app). The
+[gagachat.app](https://gagachat.app). The
 legacy React/Vite web client and its Data Connect / Web Push tooling have been
 removed; the Android app is the single app publish target.
 
-> **Hosting note.** The `gagachat.app` custom domain is currently unverified at
-> its registrar and publishes no address record, so Firebase Hosting's default
-> domain `oumaga-chat-app.web.app` (and `oumaga-chat-app.firebaseapp.com`) is the
-> canonical public host. `gagachat.app` stays in every allow-list as a fallback
-> so it starts working again the moment the domain is restored. See
-> [docs/DNS_OUTAGE_GAGACHAT_APP_2026-12-06.md](docs/DNS_OUTAGE_GAGACHAT_APP_2026-12-06.md).
+> **Hosting note.** `https://gagachat.app` is the canonical public website and download domain. Firebase Hosting site `oumaga-chat-app` keeps `oumaga-chat-app.web.app` as a compatibility hostname for existing app links. See [docs/DNS_AND_SEARCH_CONSOLE.md](docs/DNS_AND_SEARCH_CONSOLE.md) for the restored-domain and Search Console procedure.
 
 | | |
 | --- | --- |
 | **App id** | `gagachat.app` |
-| **Version** | 2.11.0 (versionCode 91) |
+| **Version** | 2.11.1 (versionCode 92) |
 | **Min / target SDK** | 26 / 36 |
 | **Language / UI** | Kotlin 2.0, Jetpack Compose (Material 3) |
 | **Backend** | Supabase (`fcjgbbmfqdkucfpqjxae`) + Firebase (Messaging / Analytics / Crashlytics) |
@@ -71,8 +66,7 @@ architecture, module map and engineering notes, and
 firebase deploy --only hosting --project oumaga-chat-app
 ```
 
-The custom domain currently publishes no DNS record, so the same deployment is
-also reachable at `https://oumaga-chat-app.web.app`. Release deploys go through
+The custom domain is the primary public host; the Firebase `web.app` hostname remains a compatibility fallback. Release deploys go through
 `hosting/deploy_verified_release.py`, which verifies the artifacts and the
 signing certificate before publishing.
 

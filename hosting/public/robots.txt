@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://oumaga-chat-app.web.app/sitemap.xml
+Sitemap: https://gagachat.app/sitemap.xml

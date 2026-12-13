@@ -32,9 +32,12 @@ test("requires server-only authorization and POST", async () => {
 });
 
 test("never loads revoked devices; returns zero devices without false delivery claim", async () => {
-  let requested = "";
+  const requested = [];
   globalThis.fetch = async url => {
-    requested = String(url);
+    const value = String(url);
+    requested.push(value);
+    // The regional policy RPC is checked before querying device tokens.
+    if (value.endsWith("/rest/v1/rpc/gaga_regional_push_allowed")) return Response.json(true);
     return Response.json([]);
   };
   const res = await request();
@@ -43,7 +46,11 @@ test("never loads revoked devices; returns zero devices without false delivery c
     success: true, sent: 0, validated: 0, reason: "no_tokens",
     dry_run: false, project_id: PROJECT,
   });
-  const u = new URL(requested);
+  const policyRequest = requested.find(value => value.endsWith("/rest/v1/rpc/gaga_regional_push_allowed"));
+  assert.ok(policyRequest, "regional policy must be checked before device lookup");
+  const deviceRequest = requested.find(value => value.includes("/rest/v1/user_devices?"));
+  assert.ok(deviceRequest, "device tokens should be queried only after policy allows push");
+  const u = new URL(deviceRequest);
   assert.equal(u.searchParams.get("revoked_at"), "is.null");
   assert.equal(u.searchParams.get("user_id"), `eq.${recipient}`);
   assert.equal(u.searchParams.get("push_token"), "not.is.null");

@@ -2,11 +2,11 @@
 """Live health check for the public surface the app depends on at runtime.
 
 `verify_assetlinks.py` validates the *contents* of the App Links trust file, but
-nothing validated that the host serving it actually exists. That gap is not
-theoretical: the former custom domain spent an unknown amount of time with no
-address record at all (`ANSWER: 0` for both A and CNAME), so App Links
-verification and every Supabase auth email link were broken while CI stayed
-green. That domain has since been removed from the product entirely.
+nothing validated that the host serving it actually exists. A DNS outage in
+early December broke App Links verification and Supabase auth email links while
+CI stayed green. The owner has since confirmed that gagachat.app is restored;
+this read-only probe keeps the official domain, auth callback, update manifest
+and direct APK download under continuous release validation.
 
 This script answers the question "is the surface the app talks to actually
 reachable right now?" It is deliberately read-only and uses only the standard
@@ -14,7 +14,7 @@ library so it can run anywhere.
 
 Checks, in order of severity:
 
-  app-link-host   oumaga-chat-app.web.app resolves and serves a valid assetlinks.json
+  app-link-host   gagachat.app resolves and serves a valid assetlinks.json
   auth-callback   the Supabase auth redirect host answers
   update-manifest the version served matches the version in the repo
   download        the APK redirect resolves to a real asset whose SHA-256
@@ -48,14 +48,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 
-# The host Android must be able to verify App Links against. The former custom
-# domain has been removed from the product: it published no A/AAAA record, so
-# checking it here reported a permanent, unfixable failure. The Firebase Hosting
-# default domain serves the same tree and resolves to Firebase's front end, so it
-# is the one host the release surface is verified on.
-APP_LINK_HOST = "oumaga-chat-app.web.app"
+# The official domain is the primary App Links and auth-callback host. The
+# Firebase hostname remains a compatibility origin for existing links.
+APP_LINK_HOST = "gagachat.app"
 EXPECTED_IPS = {"199.36.158.100"}
-FALLBACK_BASE = "https://oumaga-chat-app.web.app"
+FALLBACK_BASE = "https://gagachat.app"
 TIMEOUT = 20
 UA = "gaga-surface-check/1.0"
 
@@ -114,7 +111,7 @@ def check_app_link_host(report: Report) -> None:
             False,
             f"{APP_LINK_HOST} does not resolve (no A record). App Links cannot be "
             f"verified and Supabase auth email links are dead. See "
-            f"docs/DNS_OUTAGE_GAGACHAT_APP_2026-12-06.md",
+            f"docs/DNS_AND_SEARCH_CONSOLE.md",
         )
         return
     unexpected = addresses - EXPECTED_IPS
@@ -344,8 +341,8 @@ def main(argv: list[str] | None = None) -> int:
         r.name == "app-link-host" for r in report.failed_required
     ):
         print(
-            "\nDegraded: only the App Link host is down. This is the known DNS "
-            "outage; see docs/DNS_OUTAGE_GAGACHAT_APP_2026-12-06.md",
+            "\nDegraded: only the official App Links host is unreachable. See "
+            "docs/DNS_AND_SEARCH_CONSOLE.md",
             file=sys.stderr,
         )
         return 2

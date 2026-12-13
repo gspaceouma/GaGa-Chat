@@ -465,3 +465,6 @@ verify_jwt = true
 
 [functions.virtual-card]
 verify_jwt = true
+
+[functions.gaga-storage-retention]
+verify_jwt = true

@@ -95,8 +95,6 @@ import app.gagachat.core.model.applyMention
 import app.gagachat.core.ui.component.MessengerQuickCircle
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.MessengerTokens
-import app.gagachat.core.ui.theme.GagaGreen
-import app.gagachat.core.ui.theme.GagaGreenContainer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -104,11 +102,9 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.gagachat.core.ui.util.TimeFormat
 
 /**
- * The message composer (reference screenshot 174452). A round "+" opens the
- * attachment sheet, a compact emoji affordance and one trailing primary action
- * that changes between record/send/save. Scheduling is in the attachment menu. Shows a reply quote or an edit banner
- * above the field when active and swaps the field for a recording strip while a
- * voice clip is being captured.
+ * Messenger-style single-row composer. The attachment launcher and photo/camera
+ * shortcuts stay adjacent to the input; the full share catalogue lives in one
+ * organised sheet. The trailing action changes between record/send/save.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -235,54 +231,10 @@ fun MessageComposer(
                     onSend = onStopRecording,
                 )
             } else {
-                // Quick-action rail. The reference design puts the five most
-                // used attachments one tap away as gradient circles, so a photo
-                // never costs a trip through a bottom sheet. It collapses while
-                // the user is typing so the field keeps the full width.
-                if (draft.isBlank() && editingMessage == null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(
-                                horizontal = if (compactComposer) 12.dp else GagaDimens.space16,
-                                vertical = GagaDimens.space8,
-                            ),
-                        horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MessengerQuickCircle(
-                            icon = Icons.Outlined.CameraAlt,
-                            contentDescription = "Take a photo",
-                            gradientIndex = 1,
-                            onClick = onTakePhoto,
-                        )
-                        MessengerQuickCircle(
-                            icon = Icons.Outlined.Image,
-                            contentDescription = "Send photos",
-                            gradientIndex = 2,
-                            onClick = onPickImage,
-                        )
-                        MessengerQuickCircle(
-                            icon = Icons.Filled.Videocam,
-                            contentDescription = "Send a video",
-                            gradientIndex = 3,
-                            onClick = onPickVideo,
-                        )
-                        MessengerQuickCircle(
-                            icon = Icons.Outlined.LocationOn,
-                            contentDescription = "Share your location",
-                            gradientIndex = 4,
-                            onClick = onShareLocation,
-                        )
-                        MessengerQuickCircle(
-                            icon = Icons.Outlined.Description,
-                            contentDescription = "Send a document",
-                            gradientIndex = 0,
-                            onClick = onAttach,
-                        )
-                    }
-                }
+                // Messenger-style single-line composer: the two highest-frequency
+                // media actions sit beside the attachment launcher. Location,
+                // video, documents and the extended share catalogue remain in
+                // the organised attachment sheet, avoiding a second toolbar row.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -293,7 +245,7 @@ fun MessageComposer(
                 ) {
                     MessengerQuickCircle(
                         icon = Icons.Filled.Add,
-                        contentDescription = "Attach",
+                        contentDescription = "Open sharing options",
                         gradientIndex = 0,
                         onClick = {
                             focusManager.clearFocus()
@@ -301,9 +253,29 @@ fun MessageComposer(
                             showEmojiPanel = false
                             showAttachSheet = true
                         },
-                        size = 36.dp,
+                        size = 34.dp,
                     )
-                    Spacer(Modifier.width(GagaDimens.space8))
+                    Spacer(Modifier.width(4.dp))
+                    if (draft.isBlank() && editingMessage == null) {
+                        MessengerQuickCircle(
+                            icon = Icons.Outlined.Image,
+                            contentDescription = "Send photos",
+                            gradientIndex = 2,
+                            onClick = onPickImage,
+                            size = 34.dp,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        MessengerQuickCircle(
+                            icon = Icons.Outlined.CameraAlt,
+                            contentDescription = "Take a photo",
+                            gradientIndex = 1,
+                            onClick = onTakePhoto,
+                            size = 34.dp,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    } else {
+                        Spacer(Modifier.width(GagaDimens.space4))
+                    }
                     BasicTextField(
                         value = draft,
                         onValueChange = onDraftChange,
@@ -607,8 +579,8 @@ private fun AttachOption(
     enabled: Boolean = true,
     badge: String? = null,
 ) {
-    val tileColor = if (enabled) GagaGreenContainer else MaterialTheme.colorScheme.surfaceVariant
-    val iconTint = if (enabled) GagaGreen else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+    val tileColor = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+    val iconTint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier

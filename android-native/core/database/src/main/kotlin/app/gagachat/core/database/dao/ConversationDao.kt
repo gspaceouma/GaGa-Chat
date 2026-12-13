@@ -60,6 +60,21 @@ interface ConversationDao {
     @Query("UPDATE conversations SET unreadCount = :count WHERE id = :conversationId")
     suspend fun updateUnreadCount(conversationId: String, count: Int)
 
+    @Query("UPDATE conversations SET unreadCount = unreadCount + 1 WHERE id = :conversationId")
+    suspend fun incrementUnreadCount(conversationId: String)
+
+    @Query(
+        "UPDATE conversations SET lastMessageId = :messageId, lastMessagePreview = :preview, " +
+            "lastMessageAt = :timestamp, updatedAt = :timestamp " +
+            "WHERE id = :conversationId AND (lastMessageAt IS NULL OR lastMessageAt <= :timestamp)",
+    )
+    suspend fun updateLastMessageIfNewer(
+        conversationId: String,
+        messageId: String,
+        preview: String,
+        timestamp: Long,
+    )
+
     @Query("UPDATE conversations SET isPinned = :pinned WHERE id = :conversationId")
     suspend fun setPinned(conversationId: String, pinned: Boolean)
 

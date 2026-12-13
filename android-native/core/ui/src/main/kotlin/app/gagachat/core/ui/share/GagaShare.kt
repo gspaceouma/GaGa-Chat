@@ -14,7 +14,7 @@ import android.net.Uri
  *
  * ## Canonical link
  *
- * Shared links use `https://oumaga-chat-app.web.app/profile/<userId>`, which is
+ * Shared links use `https://gagachat.app/profile/<userId>`, which is
  * exactly the form [app.gagachat.push.DeepLinkRouter] resolves and the same
  * payload the QR encodes. The Firebase Hosting default domain is the single
  * canonical origin; the former custom domain has been removed from the product
@@ -25,7 +25,7 @@ import android.net.Uri
 object GagaShare {
 
     const val APP_NAME = "GaGa Chat"
-    const val WEB_BASE = "https://oumaga-chat-app.web.app"
+    const val WEB_BASE = "https://gagachat.app"
     const val PROFILE_URL_BASE = "$WEB_BASE/profile/"
 
     /** Builds the canonical, deep-linkable profile URL for [userId]. */

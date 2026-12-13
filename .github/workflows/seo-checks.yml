@@ -14,6 +14,12 @@ on:
       - 'hosting/tests/test_seo.py'
       - '.github/workflows/seo-checks.yml'
   workflow_dispatch:
+    inputs:
+      verify_live_domain:
+        description: 'Run DNS, HTTPS, App Links, auth callback, update manifest and APK checksum probe against gagachat.app'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,3 +39,10 @@ jobs:
 
       - name: Run website SEO regression tests
         run: python3 -m unittest discover -s hosting/tests -p 'test_seo.py' -v
+
+      - name: Run offline public-domain probe tests
+        run: python3 -m unittest discover -s android-native/ci -p 'test_check_public_surface.py' -v
+
+      - name: Probe live official domain and release downloads
+        if: github.event_name == 'workflow_dispatch' && inputs.verify_live_domain
+        run: python3 android-native/ci/check_public_surface.py

@@ -4,6 +4,33 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.11.1] — versionCode 92
+
+**Release candidate — not yet published.** Keeps the 2.11.0 production design,
+colors, navigation and visual language unchanged. This candidate carries the
+verified integration work from PR #32 and increments the Android version code
+so existing installs can receive it as an in-place update when the matching
+signed release is published through their original distribution channel.
+
+### Added
+- Nearby QR/Bluetooth/Wi-Fi Direct pairing foundations with authenticated
+  ephemeral key exchange, encrypted nearby text relay and offline retry.
+- Regional policy enforcement foundations and signed-policy verification
+  scaffolding. Production issuer keys and activation remain release blockers.
+- Expired-media retention queue and service-role-only worker foundations.
+  Physical Storage deletion and trusted scheduling remain unverified.
+
+### Fixed
+- Message retry reconciliation is idempotent for stable client message IDs.
+- Chat media authorization recognizes signed Storage URLs without exposing
+  private bucket objects.
+
+### Release gates
+- This is a candidate only. Full production-schema reconciliation, physical
+  nearby-device tests, controlled Storage worker test, regional signing-key
+  provisioning, strict production-release validation and Play Console
+  upload-key acceptance are still required before publication.
+
 ## [2.11.0] — versionCode 91
 
 **Production release.** Retry synchronization now queues a fresh durable

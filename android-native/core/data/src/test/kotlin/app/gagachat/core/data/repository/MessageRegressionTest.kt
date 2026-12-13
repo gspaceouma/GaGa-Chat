@@ -76,6 +76,51 @@ class MessageRegressionTest {
         assertTrue(saved.all { it.text == null && it.status == "READ" })
     }
 
+    @Test fun nearbyIncomingMessageIsPersistedOnceAndConversationMembershipIsRequired() = runTest {
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        coEvery { conversations.getById("chat") } returns ConversationEntity(
+            id = "chat", type = "DIRECT", title = null, avatar = null, lastMessageId = null,
+            lastMessagePreview = null, lastMessageAt = null, updatedAt = 1L, unreadCount = 0,
+            isPinned = false, isMuted = false, isArchived = false, cachedAt = 1L,
+        )
+        coEvery { conversations.getMembers("chat") } returns listOf(
+            ConversationMemberEntity("chat", "peer", "MEMBER", 1L, null, "Peer", null),
+            ConversationMemberEntity("chat", "me", "MEMBER", 1L, null, "Me", null),
+        )
+        coEvery { messages.getByClientMessageId("nearby-id") } returns null
+        val persisted = mutableListOf<MessageEntity>()
+        coEvery { messages.insertIfAbsent(capture(persisted)) } returns 1L
+        coEvery { conversations.updateLastMessageIfNewer(any(), any(), any(), any()) } just Runs
+        coEvery { conversations.incrementUnreadCount(any()) } just Runs
+
+        val result = repo.acceptNearbyText("chat", "nearby-id", "peer", "me", "offline hello", 500L)
+        assertTrue(result is AppResult.Success)
+        assertEquals(1, persisted.size)
+        assertEquals("nearby-id", persisted.single().clientMessageId)
+        assertEquals("DELIVERED", persisted.single().status)
+        coVerify { conversations.incrementUnreadCount("chat") }
+
+        coEvery { messages.getByClientMessageId("nearby-id") } returns persisted.single()
+        val duplicate = repo.acceptNearbyText("chat", "nearby-id", "peer", "me", "offline hello", 500L)
+        assertTrue(duplicate is AppResult.Success)
+        assertEquals(1, persisted.size)
+    }
+
+    @Test fun nearbyIncomingMessageRejectsNonMemberSender() = runTest {
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        coEvery { conversations.getById("chat") } returns ConversationEntity(
+            id = "chat", type = "DIRECT", title = null, avatar = null, lastMessageId = null,
+            lastMessagePreview = null, lastMessageAt = null, updatedAt = 1L, unreadCount = 0,
+            isPinned = false, isMuted = false, isArchived = false, cachedAt = 1L,
+        )
+        coEvery { conversations.getMembers("chat") } returns listOf(
+            ConversationMemberEntity("chat", "me", "MEMBER", 1L, null, "Me", null),
+        )
+        val result = repo.acceptNearbyText("chat", "nearby-id", "intruder", "me", "spoof", 500L)
+        assertTrue(result is AppResult.Failure)
+        coVerify(exactly = 0) { messages.insertIfAbsent(any()) }
+    }
+
     @Test fun catchUpDrainsPagesAndUsesServerTime() = runTest {
         val repo = repo(StandardTestDispatcher(testScheduler))
         coEvery { cursors.get(any()) } returns SyncStateEntity("messages:chat", 100L, null)

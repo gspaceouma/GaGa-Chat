@@ -497,22 +497,67 @@ class SupabaseRestApi @Inject constructor(
      * Idempotent insert. PostgREST cannot target the partial unique index on
      * `local_id`, so we first check for an existing row and return it if present.
      */
-    suspend fun insertMessage(payload: MessageInsert): MessageRow {
-        getMessageByLocalId(payload.clientMessageId)?.let { return it }
-        val rows: List<MessageRow> = client.post("${config.restUrl}/messages") {
+    suspend fun reconcileTextMessage(payload: MessageInsert): MessageRow {
+        require(payload.type == "text" && payload.text != null) {
+            "Atomic text reconciliation accepts text messages only."
+        }
+        client.post("${config.restUrl}/rpc/send_message") {
             auth()
-            header("Prefer", "return=representation")
             contentType(ContentType.Application.Json)
-            setBody(payload)
-        }.body()
-        // PostgREST can answer 201 with an empty array when the inserted row is
-        // not visible back through the SELECT policy. Re-read by local id and
-        // only then give up, instead of crashing on List.first().
-        return rows.firstOrNull()
-            ?: getMessageByLocalId(payload.clientMessageId)
-            ?: throw IllegalStateException(
-                "Message insert returned no row for local id ${payload.clientMessageId}",
-            )
+            setBody(buildJsonObject {
+                put("p_chat_id", payload.conversationId)
+                put("p_content", payload.text)
+                put("p_type", "text")
+                put("p_media_url", payload.mediaUrl)
+                put("p_reply_to", payload.replyToMessageId)
+                put("p_local_id", payload.clientMessageId)
+                put("p_metadata", payload.metadata ?: JsonObject(emptyMap()))
+            })
+        }.body<String>()
+        return getMessageByLocalId(payload.clientMessageId)
+            ?: throw IllegalStateException("Message reconciliation returned no row for local id ${payload.clientMessageId}")
+    }
+
+    suspend fun insertMessage(payload: MessageInsert): MessageRow {
+        // Text messages use a database-side atomic idempotency operation. Media
+        // and structured message types retain their existing REST insert path.
+        if (payload.type == "text" && payload.text != null && payload.mediaUrl == null && payload.mediaUrls.isNullOrEmpty()) {
+            return reconcileTextMessage(payload)
+        }
+        getMessageByLocalId(payload.clientMessageId)?.let { existing ->
+            require(existing.conversationId == payload.conversationId && existing.senderId == payload.senderId &&
+                existing.type == payload.type && existing.text == payload.text) {
+                "Message idempotency key was reused with a different payload."
+            }
+            return existing
+        }
+        return try {
+            val rows: List<MessageRow> = client.post("${config.restUrl}/messages") {
+                auth()
+                header("Prefer", "return=representation")
+                contentType(ContentType.Application.Json)
+                setBody(payload)
+            }.body()
+            rows.firstOrNull()
+                ?: getMessageByLocalId(payload.clientMessageId)?.also { existing ->
+                    require(existing.conversationId == payload.conversationId && existing.senderId == payload.senderId &&
+                        existing.type == payload.type && existing.text == payload.text) {
+                        "Message idempotency key was reused with a different payload."
+                    }
+                }
+                ?: throw IllegalStateException("Message insert returned no row for local id ${payload.clientMessageId}")
+        } catch (failure: Throwable) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            // Concurrent retries may race on the server's unique local_id index.
+            // Re-read after the conflict and accept only an identical replay.
+            val existing = runCatching { getMessageByLocalId(payload.clientMessageId) }.getOrNull()
+            if (existing != null && existing.conversationId == payload.conversationId &&
+                existing.senderId == payload.senderId && existing.type == payload.type && existing.text == payload.text) {
+                existing
+            } else {
+                throw failure
+            }
+        }
     }
 
     suspend fun updateMessageText(id: String, text: String) {

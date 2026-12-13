@@ -158,7 +158,7 @@ class AppViewModel @Inject constructor(
 
     /**
      * Consumes an auth callback delivered by an emailed link
-     * (`https://oumaga-chat-app.web.app/auth-callback`). A passwordless sign-in adopts the
+     * (`https://gagachat.app/auth-callback`). A passwordless sign-in adopts the
      * session directly; a recovery link routes to the set-new-password screen.
      */
     private fun observeAuthCallbacks() {

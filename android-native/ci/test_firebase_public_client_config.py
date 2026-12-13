@@ -188,7 +188,7 @@ class FirebaseClientConfigTest(unittest.TestCase):
         self.assertEqual(str(firebase["gcm_defaultSenderId"]), "685284450078")
         self.assertEqual(
             firebase["google_app_id"],
-            "1:685284450078:android:5c09355b760faa9fa5730f",
+            "1:685284450078:android:5c09355b760faa9fa5730",
         )
 
         hosting_project = public.get("firebase_hosting_project")

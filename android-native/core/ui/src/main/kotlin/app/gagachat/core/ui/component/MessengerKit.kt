@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.theme.MessengerTokens
 import java.util.Locale
 
@@ -63,7 +64,23 @@ fun MessengerChatBackdrop(
     overrideColor: Color? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val stops = if (dark) MessengerTokens.darkCanvas else MessengerTokens.lightCanvas
+    // Derive the conversation canvas from the active GaGa palette instead
+    // of a fixed blue/green/purple gradient. This keeps Aurora, Emerald,
+    // Midnight and Sunset visually coherent in both light and dark modes.
+    val scheme = MaterialTheme.colorScheme
+    val stops = if (dark) {
+        listOf(
+            scheme.background,
+            scheme.surfaceContainerLow,
+            scheme.background,
+        )
+    } else {
+        listOf(
+            scheme.background,
+            scheme.surfaceContainerLow,
+            scheme.primaryContainer.copy(alpha = 0.42f),
+        )
+    }
     val brush = Brush.linearGradient(
         colors = stops,
         start = Offset.Zero,

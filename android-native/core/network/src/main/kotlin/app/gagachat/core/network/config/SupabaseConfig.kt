@@ -59,7 +59,7 @@ data class SupabaseConfig(
          * filter and redirect target. It was never verified, so it carried no
          * working links worth preserving; keeping it only produced dead URLs.
          */
-        const val SITE_URL = "https://oumaga-chat-app.web.app"
+        const val SITE_URL = "https://gagachat.app"
 
         fun fromBuildConfig(): SupabaseConfig = SupabaseConfig(
             url = BuildConfig.SUPABASE_URL.trimEnd('/'),

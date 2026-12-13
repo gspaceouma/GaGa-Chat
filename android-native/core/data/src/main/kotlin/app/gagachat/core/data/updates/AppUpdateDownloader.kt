@@ -187,11 +187,12 @@ class AppUpdateDownloader @Inject constructor(
          * `.../downloads/<asset>` endpoints redirect to. Kept explicit so a
          * redirect can never land on an arbitrary third-party origin.
          *
-         * `oumaga-chat-app.web.app` is the canonical Firebase Hosting domain and
-         * the only first-party web origin the product still uses; the retired
-         * custom domain has been removed from every allow-list.
+         * `gagachat.app` is the official primary origin. The Firebase web.app
+         * host remains allowed for backward-compatible update manifests and
+         * already-shared links during the domain migration.
          */
         private val ALLOWED_HOSTS = setOf(
+            "gagachat.app",
             "oumaga-chat-app.web.app",
             "oumaga-chat-app.firebaseapp.com",
             "oumagachat.web.app",

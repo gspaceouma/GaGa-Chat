@@ -91,6 +91,21 @@ interface MessageRepository {
         mentions: List<app.gagachat.core.model.Mention> = emptyList(),
     ): AppResult<Message>
 
+    /**
+     * Persists a text message received over an authenticated nearby session.
+     * The sender and recipient must both be members of the cached conversation.
+     * The sender's clientMessageId is retained so the later server sync merges
+     * this row instead of displaying a duplicate.
+     */
+    suspend fun acceptNearbyText(
+        conversationId: String,
+        clientMessageId: String,
+        senderId: String,
+        recipientId: String,
+        text: String,
+        sentAtEpochMillis: Long,
+    ): AppResult<Message>
+
     suspend fun sendLocation(
         conversationId: String,
         senderId: String,
@@ -407,6 +422,83 @@ class DefaultMessageRepository @Inject constructor(
                 AppResult.Failure(ErrorMapper.map(t))
             }
         }
+
+    override suspend fun acceptNearbyText(
+        conversationId: String,
+        clientMessageId: String,
+        senderId: String,
+        recipientId: String,
+        text: String,
+        sentAtEpochMillis: Long,
+    ): AppResult<Message> = withContext(dispatchers.io) {
+        try {
+            val cleanText = text.trim()
+            if (conversationId.isBlank() || clientMessageId.isBlank() || clientMessageId.length > 128 ||
+                senderId.isBlank() || recipientId.isBlank() || senderId == recipientId ||
+                cleanText.isEmpty() || cleanText.length > 16_000 || sentAtEpochMillis <= 0L
+            ) {
+                return@withContext AppResult.Failure(AppError.Validation("Nearby message envelope is invalid."))
+            }
+            val conversation = conversationDao.getById(conversationId)
+                ?: return@withContext AppResult.Failure(AppError.Validation("Conversation is not available on this device."))
+            val members = conversationDao.getMembers(conversationId)
+            val sender = members.firstOrNull { it.userId == senderId }
+            val recipientIsMember = members.any { it.userId == recipientId }
+            if (sender == null || !recipientIsMember) {
+                return@withContext AppResult.Failure(AppError.Validation("Nearby peer is not a member of this conversation."))
+            }
+
+            // The stable sender-generated ID is the deduplication key shared
+            // with the eventual Supabase insert/realtime event.
+            val existing = messageDao.getByClientMessageId(clientMessageId)
+            if (existing != null) {
+                if (existing.conversationId != conversationId || existing.senderId != senderId) {
+                    return@withContext AppResult.Failure(AppError.Validation("Nearby message ID conflicts with an existing message."))
+                }
+                return@withContext AppResult.Success(existing.toDomain())
+            }
+
+            val now = timeProvider.nowMillis()
+            if (sentAtEpochMillis > now + 5 * 60_000L) {
+                return@withContext AppResult.Failure(AppError.Validation("Nearby message timestamp is invalid."))
+            }
+            val receivedAt = maxOf(1L, sentAtEpochMillis)
+            val incoming = Message(
+                localId = clientMessageId,
+                clientMessageId = clientMessageId,
+                conversationId = conversationId,
+                senderId = senderId,
+                type = MessageType.TEXT,
+                text = cleanText,
+                createdAtClient = receivedAt,
+                status = MessageStatus.DELIVERED,
+                senderName = sender.displayName,
+                senderAvatar = sender.avatar,
+            )
+            val inserted = messageDao.insertIfAbsent(incoming.toEntity())
+            if (inserted == -1L) {
+                val duplicate = messageDao.getByClientMessageId(clientMessageId)
+                    ?: return@withContext AppResult.Failure(AppError.Database("Nearby message could not be persisted."))
+                if (duplicate.conversationId != conversationId || duplicate.senderId != senderId) {
+                    return@withContext AppResult.Failure(AppError.Validation("Nearby message ID conflicts with an existing message."))
+                }
+                return@withContext AppResult.Success(duplicate.toDomain())
+            }
+            conversationDao.updateLastMessageIfNewer(conversationId, clientMessageId, cleanText.take(180), receivedAt)
+            conversationDao.incrementUnreadCount(conversationId)
+            AppResult.Success(incoming)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            // A concurrent socket/realtime delivery can race the first insert.
+            // Re-read by the unique client ID before returning an error.
+            val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
+            if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId) {
+                AppResult.Success(raced.toDomain())
+            } else {
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
+    }
 
     override suspend fun sendText(
         conversationId: String,

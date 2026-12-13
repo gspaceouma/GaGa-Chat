@@ -220,8 +220,8 @@ fun MainNavHost(pendingDeepLink: String?) {
                 onOpenProfile = { userId ->
                     navController.navigate(ProfileRoutes.profile(userId))
                 },
-                onTransferCoins = { navController.navigate(WalletRoutes.SEND) },
-                onOpenPaymentHistory = { navController.navigate(WalletRoutes.WALLET) },
+                onTransferCoins = { recipientId, _ -> navController.navigate(WalletRoutes.sendTo(recipientId)) },
+                onOpenPaymentHistory = { navController.navigate(WalletRoutes.ACTIVITY) },
             )
             chatInfoScreen(
                 navController = navController,

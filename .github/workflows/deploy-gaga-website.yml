@@ -35,12 +35,13 @@ jobs:
         env:
           SELECTED_REF: ${{ github.ref }}
           CONFIRMATION: ${{ inputs.confirmation }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           if [[ "$SELECTED_REF" != "refs/heads/main" ]]; then
             echo "::error::Select the main branch before deploying."
             exit 1
           fi
-          if [[ "$CONFIRMATION" != "DEPLOY" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && "$CONFIRMATION" != "DEPLOY" ]]; then
             echo "::error::Select DEPLOY in the confirmation field."
             exit 1
           fi

@@ -32,7 +32,7 @@ data class WalletInsights(
     val loadedCount: Int,
     val largestIncoming: Long,
 ) {
-    val hasData: Boolean get() = monthCount > 0 || lifetimeCount > 0
+    val hasData: Boolean get() = monthCount > 0 || loadedCount > 0
 }
 
 data class WalletUi(

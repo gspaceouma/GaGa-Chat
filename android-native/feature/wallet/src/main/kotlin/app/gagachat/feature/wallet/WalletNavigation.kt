@@ -1,14 +1,19 @@
 package app.gagachat.feature.wallet
 
+import android.net.Uri
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 
 /** Routes for the Wallet feature (Master Spec §C). */
 object WalletRoutes {
     const val WALLET = "wallet"
     const val SEND = "wallet/send"
     const val ACTIVITY = "wallet/activity"
+
+    fun sendTo(recipientId: String): String = "$SEND?recipientId=${Uri.encode(recipientId)}"
 }
 
 /**
@@ -25,8 +30,15 @@ fun NavGraphBuilder.walletGraph(navController: NavController) {
         )
     }
     composable(WalletRoutes.ACTIVITY) { WalletActivityScreen(onBack = { navController.popBackStack() }) }
-    composable(WalletRoutes.SEND) {
+    composable(
+        route = "${WalletRoutes.SEND}?recipientId={recipientId}",
+        arguments = listOf(navArgument("recipientId") {
+            type = NavType.StringType
+            defaultValue = ""
+        }),
+    ) { entry ->
         SendCoinsScreen(
+            initialRecipientId = entry.arguments?.getString("recipientId").orEmpty(),
             onSent = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
         )

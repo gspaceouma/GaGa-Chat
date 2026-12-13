@@ -92,7 +92,9 @@ class CreateGroupViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isCreating = false, error = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update {
+                    it.copy(isCreating = false, error = "Group creation did not complete. Please retry.")
+                }
             }
         }
     }

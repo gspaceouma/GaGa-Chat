@@ -58,7 +58,7 @@ object NearbyMediaTransferCodec {
         require(bytes.isNotEmpty() && bytes.size <= MAX_ENVELOPE_BYTES) {
             "Nearby media metadata is too large."
         }
-        return json.decodeFromString(bytes.toString(Charsets.UTF_8)).also {
+        return json.decodeFromString<NearbyMediaTransferEnvelope>(bytes.toString(Charsets.UTF_8)).also {
             require(it.protocolVersion == 1) { "Unsupported nearby media protocol." }
         }
     }

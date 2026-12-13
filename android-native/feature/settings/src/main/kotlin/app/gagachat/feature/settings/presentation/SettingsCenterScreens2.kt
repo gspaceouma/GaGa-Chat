@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,7 +42,7 @@ fun WidgetsShortcutsSettingsScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
         ) {
-            SettingsBanner("Widgets never reveal private messages, balances or sensitive reminders unless you allow it below.")
+            SettingsBanner("Widgets never reveal private messages or balances unless you allow it below.")
             SettingsGroup("WIDGETS") {
             }
             SettingsGroup("SHORTCUTS") {

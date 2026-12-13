@@ -50,7 +50,7 @@ class NearbyMediaTransferSessionTest {
         val frames = ArrayDeque<ByteArray>()
         try {
             val sender = NearbyMediaTransferSession(QueueChannel(frames), "sender", "recipient", "conversation")
-            sender.sendFile(source, "application/octet-stream", "message-interrupted", "FILE")
+            sender.sendFile(source, "image/jpeg", "message-interrupted", "IMAGE")
             // Keep the envelope, manifest and first chunk, then simulate a dropped connection.
             frames.removeLast()
             val interruptedChannel = object : NearbyFrameChannel {

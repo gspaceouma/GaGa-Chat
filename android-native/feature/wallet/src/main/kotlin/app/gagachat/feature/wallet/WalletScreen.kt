@@ -644,9 +644,8 @@ private fun QuickActions(
     onAdd: () -> Unit,
     showTopUp: Boolean,
 ) {
-    // Four gradient circles on a floating card, matching the reference wallet
-    // layout. Labels stay GaGa's real capabilities (no fake "Swap"/"QR Pay"
-    // affordance that has no backend).
+    // Only actions backed by live GaGa wallet flows are shown. Provider-dependent
+    // funding remains hidden until the server-side programme is enabled.
     MessengerSectionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),

@@ -48,9 +48,6 @@ import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaGreenDeep
 import app.gagachat.core.ui.theme.GagaGreenContainer
 import app.gagachat.core.ui.theme.MessengerTokens
-import app.gagachat.core.ui.theme.WalletSetupStep
-import app.gagachat.core.ui.theme.walletSetupProgress
-import app.gagachat.core.ui.theme.walletSetupSteps
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -86,7 +83,6 @@ fun WalletScreen(
     var showReceive by remember { mutableStateOf(false) }
     var assetSheet by remember { mutableStateOf<AssetInfo?>(null) }
     var receipt by remember { mutableStateOf<CoinActivity?>(null) }
-    var showSetup by remember { mutableStateOf(false) }
 
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -168,26 +164,6 @@ fun WalletScreen(
                             onReceive = { showReceive = true },
                             onAdd = { viewModel.topUp(0) },
                             showTopUp = WalletFeatureFlags.COIN_TOP_UP,
-                        )
-                    }
-
-                    // "Account Setup n/3": a single, ordered next step instead of
-                    // three competing calls to action. The checklist is derived
-                    // from real account facts only (see walletSetupSteps).
-                    val setupSteps = walletSetupSteps(
-                        identityVerified = false,
-                        hasFunds = wallet.coins > 0L || (wallet.usdBalance?.toBigDecimalOrNull()?.signum() ?: 0) > 0,
-                        hasCard = false,
-                        cardAvailable = WalletFeatureFlags.VIRTUAL_CARD,
-                    )
-                    item {
-                        MessengerProgressCard(
-                            step = walletSetupProgress(setupSteps),
-                            total = setupSteps.size,
-                            title = "Account setup",
-                            subtitle = setupSteps.firstOrNull { it.current }?.title
-                                ?: "Everything is set up",
-                            onClick = { showSetup = true },
                         )
                     }
 
@@ -306,7 +282,7 @@ fun WalletScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text("$0.00", fontWeight = FontWeight.SemiBold)
+                                            Text("Not issued", fontWeight = FontWeight.SemiBold)
                                             SoonBadge()
                                         }
                                         Text(
@@ -483,21 +459,6 @@ fun WalletScreen(
                 AssetDetailSheet(info = info, onDismiss = { assetSheet = null })
             }
 
-            if (showSetup) {
-                SetupChecklistSheet(
-                    steps = walletSetupSteps(
-                        identityVerified = false,
-                        hasFunds = wallet.coins > 0L || (wallet.usdBalance?.toBigDecimalOrNull()?.signum() ?: 0) > 0,
-                        hasCard = false,
-                        cardAvailable = WalletFeatureFlags.VIRTUAL_CARD,
-                    ),
-                    onDismiss = { showSetup = false },
-                    onContinue = {
-                        showSetup = false
-                        onSendCoins()
-                    },
-                )
-            }
         }
     }
 
@@ -517,84 +478,6 @@ fun WalletScreen(
  * is [onContinue], which routes to the one screen that can advance the current
  * step.
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SetupChecklistSheet(
-    steps: List<WalletSetupStep>,
-    onDismiss: () -> Unit,
-    onContinue: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = GagaDimens.space20)
-                .padding(bottom = GagaDimens.space24),
-            verticalArrangement = Arrangement.spacedBy(GagaDimens.space12),
-        ) {
-            Text(
-                text = "Finish setting up",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Complete these steps to unlock sending, receiving and cards.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            steps.forEach { step ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
-                ) {
-                    Icon(
-                        imageVector = when {
-                            step.completed -> Icons.Filled.CheckCircle
-                            step.current -> Icons.Outlined.RadioButtonUnchecked
-                            else -> Icons.Outlined.Circle
-                        },
-                        contentDescription = when {
-                            step.completed -> "Completed"
-                            step.current -> "Next step"
-                            else -> "Not started"
-                        },
-                        tint = when {
-                            step.completed -> MaterialTheme.colorScheme.primary
-                            step.current -> MaterialTheme.colorScheme.onSurface
-                            else -> MaterialTheme.colorScheme.outline
-                        },
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = step.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (step.current) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (step.completed || step.current) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        Text(
-                            text = step.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(GagaDimens.space4))
-            MessengerPillButton(
-                text = "Continue",
-                onClick = onContinue,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
 private fun CoinActivity.searchable(): String = buildString {
     append(activityTitle(this@searchable))
     append(' ')

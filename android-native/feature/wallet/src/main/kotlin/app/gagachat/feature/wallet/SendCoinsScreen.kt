@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
@@ -39,9 +40,14 @@ import app.gagachat.core.ui.theme.GagaDimens
 fun SendCoinsScreen(
     onSent: () -> Unit,
     onBack: () -> Unit,
+    initialRecipientId: String = "",
     viewModel: SendCoinsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(initialRecipientId, state.friends) {
+        if (initialRecipientId.isNotBlank()) viewModel.selectRecipient(initialRecipientId)
+    }
 
     GagaScaffold(title = "Send coins", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {

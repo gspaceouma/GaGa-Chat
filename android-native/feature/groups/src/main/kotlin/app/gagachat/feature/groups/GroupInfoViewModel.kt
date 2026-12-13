@@ -258,14 +258,9 @@ class GroupInfoViewModel @Inject constructor(
                 runCatching {
                     val mime = context.contentResolver.getType(uri)?.lowercase()
                         ?: error("The selected file type could not be verified")
-                    val extension = when (mime) {
-                        "image/jpeg" -> "jpg"
-                        "image/png" -> "png"
-                        "image/webp" -> "webp"
-                        "image/gif" -> "gif"
-                        else -> error("Choose a JPG, PNG, WEBP or GIF image")
-                    }
-                    val maxBytes = 8 * 1024 * 1024
+                    val extension = GroupAvatarUploadPolicy.extensionFor(mime)
+                        ?: error("Choose a JPG, PNG, WEBP or GIF image")
+                    val maxBytes = GroupAvatarUploadPolicy.MAX_BYTES
                     val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
                         val output = ByteArrayOutputStream()
                         val buffer = ByteArray(8 * 1024)
@@ -279,7 +274,7 @@ class GroupInfoViewModel @Inject constructor(
                         }
                         output.toByteArray()
                     } ?: error("Could not read the selected image")
-                    require(bytes.isNotEmpty()) { "The selected image is empty" }
+                    require(GroupAvatarUploadPolicy.isValidSize(bytes.size)) { "Group photo must be between 1 byte and 8 MB" }
                     storageApi.uploadToBucket(
                         bucket = "avatars",
                         objectPath = "$uid/group-$groupId.$extension",

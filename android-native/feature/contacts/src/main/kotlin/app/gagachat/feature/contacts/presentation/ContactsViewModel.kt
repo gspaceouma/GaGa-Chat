@@ -232,7 +232,7 @@ class ContactsViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isLoading = false, error = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isLoading = false, error = "Contact search is still processing. Try again.") }
             }
         }
     }
@@ -248,7 +248,8 @@ class ContactsViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = conversationRepository.openDirectConversation(me, otherUserId)) {
                 is AppResult.Success -> onReady(result.data)
-                else -> Unit
+                is AppResult.Failure -> _state.update { it.copy(error = result.error.toUserMessage()) }
+                AppResult.Loading -> _state.update { it.copy(error = "Opening this conversation is still processing. Retry.") }
             }
         }
     }

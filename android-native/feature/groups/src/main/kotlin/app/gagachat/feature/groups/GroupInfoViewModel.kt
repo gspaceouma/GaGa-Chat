@@ -24,6 +24,7 @@ import app.gagachat.core.ui.util.toScreenStateError
 import app.gagachat.core.ui.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -109,7 +110,7 @@ class GroupInfoViewModel @Inject constructor(
             when (val result = groupRepository.getGroup(groupId)) {
                 is AppResult.Success -> _state.value = ScreenState.Content(result.data)
                 is AppResult.Failure -> _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
             }
         }
     }
@@ -134,7 +135,7 @@ class GroupInfoViewModel @Inject constructor(
             }
             is AppResult.Failure ->
                 _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
-            AppResult.Loading -> Unit
+            AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
         }
     }
 
@@ -147,7 +148,7 @@ class GroupInfoViewModel @Inject constructor(
             }
             is AppResult.Failure ->
                 _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
-            AppResult.Loading -> Unit
+            AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
         }
     }
 
@@ -160,7 +161,7 @@ class GroupInfoViewModel @Inject constructor(
             }
             is AppResult.Failure ->
                 _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
-            AppResult.Loading -> Unit
+            AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
         }
     }
 
@@ -173,7 +174,7 @@ class GroupInfoViewModel @Inject constructor(
             }
             is AppResult.Failure ->
                 _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
-            AppResult.Loading -> Unit
+            AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
         }
     }
 
@@ -207,7 +208,7 @@ class GroupInfoViewModel @Inject constructor(
             }
             is AppResult.Failure ->
                 _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
-            AppResult.Loading -> Unit
+            AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
         }
     }
 
@@ -235,7 +236,7 @@ class GroupInfoViewModel @Inject constructor(
                 }
                 is AppResult.Failure ->
                     _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _action.update { it.copy(isBusy = false, errorMessage = "The group action did not complete. Please retry.") }
             }
         }
     }
@@ -255,15 +256,30 @@ class GroupInfoViewModel @Inject constructor(
         viewModelScope.launch {
             val url = withContext(dispatchers.io) {
                 runCatching {
-                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                    val extension = when {
-                        mime.contains("png") -> "png"
-                        mime.contains("webp") -> "webp"
-                        mime.contains("gif") -> "gif"
-                        else -> "jpg"
+                    val mime = context.contentResolver.getType(uri)?.lowercase()
+                        ?: error("The selected file type could not be verified")
+                    val extension = when (mime) {
+                        "image/jpeg" -> "jpg"
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        "image/gif" -> "gif"
+                        else -> error("Choose a JPG, PNG, WEBP or GIF image")
                     }
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: error("Could not read the selected image")
+                    val maxBytes = 8 * 1024 * 1024
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8 * 1024)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= maxBytes) { "Group photo must be 8 MB or smaller" }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: error("Could not read the selected image")
+                    require(bytes.isNotEmpty()) { "The selected image is empty" }
                     storageApi.uploadToBucket(
                         bucket = "avatars",
                         objectPath = "$uid/group-$groupId.$extension",
@@ -275,7 +291,7 @@ class GroupInfoViewModel @Inject constructor(
             _action.update {
                 it.copy(
                     isUploadingAvatar = false,
-                    errorMessage = if (url == null) "Could not upload photo. Please try again." else null,
+                    errorMessage = if (url == null) "Could not upload photo. Use a JPG, PNG, WEBP or GIF image no larger than 8 MB, then retry." else null,
                 )
             }
             if (url != null) onUploaded(url)

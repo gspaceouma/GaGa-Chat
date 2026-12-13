@@ -32,13 +32,15 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(pin["alias"], identity["alias"], pin_path.name)
 
     def test_active_signing_sha1_is_registered_with_firebase(self) -> None:
+        # Firebase certificate registration is project metadata; it remains
+        # valid even when Google Sign-In is not enabled as an app capability.
         identity = gate.active_identity(self.registry)
-        if not gate.google_sign_in_enabled():
-            # A free-plan project has no Identity Platform, so there are no
-            # OAuth clients to register against. The gate must not invent one.
-            self.assertEqual(gate.firebase_oauth_sha1s(), set())
-            return
         self.assertIn(gate._norm(identity["sha1"]), gate.firebase_oauth_sha1s())
+
+    def test_registered_oauth_clients_do_not_enable_google_sign_in(self) -> None:
+        # OAuth client metadata alone must not silently turn on the feature.
+        self.assertFalse(gate.google_sign_in_enabled())
+        self.assertTrue(gate.firebase_oauth_sha1s())
 
     def test_throwaway_certificates_are_never_active(self) -> None:
         active = gate._norm(gate.active_identity(self.registry)["sha256"])

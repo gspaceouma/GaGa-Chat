@@ -85,20 +85,24 @@ class NearbyMessageRelay(
     }
 
     /** Receives, validates and persists an incoming message through the app repository. */
-    suspend fun receiveAndPersist(repository: MessageRepository): AppResult<app.gagachat.core.model.Message> {
-        val envelope = receiveText()
-        return repository.acceptNearbyText(
-            conversationId = envelope.conversationId,
-            clientMessageId = envelope.clientMessageId,
-            senderId = envelope.senderUserId,
-            recipientId = envelope.recipientUserId,
-            text = envelope.text,
-            sentAtEpochMillis = envelope.sentAtEpochMillis,
-        )
-    }
+    suspend fun receiveAndPersist(repository: MessageRepository): AppResult<app.gagachat.core.model.Message> =
+        persistText(decodeText(channel.receive()), repository)
 
-    fun receiveText(): NearbyMessageEnvelope {
-        val bytes = channel.receive()
+    suspend fun persistText(
+        envelope: NearbyMessageEnvelope,
+        repository: MessageRepository,
+    ): AppResult<app.gagachat.core.model.Message> = repository.acceptNearbyText(
+        conversationId = envelope.conversationId,
+        clientMessageId = envelope.clientMessageId,
+        senderId = envelope.senderUserId,
+        recipientId = envelope.recipientUserId,
+        text = envelope.text,
+        sentAtEpochMillis = envelope.sentAtEpochMillis,
+    )
+
+    fun receiveText(): NearbyMessageEnvelope = decodeText(channel.receive())
+
+    fun decodeText(bytes: ByteArray): NearbyMessageEnvelope {
         require(bytes.size <= MAX_ENVELOPE_BYTES) { "Nearby message envelope is too large." }
         val envelope = json.decodeFromString<NearbyMessageEnvelope>(bytes.toString(Charsets.UTF_8))
         require(envelope.protocolVersion == 1) { "Unsupported nearby message protocol." }

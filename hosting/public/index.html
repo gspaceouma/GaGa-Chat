@@ -341,5 +341,6 @@ addEventListener('scroll',function(){var h=document.documentElement,t=h.scrollTo
 var els=document.querySelectorAll('.c,.sc,.steps div,.faq details,.wal');
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(e){e.forEach(function(x){if(x.isIntersecting){x.target.classList.add('on');io.unobserve(x.target)}})},{threshold:.12});els.forEach(function(e){e.classList.add('rv');io.observe(e)})}
 </script>
+  <script type="module" src="/assets/firebase-analytics.js"></script>
 </body>
 </html>

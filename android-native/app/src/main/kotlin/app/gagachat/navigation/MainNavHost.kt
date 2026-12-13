@@ -341,7 +341,10 @@ fun MainNavHost(pendingDeepLink: String?) {
                 onOpenCalls = { navController.navigate(CallRoutes.CALL_HISTORY) },
                 onOpenRequests = { navController.navigate(PeopleRoutes.REQUESTS) },
             )
-            walletGraph(navController = navController)
+            walletGraph(
+                navController = navController,
+                onOpenSecurity = { navController.navigate(SettingsRoutes.SECURITY_HUB) },
+            )
         }
     }
 }

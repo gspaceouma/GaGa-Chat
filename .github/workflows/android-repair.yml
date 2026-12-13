@@ -135,7 +135,7 @@ jobs:
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
       - name: Package release artifacts
         run: |
           mkdir -p deliverables
@@ -144,7 +144,7 @@ jobs:
       - name: Build and validate size-limited direct-download APK
         run: |
           cd android-native
-          gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
+          gradle --no-daemon --no-build-cache --max-workers=1 '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
           cd ..
           cp android-native/app/build/outputs/apk/release/app-release-unsigned.apk deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk
           python3 android-native/ci/verify_compact_apk.py --normal deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk --compact deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt"

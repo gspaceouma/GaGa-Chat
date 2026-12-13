@@ -1,6 +1,14 @@
 name: Deploy GaGa Website to Firebase Hosting
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "hosting/public/**"
+      - "firebase.json"
+      - ".firebaserc"
+      - ".github/workflows/deploy-gaga-website.yml"
   workflow_dispatch:
     inputs:
       confirmation:

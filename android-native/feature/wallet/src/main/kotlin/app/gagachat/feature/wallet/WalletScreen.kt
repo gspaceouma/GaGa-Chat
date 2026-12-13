@@ -224,27 +224,27 @@ fun WalletScreen(
                                 )
                             }
                             AssetRow(
-                                "$", "US Dollar", "USD · Server balance", usdAmount(wallet.usdBalance), "Read only",
+                                "$", "US Dollar", "USD · Account record", usdAmount(wallet.usdBalance), "Read only · Coming soon",
                             ) {
                                 assetSheet = AssetInfo(
-                                    "$", "US Dollar", "USD · Server balance", usdAmount(wallet.usdBalance), "Read only",
-                                    "This is the USD record held in your GaGa account. It does not confirm bank custody or available withdrawal funds. Deposits, transfers and withdrawals are not connected.",
+                                    "$", "US Dollar", "USD · Account record", usdAmount(wallet.usdBalance), "Read only · Coming soon",
+                                    "This is an account record only, not proof of bank custody or withdrawable funds. Real USD deposits, transfers, withdrawals and payment services are coming soon after gateway-provider integration.",
                                 )
                             }
                             AssetRow(
-                                "₮", "Tether", "USDT · Provider connection required", "Unavailable", "Not connected",
+                                "₮", "Tether", "USDT · Provider integration pending", "Unavailable", "Coming soon",
                             ) {
                                 assetSheet = AssetInfo(
-                                    "₮", "Tether", "USDT · Provider connection required", "Unavailable", "Not connected",
-                                    "USDT deposits, withdrawals, custody and transfers are not enabled. A supported provider, permitted launch jurisdiction, network configuration and settlement controls must be completed before this asset can be used.",
+                                    "₮", "Tether", "USDT · Provider integration pending", "Unavailable", "Coming soon",
+                                    "USDT support is coming soon. Deposits, withdrawals, custody and transfers remain disabled until a supported provider, permitted jurisdiction, network configuration and settlement controls are in place.",
                                 )
                             }
                             AssetRow(
-                                "$", "USD Coin", "USDC · Provider connection required", "Unavailable", "Not connected",
+                                "$", "USD Coin", "USDC · Provider integration pending", "Unavailable", "Coming soon",
                             ) {
                                 assetSheet = AssetInfo(
-                                    "$", "USD Coin", "USDC · Provider connection required", "Unavailable", "Not connected",
-                                    "USDC deposits, withdrawals, custody and transfers are not enabled. A supported provider, permitted launch jurisdiction, network configuration and settlement controls must be completed before this asset can be used.",
+                                    "$", "USD Coin", "USDC · Provider integration pending", "Unavailable", "Coming soon",
+                                    "USDC support is coming soon. Deposits, withdrawals, custody and transfers remain disabled until a supported provider, permitted jurisdiction, network configuration and settlement controls are in place.",
                                 )
                             }
                         }
@@ -254,7 +254,7 @@ fun WalletScreen(
                         item {
                             MessengerSectionCard(
                                 title = "Cards",
-                                subtitle = "No cards available",
+                                subtitle = "Coming soon",
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(vertical = GagaDimens.space8),
@@ -283,11 +283,11 @@ fun WalletScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text("Not issued", fontWeight = FontWeight.SemiBold)
+                                            Text("Virtual cards", fontWeight = FontWeight.SemiBold)
                                             SoonBadge()
                                         }
                                         Text(
-                                            "Not available yet. A virtual debit card needs an issuing partner, identity verification and programme approval before it can be offered. No card is issued and no money moves.",
+                                            "Virtual cards are coming soon, subject to an issuing partner, identity verification and programme approval. No card is issued and no money moves.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -351,11 +351,11 @@ fun WalletScreen(
                                     Text("Global payments", fontWeight = FontWeight.SemiBold)
                                 }
                                 Text(
-                                    "Buy, sell, exchange and withdraw will become available after a supported provider is connected and your eligibility is verified.",
+                                    "Coming soon: real USD transactions, deposits, withdrawals, transfers, exchange and supported digital assets. These services will be enabled only after a gateway provider is integrated and required eligibility and settlement checks are complete.",
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 Text(
-                                    "Provider status: not connected",
+                                    "Coming soon · Gateway integration pending",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -662,7 +662,7 @@ private fun SoonBadge() {
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Text(
-            "Soon",
+            "Coming soon",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),

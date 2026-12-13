@@ -207,11 +207,11 @@ dependencies {
     // Firebase push (PDF §8). Requires google-services.json to initialize.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
-    // Firebase Analytics is intentionally NOT included: no code calls
-    // FirebaseAnalytics, and the SDK auto-merges com.google.android.gms.permission.AD_ID
-    // and starts background event collection. GaGa shows no ads, so dropping it keeps
-    // the Play Data Safety declaration accurate and avoids an unnecessary advertising-ID
-    // permission. Crashlytics does not depend on Analytics.
+    // GA4 app data stream (Firebase Analytics). The Android stream is linked to
+    // this Firebase app by google_app_id in google-services.json; no stream ID is
+    // hard-coded in the APK. Advertising-ID collection is explicitly disabled in
+    // the manifest because GaGa does not serve ads.
+    implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
 
     // Serialization for deep-link payloads

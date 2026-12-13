@@ -962,6 +962,7 @@ class ChatViewModel @Inject constructor(
                 compression = compression,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Success) relayPendingNearbyMedia(result.data)
         }
     }
 
@@ -1063,6 +1064,7 @@ class ChatViewModel @Inject constructor(
                 compression = MediaCompressionPolicy.ORIGINAL,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Success) relayPendingNearbyMedia(result.data)
         }
     }
 
@@ -1100,6 +1102,17 @@ class ChatViewModel @Inject constructor(
                 },
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+        }
+    }
+
+    /** Best-effort nearby delivery reuses the durable media message ID and local upload queue. */
+    private suspend fun relayPendingNearbyMedia(message: Message) {
+        if (message.status != MessageStatus.PENDING ||
+            message.type !in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.AUDIO, MessageType.FILE)
+        ) return
+        val nearby = nearbyMessageTransport.sendPendingMedia(message)
+        if (nearby.isSuccess) {
+            notice.value = "Media relayed to the nearby phone. Cloud synchronization is still pending."
         }
     }
 
@@ -1180,6 +1193,7 @@ class ChatViewModel @Inject constructor(
                 durationMs = durationMs,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Success) relayPendingNearbyMedia(result.data)
         }
     }
 

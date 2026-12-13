@@ -210,7 +210,7 @@ class ChatInfoViewModel @Inject constructor(
             when (val result = friendsRepository.removeFriend(target)) {
                 is AppResult.Success -> _notice.value = "Removed from your friends."
                 is AppResult.Failure -> _notice.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _notice.value = "The action status could not be confirmed. Refresh this chat before retrying."
             }
         }
     }
@@ -226,7 +226,7 @@ class ChatInfoViewModel @Inject constructor(
             when (val result = blockRepository.block(target)) {
                 is AppResult.Success -> _notice.value = "This user has been blocked."
                 is AppResult.Failure -> _notice.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _notice.value = "The action status could not be confirmed. Refresh this chat before retrying."
             }
         }
     }

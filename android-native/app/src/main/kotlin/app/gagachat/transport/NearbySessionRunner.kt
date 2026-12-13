@@ -20,6 +20,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.Closeable
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +53,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Owns one authenticated nearby socket session and routes received messages
@@ -596,6 +600,8 @@ class NearbySessionRunner @Inject constructor(
             ?: return@withLock Result.failure(IllegalStateException("No nearby peer is awaiting identity confirmation."))
         val activeRelay = relay
             ?: return@withLock Result.failure(IllegalStateException("Nearby secure channel is no longer active."))
+        val activeChannel = channel
+            ?: return@withLock Result.failure(IllegalStateException("Nearby secure channel is no longer active."))
         val scope = sessionScope
             ?: return@withLock Result.failure(IllegalStateException("Nearby session scope is unavailable."))
         confirmationTimeoutJob?.cancel()
@@ -606,12 +612,18 @@ class NearbySessionRunner @Inject constructor(
         receiveJob = scope.launch(Dispatchers.IO) {
             try {
                 while (true) {
-                    when (val result = activeRelay.receiveAndPersist(messageRepository)) {
-                        is AppResult.Success -> Unit
-                        is AppResult.Failure -> throw SecurityException(
-                            result.error.message ?: "Incoming nearby message failed validation.",
-                        )
-                        AppResult.Loading -> Unit
+                    val frame = activeChannel.receive()
+                    val frameObject = Json.parseToJsonElement(frame.toString(Charsets.UTF_8)).jsonObject
+                    if (frameObject.containsKey("transferId")) {
+                        receiveNearbyMedia(activeChannel, frame)
+                    } else {
+                        when (val result = activeRelay.persistText(activeRelay.decodeText(frame), messageRepository)) {
+                            is AppResult.Success -> Unit
+                            is AppResult.Failure -> throw SecurityException(
+                                result.error.message ?: "Incoming nearby message failed validation.",
+                            )
+                            AppResult.Loading -> Unit
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -631,6 +643,106 @@ class NearbySessionRunner @Inject constructor(
             }
         }
         Result.success(Unit)
+    }
+
+    /** Sends an existing queued media message using its original idempotency key. */
+    override suspend fun sendPendingMedia(message: Message): Result<String> = lock.withLock {
+        val active = _state.value as? NearbyTransportSessionState.Connected
+            ?: return@withLock Result.failure(IllegalStateException("No authenticated nearby peer is connected."))
+        if (message.conversationId != active.conversationId ||
+            message.senderId != authRepository.sessionFlow.value?.userId ||
+            message.type !in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.AUDIO, MessageType.FILE) ||
+            message.status != MessageStatus.PENDING
+        ) {
+            return@withLock Result.failure(IllegalArgumentException("Only this account's pending media in the connected conversation can be relayed."))
+        }
+        val localPath = message.localMediaPath
+            ?: return@withLock Result.failure(IllegalArgumentException("The pending media file is not available locally."))
+        val mime = message.mediaMime
+            ?: return@withLock Result.failure(IllegalArgumentException("The pending media MIME type is missing."))
+        val activeChannel = channel
+            ?: return@withLock Result.failure(IllegalStateException("Nearby connection is no longer active."))
+        try {
+            val sent = withContext(Dispatchers.IO) {
+                NearbyMediaTransferSession(
+                    channel = activeChannel,
+                    localUserId = message.senderId,
+                    pairedPeerUserId = active.peerUserId,
+                    allowedConversation = active.conversationId,
+                ).sendFile(
+                    file = File(localPath),
+                    mimeType = mime,
+                    clientMessageId = message.clientMessageId,
+                    messageType = message.type.name,
+                    caption = message.text,
+                    durationMs = message.mediaDurationMs,
+                )
+            }
+            Result.success(sent.clientMessageId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Result.failure(failure)
+        }
+    }
+
+    private suspend fun receiveNearbyMedia(
+        secureChannel: NearbySecureChannel,
+        envelopeBytes: ByteArray,
+    ) {
+        val temporaryDirectory = File(context.filesDir, "nearby_media").apply {
+            check(isDirectory || mkdirs()) { "Could not create private nearby media storage." }
+        }
+        val temporaryFile = File.createTempFile("incoming-", ".part", temporaryDirectory)
+        var publishedFile: File? = null
+        try {
+            val output = FileOutputStream(temporaryFile)
+            val received = output.use {
+                NearbyMediaTransferSession(
+                    channel = secureChannel,
+                    localUserId = authRepository.sessionFlow.value?.userId
+                        ?: throw SecurityException("Sign in is required to receive nearby media."),
+                    pairedPeerUserId = (_state.value as? NearbyTransportSessionState.Connected)?.peerUserId
+                        ?: throw SecurityException("Nearby peer is no longer connected."),
+                    allowedConversation = (_state.value as? NearbyTransportSessionState.Connected)?.conversationId
+                        ?: throw SecurityException("Nearby conversation is no longer connected."),
+                ).receiveFile(it, (_state.value as NearbyTransportSessionState.Connected).conversationId, envelopeBytes)
+            }
+            val safeName = NearbyMediaTransferCodec.safeFileName(received.manifest.fileName)
+            val finalFile = File(temporaryDirectory, "${received.envelope.transferId}-$safeName")
+            check(temporaryFile.renameTo(finalFile)) { "Could not publish verified nearby media file." }
+            publishedFile = finalFile
+            val messageType = when (received.envelope.messageType) {
+                "IMAGE" -> MessageType.IMAGE
+                "VIDEO" -> MessageType.VIDEO
+                "AUDIO" -> MessageType.AUDIO
+                "FILE" -> MessageType.FILE
+                else -> throw SecurityException("Unsupported nearby media message type.")
+            }
+            when (val result = messageRepository.acceptNearbyMedia(
+                conversationId = received.envelope.conversationId,
+                clientMessageId = received.envelope.clientMessageId,
+                senderId = received.envelope.senderUserId,
+                recipientId = received.envelope.recipientUserId,
+                messageType = messageType,
+                localMediaPath = finalFile.absolutePath,
+                mime = received.manifest.mimeType,
+                size = received.manifest.sizeBytes,
+                caption = received.envelope.caption,
+                durationMs = received.envelope.durationMs,
+                sentAtEpochMillis = received.envelope.sentAtEpochMillis,
+            )) {
+                is AppResult.Success -> Unit
+                is AppResult.Failure -> throw SecurityException(
+                    result.error.message ?: "Incoming nearby media could not be saved.",
+                )
+                AppResult.Loading -> throw IllegalStateException("Nearby media persistence did not complete.")
+            }
+        } catch (failure: Exception) {
+            temporaryFile.delete()
+            publishedFile?.delete()
+            throw failure
+        }
     }
 
     /** Sends an existing queued text message; it never creates a second message ID. */

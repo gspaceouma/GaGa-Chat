@@ -508,7 +508,7 @@ class DefaultMessageRepository @Inject constructor(
             // Re-read by the unique client ID before returning an error.
             val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
             if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId &&
-                raced.type == messageType && !raced.localMediaPath.isNullOrBlank()
+                raced.type == MessageType.TEXT
             ) {
                 AppResult.Success(raced.toDomain())
             } else {
@@ -552,7 +552,7 @@ class DefaultMessageRepository @Inject constructor(
             val existing = messageDao.getByClientMessageId(clientMessageId)
             if (existing != null) {
                 if (existing.conversationId != conversationId || existing.senderId != senderId ||
-                    existing.type != messageType || existing.localMediaPath.isNullOrBlank()
+                    existing.toDomain().type != messageType || existing.localMediaPath.isNullOrBlank()
                 ) {
                     return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
                 }
@@ -591,7 +591,7 @@ class DefaultMessageRepository @Inject constructor(
                 val duplicate = messageDao.getByClientMessageId(clientMessageId)
                     ?: return@withContext AppResult.Failure(AppError.Database("Nearby media could not be persisted."))
                 if (duplicate.conversationId != conversationId || duplicate.senderId != senderId ||
-                    duplicate.type != messageType || duplicate.localMediaPath.isNullOrBlank()
+                    duplicate.toDomain().type != messageType || duplicate.localMediaPath.isNullOrBlank()
                 ) {
                     return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
                 }

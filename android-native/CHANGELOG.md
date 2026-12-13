@@ -4,9 +4,23 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.11.2] — versionCode 93
+
+**Closed-testing candidate.** Build 92 (2.11.1) has already been released to Google Play internal testing. This candidate preserves the 2.11.0 production design, colors, navigation and visual language. It carries the reviewed Android/Firebase stream configuration and release-candidate validation fixes; incomplete nearby-media transport and unverified regional policy activation are not represented as completed features.
+
+### Validation focus
+- Re-run release compilation, unit and instrumentation tests on this exact candidate.
+- Verify Firebase project/app identity, FCM/Crashlytics initialization and notification delivery.
+- Verify Play App Signing update compatibility from the currently distributed production app.
+- Recheck map/location UI and call/chat critical flows on emulator and physical devices.
+
+### Known limitations
+- Nearby media transfer is not end-to-end; the separate draft PR #51 remains unmerged.
+- Physical QR/Bluetooth/Wi-Fi Direct testing, Storage physical-expiry deletion, regional issuer-key provisioning and full production-schema reconciliation remain outstanding.
+
 ## [2.11.1] — versionCode 92
 
-**Release candidate — not yet published.** Keeps the 2.11.0 production design,
+**Internal-testing release — released to Google Play internal testing on 2026-12-13.** Keeps the 2.11.0 production design,
 colors, navigation and visual language unchanged. This candidate carries the
 verified integration work from PR #32 and increments the Android version code
 so existing installs can receive it as an in-place update when the matching

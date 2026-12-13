@@ -21,7 +21,7 @@ fun NavGraphBuilder.chatScreen(
     navController: NavController,
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
-    onTransferCoins: () -> Unit = {},
+    onTransferCoins: (recipientId: String, recipientName: String) -> Unit = { _, _ -> },
     onOpenPaymentHistory: () -> Unit = {},
 ) {
     composable(

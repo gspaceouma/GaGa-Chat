@@ -1145,12 +1145,18 @@ fun SecuritySettingsScreen(
             Text("Enter your password to revoke sessions. Revocation blocks subsequent GaGa data requests. Media already connected may continue until the device checks its session.")
             GagaPasswordField(currentPassword, { currentPassword = it }, "Password", enabled = !state.securityBusy)
             state.securityNotice?.let { Text(it) }
-            state.sessions.forEach { session ->
-                Text(if (session.isCurrent) "This session" else session.userAgent?.take(160) ?: "Unknown device", style = MaterialTheme.typography.titleSmall)
-                Text("Last activity: " + (session.lastActivity ?: "Unavailable"), style = MaterialTheme.typography.bodySmall)
-                if (!session.isCurrent) TextButton(onClick = { viewModel.revokeSession(session.id, currentPassword); currentPassword = "" }, enabled = !state.securityBusy) { Text("Revoke") }
+            if (state.sessionsLoading) {
+                Text("Loading active sessions…")
+            } else if (state.sessions.isEmpty()) {
+                Text("No active sessions were returned.")
+            } else {
+                state.sessions.forEach { session ->
+                    Text(if (session.isCurrent) "This session" else session.userAgent?.take(160) ?: "Unknown device", style = MaterialTheme.typography.titleSmall)
+                    Text("Last activity: " + (session.lastActivity ?: "Unavailable"), style = MaterialTheme.typography.bodySmall)
+                    if (!session.isCurrent) TextButton(onClick = { viewModel.revokeSession(session.id, currentPassword); currentPassword = "" }, enabled = !state.securityBusy) { Text("Revoke") }
+                }
             }
-        } }, confirmButton = { TextButton(onClick = { viewModel.revokeSession(null, currentPassword); currentPassword = "" }, enabled = !state.securityBusy) { Text("Sign out others") } }, dismissButton = { TextButton(onClick = viewModel::loadSessions) { Text("Refresh") } })
+        } }, confirmButton = { TextButton(onClick = { viewModel.revokeSession(null, currentPassword); currentPassword = "" }, enabled = !state.securityBusy && !state.sessionsLoading) { Text("Sign out others") } }, dismissButton = { TextButton(onClick = viewModel::loadSessions, enabled = !state.securityBusy && !state.sessionsLoading) { Text("Refresh") } })
     if (timeoutVisible) {
         AlertDialog(
             onDismissRequest = { timeoutVisible = false },

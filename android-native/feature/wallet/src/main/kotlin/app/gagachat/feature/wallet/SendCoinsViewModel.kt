@@ -160,7 +160,7 @@ class SendCoinsViewModel @Inject constructor(
                     onSent()
                 }
                 is AppResult.Failure -> _state.update {
-                    it.copy(isSending = false, error = r.error.toUserMessage())
+                    it.copy(isSending = false, error = result.error.toUserMessage())
                 }
                 AppResult.Loading -> _state.update {
                     it.copy(

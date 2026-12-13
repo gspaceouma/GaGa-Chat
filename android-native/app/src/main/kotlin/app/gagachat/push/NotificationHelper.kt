@@ -47,7 +47,7 @@ object NotificationHelper {
         isGroup: Boolean = false,
         soundEnabled: Boolean = true,
         notificationsEnabled: Boolean = true,
-        notificationId: Int = conversationId.hashCode(),
+        notificationId: Int = NotificationGroupPolicy.messageNotificationId(conversationId),
         messageId: String? = null,
         senderName: String? = null,
         senderAvatar: String? = null,
@@ -86,7 +86,7 @@ object NotificationHelper {
             .setCategory(if (isGroup) NotificationCompat.CATEGORY_SOCIAL else NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
-            .setGroup(groupKey(conversationId))
+            .setGroup(NotificationGroupPolicy.groupKey(conversationId))
             // Android 11+ conversation-aware bundling: each conversation keeps
             // its own notification entry while sharing the app summary.
             .setShortcutId(conversationId)
@@ -376,13 +376,13 @@ object NotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(privatePreview(context, channel))
             .build()
-        post(context, groupSummaryId(conversationId), summary)
+        post(context, NotificationGroupPolicy.summaryNotificationId(conversationId), summary)
     }
 
     /** Cancels both the conversation notification and its group summary. */
     fun cancelConversation(context: Context, conversationId: String) {
-        cancel(context, conversationId.hashCode())
-        cancel(context, groupSummaryId(conversationId))
+        cancel(context, NotificationGroupPolicy.messageNotificationId(conversationId))
+        cancel(context, NotificationGroupPolicy.summaryNotificationId(conversationId))
     }
 
     private fun post(context: Context, id: Int, notification: android.app.Notification): Boolean {
@@ -449,12 +449,4 @@ object NotificationHelper {
     private fun systemManager(context: Context): NotificationManager? =
         context.getSystemService(NotificationManager::class.java)
 
-    /** Per-conversation group so threads stack independently. */
-    private fun groupKey(conversationId: String) = "$GROUP_KEY_MESSAGES:$conversationId"
-
-    private fun groupSummaryId(conversationId: String) =
-        groupKey(conversationId).hashCode() xor GROUP_SUMMARY_ID_SALT
-
-    private const val GROUP_KEY_MESSAGES = "gaga_messages_group"
-    private const val GROUP_SUMMARY_ID_SALT = 0x6A6A0001
 }

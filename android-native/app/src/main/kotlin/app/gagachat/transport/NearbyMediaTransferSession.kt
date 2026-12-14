@@ -37,6 +37,7 @@ class NearbyMediaTransferSession(
         messageType: String,
         caption: String? = null,
         durationMs: Long? = null,
+        transferId: String = java.util.UUID.randomUUID().toString(),
     ): NearbyMediaTransferEnvelope {
         require(file.isFile && file.canRead()) { "Nearby attachment is not a readable file." }
         require(file.length() in 1..NearbyMediaFrame.MAX_MEDIA_BYTES) { "Nearby attachment exceeds the 50 MiB limit." }
@@ -48,6 +49,7 @@ class NearbyMediaTransferSession(
             mimeType = mimeType.lowercase().substringBefore(';').trim(),
             sizeBytes = file.length(),
             sha256 = sha256(file),
+            transferId = transferId,
         )
         val envelope = NearbyMediaTransferEnvelope(
             transferId = manifest.transferId,

@@ -242,6 +242,21 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
  .sc,.sc .li,.video-showcase .yt-frame{transition:none!important}
 }
 
+
+/* Real-life campaign visuals — bright parrot-green brand */
+.campaign{padding:76px 0;background:linear-gradient(180deg,var(--bg),var(--card));border-block:1px solid var(--line)}
+.campaign-head{max-width:720px;margin:0 auto 30px;text-align:center}.campaign-head .k{color:#55b92c}.campaign-head h2 em{font-style:normal;color:#62c936}
+.campaign-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:stretch}
+.campaign-photo{position:relative;min-height:380px;border-radius:24px;overflow:hidden;background:#dcebd3;box-shadow:0 22px 48px rgba(20,55,20,.14)}
+.campaign-photo img{width:100%;height:100%;min-height:380px;object-fit:cover;display:block}
+.campaign-photo:after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,rgba(5,24,12,.72))}
+.campaign-caption{position:absolute;z-index:1;left:24px;right:24px;bottom:22px;color:#fff}.campaign-caption b{display:block;font-size:clamp(22px,3vw,32px);line-height:1.12;margin-bottom:7px}.campaign-caption span{font-size:14px;color:rgba(255,255,255,.9)}
+.campaign-side{display:grid;grid-template-rows:1fr 1fr;gap:20px}.campaign-side .campaign-photo,.campaign-side .campaign-photo img{min-height:180px}.campaign-side .campaign-caption b{font-size:22px}
+.campaign-foot{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:26px}.campaign-foot .btn.p{background:linear-gradient(120deg,#8AE94B,#63CF35);border-color:transparent;color:#082713}
+.campaign-credit{font-size:11px;color:var(--mut);text-align:right;margin-top:10px}
+@media(max-width:760px){.campaign{padding:54px 0}.campaign-grid{grid-template-columns:1fr}.campaign-photo,.campaign-photo img{min-height:300px}.campaign-side{grid-template-rows:auto auto}.campaign-side .campaign-photo,.campaign-side .campaign-photo img{min-height:240px}}
+@media(prefers-reduced-motion:reduce){.campaign *{animation:none!important;transition:none!important}}
+
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gagachat.app/#organization","name":"GaGa Chat","alternateName":"GaGa","url":"https://gagachat.app/","sameAs":["https://github.com/gspaceouma/GaGa-Chat"],"logo":{"@type":"ImageObject","url":"https://gagachat.app/assets/logo-512.png","width":512,"height":512},"description":"GaGa Chat is an Android messaging application for private chats, group conversations, voice and video calls, and media sharing."},{"@type":"WebSite","@id":"https://gagachat.app/#website","url":"https://gagachat.app/","name":"GaGa Chat","inLanguage":"en","publisher":{"@id":"https://gagachat.app/#organization"}},{"@type":"SoftwareApplication","@id":"https://gagachat.app/#app","name":"GaGa Chat","alternateName":"GaGa Messenger","applicationCategory":"CommunicationApplication","applicationSubCategory":"Messaging","operatingSystem":"Android 8.0 and up","url":"https://gagachat.app/","downloadUrl":"https://gagachat.app/download","installUrl":"https://gagachat.app/download","softwareVersion":"2.11.0","image":"https://gagachat.app/assets/og-image.png","description":"Android messaging with private conversations, group chats, voice and video calls, and media sharing.","publisher":{"@id":"https://gagachat.app/#organization"},"inLanguage":"en","isAccessibleForFree":true}]}</script>
 </head>
@@ -306,6 +321,21 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 <div class="video-copy"><span class="k">Watch GaGa Chat</span><h2 id="video-title">See GaGa Chat in motion.</h2><p>Watch the short product preview to see GaGa Chat’s conversations, calling and sharing experience. Open the original video on YouTube for the full viewing experience.</p><a class="btn" href="https://youtube.com/shorts/-joGYlJneow" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></div>
 <iframe class="yt-frame" src="https://www.youtube-nocookie.com/embed/-joGYlJneow?rel=0" title="GaGa Chat promotional video on YouTube" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 </div></section>
+
+<section class="campaign" id="moments" aria-labelledby="campaign-title">
+ <div class="w">
+  <div class="campaign-head"><span class="k">Made for everyday moments</span><h2 id="campaign-title">Closer, <em>wherever life happens.</em></h2><p class="sub" style="margin-inline:auto">Share the little updates, the big news and the moments that make staying in touch matter.</p></div>
+  <div class="campaign-grid">
+   <article class="campaign-photo"><img src="https://images.unsplash.com/photo-1753351057972-daf1ab19548e?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1400" alt="Friends sharing a moment together while looking at a smartphone" loading="lazy" decoding="async"><div class="campaign-caption"><b>Everyday conversations. Real connections.</b><span>Keep your people close with one-to-one and group chats.</span></div></article>
+   <div class="campaign-side">
+    <article class="campaign-photo"><img src="https://images.unsplash.com/photo-1753351055553-dc74d82ea7b5?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1100" alt="Two friends sharing photos on a phone in a cafe" loading="lazy" decoding="async"><div class="campaign-caption"><b>Share what matters.</b><span>Photos, videos, documents and location sharing.</span></div></article>
+    <article class="campaign-photo"><img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&amp;fit=crop&amp;fm=jpg&amp;q=82&amp;w=1100" alt="Friends spending time together outdoors" loading="lazy" decoding="async"><div class="campaign-caption"><b>Make every group feel closer.</b><span>Bring friends, family and teams into the conversation.</span></div></article>
+   </div>
+  </div>
+  <div class="campaign-foot"><a class="btn p" href="/download">Get GaGa Chat for Android</a><a class="btn" href="#features">Explore all features</a></div>
+  <p class="campaign-credit">Lifestyle photography: Unsplash contributors, used under the Unsplash License.</p>
+ </div>
+</section>
 
 <div class="mq" aria-hidden="true"><div><span>Private messaging</span><span>Group chats</span><span>HD voice calls</span><span>Video calls</span><span>Photo sharing</span><span>Video sharing</span><span>File sharing</span><span>Live location</span><span>Message controls</span><span>Privacy settings</span><span>Block and report</span><span>Account controls</span><span>Android messenger</span></div></div>
 <div class="stats"><div class="w">

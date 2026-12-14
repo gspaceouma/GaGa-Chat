@@ -908,7 +908,7 @@ class NearbySessionRunner @Inject constructor(
             outputStreams.clear()
 
             val stablePrefix = MessageDigest.getInstance("SHA-256")
-                .digest(received.manifest.clientMessageId.toByteArray(Charsets.UTF_8))
+                .digest("${received.manifest.conversationId}:${received.manifest.senderUserId}:${received.manifest.clientMessageId}".toByteArray(Charsets.UTF_8))
                 .take(12).joinToString("") { "%02x".format(it) }
             val attachments = received.items.mapIndexed { index, receivedItem ->
                 val item = receivedItem.item

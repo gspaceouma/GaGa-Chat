@@ -626,7 +626,7 @@ class DefaultMessageRepository @Inject constructor(
         try {
             if (conversationId.isBlank() || clientMessageId.isBlank() || clientMessageId.length > 128 ||
                 senderId.isBlank() || recipientId.isBlank() || senderId == recipientId ||
-                attachments.isEmpty() || attachments.size > 20 || sentAtEpochMillis <= 0L
+                attachments.isEmpty() || attachments.size > 20 || attachments.sumOf { it.sizeBytes.coerceAtLeast(0L) } > 50L * 1024L * 1024L || sentAtEpochMillis <= 0L
             ) return@withContext AppResult.Failure(AppError.Validation("Nearby album envelope is invalid."))
             conversationDao.getById(conversationId)
                 ?: return@withContext AppResult.Failure(AppError.Validation("Conversation is not available on this device."))
@@ -646,7 +646,7 @@ class DefaultMessageRepository @Inject constructor(
             for (item in ordered) {
                 val file = java.io.File(item.localPath)
                 if (!file.isFile || !file.canRead() || file.length() != item.sizeBytes || item.sizeBytes <= 0L ||
-                    item.mime.isBlank() || !item.sha256.matches(Regex("[0-9a-fA-F]{64}")) || sha256(file) != item.sha256.lowercase()
+                    !item.mime.lowercase().startsWith("image/") || !item.sha256.matches(Regex("[0-9a-fA-F]{64}")) || sha256(file) != item.sha256.lowercase()
                 ) return@withContext AppResult.Failure(AppError.Validation("Nearby album contains an unverified attachment."))
             }
             val receivedAt = maxOf(1L, sentAtEpochMillis)

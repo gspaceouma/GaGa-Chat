@@ -24,7 +24,7 @@ def relevant_payload_paths(archive: ZipFile) -> set[str]:
         if name not in IGNORED_OPTIMIZATION_METADATA
         and (
             name.startswith(("lib/", "assets/", "res/"))
-            or re.fullmatch(r"classes\\d*\\.dex", name)
+            or re.fullmatch(r"classes\d*\.dex", name)
         )
     }
 

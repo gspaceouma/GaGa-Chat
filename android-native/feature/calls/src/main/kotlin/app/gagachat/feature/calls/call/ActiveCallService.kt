@@ -89,7 +89,7 @@ class ActiveCallService : Service() {
                         callSignaling.send(hangup)
                         if (isOutgoingCall) callSignaling.ring(peerId, hangup)
                     }
-                    val hadPeer = calls.peers.value.isNotEmpty() || calls.durationSeconds.value > 0L
+                    val hadPeer = calls.hasConnected
                     val status = if (hadPeer) CallStatus.ENDED else CallStatus.MISSED
                     val durationMs = calls.durationSeconds.value * 1_000L
                     val persisted = !callId.isNullOrBlank() && withTimeoutOrNull(5_000L) {

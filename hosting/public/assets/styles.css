@@ -2,9 +2,9 @@
    GaGa Chat — global brand stylesheet
    ============================================================ */
 :root {
-  --green: #0B6B45;
-  --green-600: #075233;
-  --green-700: #075233;
+  --green: #263238;
+  --green-600: #263238;
+  --green-700: #263238;
   --green-050: #D2F2E1;
   --ink: #0b1220;
   --ink-2: #1c2536;
@@ -283,15 +283,15 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible, button:focus-visible
 .btn--primary{background:linear-gradient(120deg,#8AE94B,#63CF35);color:#082713;box-shadow:0 10px 24px rgba(95,190,44,.28)}
 .btn--primary:hover{background:#6BD332;box-shadow:0 14px 30px rgba(95,190,44,.36)}
 .hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(127,227,66,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(7,82,51,.08),transparent 60%),linear-gradient(180deg,#FCFFF9,#fff)}
-.card__ic,.checklist .tick,.security-list__item .tick{background:#EAF9D8;color:#075233}
-.cta-band{background:radial-gradient(circle at 90% 5%,rgba(142,234,74,.42),transparent 36%),linear-gradient(125deg,#064A30,#0B6B45 62%,#167A3D)}
+.card__ic,.checklist .tick,.security-list__item .tick{background:#EAF9D8;color:#263238}
+.cta-band{background:radial-gradient(circle at 90% 5%,rgba(142,234,74,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#167A3D)}
 .cta-band .btn--ghost{color:#082713}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #68C934;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* Brand token override: shared by download, privacy, terms and account pages. */
 :root{
- --green:#7FE342;--green-600:#6BD332;--green-700:#075233;--green-050:#EAF9D8;
+ --green:#7FE342;--green-600:#6BD332;--green-700:#263238;--green-050:#EAF9D8;
  --ink:#102319;--ink-2:#263B2D;--muted:#53665A;--line:#DCE9D6;
  --bg:#FCFFF9;--bg-soft:#F4FAEF;
 }
@@ -305,8 +305,8 @@ a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{ou
 .btn--primary{background:linear-gradient(120deg,#8AE94B,#63CF35);color:#082713;box-shadow:0 10px 24px rgba(95,190,44,.28)}
 .btn--primary:hover{background:#6BD332;color:#082713;box-shadow:0 14px 30px rgba(95,190,44,.36)}
 .hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(127,227,66,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(7,82,51,.08),transparent 60%),linear-gradient(180deg,#FCFFF9,#fff)}
-.card__ic,.checklist .tick,.security-list__item .tick{background:#EAF9D8;color:#075233}
-.cta-band{background:radial-gradient(circle at 90% 5%,rgba(142,234,74,.42),transparent 36%),linear-gradient(125deg,#064A30,#0B6B45 62%,#167A3D)}
+.card__ic,.checklist .tick,.security-list__item .tick{background:#EAF9D8;color:#263238}
+.cta-band{background:radial-gradient(circle at 90% 5%,rgba(142,234,74,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#167A3D)}
 .cta-band .btn--ghost{color:#082713}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #68C934;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

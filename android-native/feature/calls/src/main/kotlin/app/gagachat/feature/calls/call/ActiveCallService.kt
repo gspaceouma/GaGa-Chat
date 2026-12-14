@@ -48,21 +48,44 @@ class ActiveCallService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_END -> {
-                calls.disconnect()
-                stopSelf()
+                if (calls.isActive()) calls.disconnect()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf(startId)
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_MUTE -> {
+                // A notification action can outlive the process that owned the
+                // LiveKit room. Do not leave a restarted, room-less service (or
+                // its stale notification) running when that happens.
+                if (!calls.isActive()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 // Toggle off the main thread's critical path; the notification is
                 // refreshed once the SDK confirms the new state.
                 scope.launch {
                     runCatching {
                         calls.setMicrophoneEnabled(!calls.isMicrophoneEnabled.value)
                     }
-                    postNotification()
+                    if (calls.isActive()) {
+                        postNotification()
+                    } else {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
                 }
                 return START_STICKY
             }
+        }
+        // START_STICKY may restart this service with a null intent after Android
+        // kills the app process. The LiveKit room is process-owned and cannot be
+        // resumed from the notification alone, so remove the stale notification
+        // instead of presenting a phantom call.
+        if (intent == null && !calls.isActive()) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
         }
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         peerName = intent?.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() } ?: peerName

@@ -111,6 +111,14 @@ class NearbySessionRunner @Inject constructor(
         val expiresAtEpochMillis: Long,
     )
 
+    private data class PendingMediaSend(
+        val channel: NearbySecureChannel,
+        val peerUserId: String,
+        val conversationId: String,
+        val localPath: String,
+        val mimeType: String,
+    )
+
     override suspend fun createPairingQr(
         conversationId: String,
         peerUserId: String,
@@ -699,7 +707,7 @@ class NearbySessionRunner @Inject constructor(
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
         val transferId = UUID.randomUUID().toString()
         try {
-            val (activeChannel, peerUserId, conversationId, localPath, mime) = lock.withLock {
+            val sendContext = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
                     ?: throw IllegalStateException("No authenticated nearby peer is connected.")
                 if (message.conversationId != active.conversationId ||
@@ -720,18 +728,24 @@ class NearbySessionRunner @Inject constructor(
                 if (pendingMediaAcks.putIfAbsent(transferId, receipt) != null) {
                     throw IllegalStateException("A nearby receipt is already pending for this transfer.")
                 }
-                listOf(secureChannel, active.peerUserId, active.conversationId, filePath, contentType)
+                PendingMediaSend(
+                    channel = secureChannel,
+                    peerUserId = active.peerUserId,
+                    conversationId = active.conversationId,
+                    localPath = filePath,
+                    mimeType = contentType,
+                )
             }
             val sent = sendMutex.withLock {
                 withContext(Dispatchers.IO) {
                     NearbyMediaTransferSession(
-                        channel = activeChannel as NearbySecureChannel,
+                        channel = sendContext.channel,
                         localUserId = message.senderId,
-                        pairedPeerUserId = peerUserId as String,
-                        allowedConversation = conversationId as String,
+                        pairedPeerUserId = sendContext.peerUserId,
+                        allowedConversation = sendContext.conversationId,
                     ).sendFile(
-                        file = File(localPath as String),
-                        mimeType = mime as String,
+                        file = File(sendContext.localPath),
+                        mimeType = sendContext.mimeType,
                         clientMessageId = message.clientMessageId,
                         messageType = message.type.name,
                         caption = message.text,

@@ -62,9 +62,10 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Owns one authenticated nearby socket session and routes received messages
- * through MessageRepository. The socket must already have been established by
- * Wi-Fi Direct or Bluetooth discovery. The secure handshake produces a shared
- * fingerprint; no message is accepted until the user confirms that fingerprint.
+ * through MessageRepository. Outgoing text and media are acknowledged only after
+ * the receiving repository confirms persistence. The socket must already have
+ * been established by Wi-Fi Direct or Bluetooth discovery. The secure handshake
+ * produces a shared fingerprint; no message is accepted until the user confirms it.
  */
 @Singleton
 class NearbySessionRunner @Inject constructor(

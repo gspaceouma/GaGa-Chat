@@ -176,6 +176,48 @@ footer{border-color:var(--line)}footer h4{color:var(--fg)}
 @media(max-width:520px){.offline-grid{grid-template-columns:1fr}.diagram{padding:18px}.hero .w{gap:24px}.phone{max-width:260px;width:100%}.stats .w{padding-block:20px}.stats b{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.btn,.c{transition:none!important}.fl,.mq div{animation:none!important}}
 
+
+/* GaGa parrot-green visual refresh — brighter accents, deeper readable surfaces. */
+:root{
+ --parrot:#7FE342;--parrot-strong:#6BD332;--parrot-soft:#EAF9D8;
+ --bg:#FCFFF9;--fg:#102319;--mut:#53665A;--card:#F4FAEF;--line:#DCE9D6;
+ --brand:#7FE342;--brand2:#075233;--ink:#082713;
+ --sh:0 14px 36px rgba(19,77,26,.10)
+}
+@media(prefers-color-scheme:dark){
+ :root{--bg:#08130D;--fg:#EFF8EF;--mut:#A6BBA8;--card:#102017;--line:#263B2D;--brand:#82E947;--brand2:#A8F47A;--ink:#09200F;--sh:0 14px 36px rgba(0,0,0,.24)}
+}
+.hero{background:radial-gradient(ellipse at 78% 10%,rgba(127,227,66,.22),transparent 46%),radial-gradient(ellipse at 10% 90%,rgba(7,82,51,.08),transparent 42%)}
+.hero:before{background:#A7F36B;opacity:.28}
+.hero:after{background:#7FE342;opacity:.16}
+h1 em{background:linear-gradient(100deg,#075233 4%,#39A82E 54%,#8BEA45 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn.p{background:linear-gradient(120deg,#8AE94B,#63CF35);border-color:#6BD332;color:#082713;box-shadow:0 9px 24px rgba(95,190,44,.28)}
+.btn.p:hover{filter:saturate(1.08) brightness(.98);box-shadow:0 13px 30px rgba(95,190,44,.36)}
+.ph-h,.sh{background:linear-gradient(110deg,#075233,#168447 58%,#7FE342);color:#F7FFF4}
+.m.o{background:#8AE94B;border-color:#72D83A;color:#082713}
+.c .ic{background:rgba(127,227,66,.19);color:#075233}
+.t{background:#8AE94B;color:#082713}
+.t.s{background:rgba(127,227,66,.12);border-color:#8BCF62;color:var(--brand2)}
+.wal{background:linear-gradient(135deg,#064A30 0%,#0B6B45 48%,#8BEA45 115%);color:#F7FFF4}
+.wal .row{background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.16)}
+.dl{background:radial-gradient(circle at 88% 5%,rgba(142,234,74,.46),transparent 36%),linear-gradient(125deg,#064A30,#0B6B45 62%,#167A3D);color:#F7FFF4;box-shadow:0 24px 60px rgba(7,82,51,.22)}
+.dl p{color:rgba(247,255,244,.86)}
+.dl .btn{background:#8AE94B;border-color:#8AE94B;color:#082713}
+.bar{background:linear-gradient(90deg,#075233,#7FE342,#C6F77A)}
+.mq span:before{background:#78DC3D;box-shadow:0 0 0 4px rgba(127,227,66,.12)}
+.fl{border-color:rgba(127,227,66,.42)}
+.fl svg{color:#168447}
+.c,.sc,.steps div,.wal{transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.c:hover{box-shadow:0 18px 38px rgba(18,88,34,.13)}
+.sc{box-shadow:0 24px 52px rgba(7,54,27,.22)}
+.chips button.on{background:#8AE94B;border-color:#8AE94B;color:#082713}
+.steps b{background:#8AE94B;color:#082713}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68C934;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){
+ .fl,.mq div{animation:none!important}
+ .c,.sc,.steps div,.wal,.btn{transition:none!important}
+}
+
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gagachat.app/#organization","name":"GaGa Chat","alternateName":"GaGa","url":"https://gagachat.app/","sameAs":["https://github.com/gspaceouma/GaGa-Chat"],"logo":{"@type":"ImageObject","url":"https://gagachat.app/assets/logo-512.png","width":512,"height":512},"description":"GaGa Chat is an Android messaging application for private chats, group conversations, voice and video calls, and media sharing."},{"@type":"WebSite","@id":"https://gagachat.app/#website","url":"https://gagachat.app/","name":"GaGa Chat","inLanguage":"en","publisher":{"@id":"https://gagachat.app/#organization"}},{"@type":"SoftwareApplication","@id":"https://gagachat.app/#app","name":"GaGa Chat","alternateName":"GaGa Messenger","applicationCategory":"CommunicationApplication","applicationSubCategory":"Messaging","operatingSystem":"Android 8.0 and up","url":"https://gagachat.app/","downloadUrl":"https://gagachat.app/download","installUrl":"https://gagachat.app/download","softwareVersion":"2.11.0","image":"https://gagachat.app/assets/og-image.png","description":"Android messaging with private conversations, group chats, voice and video calls, and media sharing.","publisher":{"@id":"https://gagachat.app/#organization"},"inLanguage":"en","isAccessibleForFree":true}]}</script>
 </head>

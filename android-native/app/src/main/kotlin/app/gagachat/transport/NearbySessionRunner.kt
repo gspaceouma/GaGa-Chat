@@ -706,8 +706,7 @@ class NearbySessionRunner @Inject constructor(
     override suspend fun sendPendingMedia(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
         return try {
-        val transferId = UUID.randomUUID().toString()
-        try {
+            val transferId = UUID.randomUUID().toString()
             val sendContext = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
                     ?: throw IllegalStateException("No authenticated nearby peer is connected.")
@@ -876,7 +875,6 @@ class NearbySessionRunner @Inject constructor(
     override suspend fun sendPendingText(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMessageAck>()
         return try {
-        try {
             val activeRelay = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
                     ?: throw IllegalStateException("No authenticated nearby peer is connected.")

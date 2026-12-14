@@ -99,6 +99,8 @@ data class CallEndedInfo(
     val wasConnected: Boolean = false,
     /** Durable call ID, used to ignore delayed events from a previous room. */
     val callId: String? = null,
+    /** True only for the user's explicit End call notification action. */
+    val notificationAction: Boolean = false,
 )
 
 /** A transient emoji reaction sent by a participant during a call. */
@@ -597,7 +599,10 @@ class LiveKitCallManager @Inject constructor(
      * Leaves the room gracefully. Safe to call when no call is active. Emits
      * [callEnded] so the UI can persist the final status.
      */
-    fun disconnect(persistedExternally: Boolean = false) {
+    fun disconnect(
+        persistedExternally: Boolean = false,
+        notificationAction: Boolean = false,
+    ) {
         val current = room ?: return
         val endedCallId = activeCallId
         localDisconnectRequested = true
@@ -616,6 +621,7 @@ class LiveKitCallManager @Inject constructor(
                 persistedExternally = persistedExternally,
                 wasConnected = hasConnected,
                 callId = endedCallId,
+                notificationAction = notificationAction,
             ),
         )
         teardownRoom()

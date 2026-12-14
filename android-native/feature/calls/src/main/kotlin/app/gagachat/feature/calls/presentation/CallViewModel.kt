@@ -1012,7 +1012,7 @@ class CallViewModel @Inject constructor(
             // A call that actually connected (the peer joined the room) is ENDED
             // even if it lasted under a second; only a call that never connected
             // is MISSED. Using elapsedSeconds here misread short calls.
-            _state.value.hasConnected -> CallStatus.ENDED
+            info.wasConnected || _state.value.hasConnected -> CallStatus.ENDED
             else -> CallStatus.MISSED
         }
         finalizeCall(status, error = info.error, persistHistory = !info.persistedExternally)

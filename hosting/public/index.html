@@ -218,6 +218,30 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
  .c,.sc,.steps div,.wal,.btn{transition:none!important}
 }
 
+
+/* Motion and visual depth: restrained, brand-led, and accessible. */
+@keyframes gaga-phone-float{0%,100%{transform:translateY(0) rotate(-.35deg)}50%{transform:translateY(-9px) rotate(.35deg)}}
+@keyframes gaga-glow{0%,100%{opacity:.18;transform:scale(.96)}50%{opacity:.32;transform:scale(1.05)}}
+@keyframes gaga-bubble-in{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes gaga-card-rise{from{opacity:.72;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.stage .phone{animation:gaga-phone-float 7s ease-in-out infinite;transform-origin:50% 50%;box-shadow:0 28px 70px rgba(7,82,51,.22)}
+.hero:before{animation:gaga-glow 11s ease-in-out infinite}
+.ph-b .m{animation:gaga-bubble-in .65s both}
+.ph-b .m:nth-child(2){animation-delay:.12s}
+.ph-b .m:nth-child(3){animation-delay:.24s}
+.ph-b .m:nth-child(4){animation-delay:.36s}
+.ph-b .m:nth-child(5){animation-delay:.48s}
+.sc{transition:transform .3s ease,box-shadow .3s ease}
+.sc:hover{transform:translateY(-7px);box-shadow:0 28px 58px rgba(7,82,51,.2)}
+.sc .li{transition:transform .22s ease,border-color .22s ease}
+.sc .li:hover{transform:translateX(4px);border-color:#7FE342}
+.video-showcase .yt-frame{transition:transform .35s ease,box-shadow .35s ease}
+.video-showcase .yt-frame:hover{transform:translateY(-4px);box-shadow:0 28px 60px rgba(7,82,51,.25)}
+@media(prefers-reduced-motion:reduce){
+ .stage .phone,.hero:before,.ph-b .m{animation:none!important}
+ .sc,.sc .li,.video-showcase .yt-frame{transition:none!important}
+}
+
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gagachat.app/#organization","name":"GaGa Chat","alternateName":"GaGa","url":"https://gagachat.app/","sameAs":["https://github.com/gspaceouma/GaGa-Chat"],"logo":{"@type":"ImageObject","url":"https://gagachat.app/assets/logo-512.png","width":512,"height":512},"description":"GaGa Chat is an Android messaging application for private chats, group conversations, voice and video calls, and media sharing."},{"@type":"WebSite","@id":"https://gagachat.app/#website","url":"https://gagachat.app/","name":"GaGa Chat","inLanguage":"en","publisher":{"@id":"https://gagachat.app/#organization"}},{"@type":"SoftwareApplication","@id":"https://gagachat.app/#app","name":"GaGa Chat","alternateName":"GaGa Messenger","applicationCategory":"CommunicationApplication","applicationSubCategory":"Messaging","operatingSystem":"Android 8.0 and up","url":"https://gagachat.app/","downloadUrl":"https://gagachat.app/download","installUrl":"https://gagachat.app/download","softwareVersion":"2.11.0","image":"https://gagachat.app/assets/og-image.png","description":"Android messaging with private conversations, group chats, voice and video calls, and media sharing.","publisher":{"@id":"https://gagachat.app/#organization"},"inLanguage":"en","isAccessibleForFree":true}]}</script>
 </head>
@@ -265,7 +289,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 <div class="cta"><a class="btn p" href="/download"><svg class="i"><use href="#phone"/></svg>Download for Android</a><a class="btn" href="#features">Explore features</a></div>
 <div class="trust"><span><b>40+</b> languages</span><span><b>Free</b> voice &amp; video calls</span><span><b>50 MB</b> file sharing</span></div>
 </div>
-<div class="stage"><span class="fl" style="top:8%;left:-2%"><svg class="i"><use href="#video"/></svg>HD call</span><span class="fl" style="top:44%;right:-2%"><svg class="i"><use href="#pin"/></svg>Live location</span><span class="fl" style="bottom:8%;left:2%"><svg class="i"><use href="#coin"/></svg>+50 coins</span>
+<div class="stage"><span class="fl" style="top:8%;left:-2%"><svg class="i"><use href="#video"/></svg>HD call</span><span class="fl" style="top:44%;right:-2%"><svg class="i"><use href="#pin"/></svg>Live location</span><span class="fl" style="bottom:8%;left:2%"><svg class="i"><use href="#file"/></svg>Secure file sharing</span>
 <div class="phone" aria-hidden="true">
 <div class="ph-h"><span style="display:flex;align-items:center;gap:8px;font-size:inherit;font-weight:800"><img src="assets/logo-192.png" alt="" width="28" height="28" style="border-radius:9px;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,60,10,.35)">GaGa Chat</span><span>Amina · online</span></div>
 <div class="ph-b">
@@ -273,13 +297,13 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #68
 <div class="m o">Great! Calling you now ✓✓</div>
 <div class="m cl"><svg class="i"><use href="#video"/></svg>HD video call · 04:12</div>
 <div class="m o cl"><svg class="i"><use href="#pin"/></svg>Live location · 15 min</div>
-<div class="m cl"><svg class="i"><use href="#coin"/></svg>50 coins received</div>
-<div class="m o">Thanks! Splitting the bill later</div>
+<div class="m cl"><svg class="i"><use href="#img"/></svg>Photo album · 4 images</div>
+<div class="m o cl"><svg class="i"><use href="#file"/></svg>Project brief.pdf · sent ✓✓</div>
 </div></div></div>
 </div></header>
 
 <section class="video-showcase" id="video" aria-labelledby="video-title"><div class="w">
-<div class="video-copy"><span class="k">Watch GaGa Chat</span><h2 id="video-title">See GaGa Chat in motion.</h2><p>Watch the GaGa Chat video shared by our team. Open the original Short on YouTube for the full viewing experience.</p><a class="btn" href="https://youtube.com/shorts/-joGYlJneow" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></div>
+<div class="video-copy"><span class="k">Watch GaGa Chat</span><h2 id="video-title">See GaGa Chat in motion.</h2><p>Watch the short product preview to see GaGa Chat’s conversations, calling and sharing experience. Open the original video on YouTube for the full viewing experience.</p><a class="btn" href="https://youtube.com/shorts/-joGYlJneow" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></div>
 <iframe class="yt-frame" src="https://www.youtube-nocookie.com/embed/-joGYlJneow?rel=0" title="GaGa Chat promotional video on YouTube" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
 </div></section>
 

@@ -45,6 +45,7 @@ import java.net.Socket
 import java.net.ServerSocket
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.UUID
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
@@ -620,7 +621,7 @@ class NearbySessionRunner @Inject constructor(
                     val frameObject = Json.parseToJsonElement(frame.toString(Charsets.UTF_8)).jsonObject
                     if (frameObject["kind"]?.jsonPrimitive?.content == "MEDIA_ACK") {
                         val ack = NearbyMediaTransferCodec.decodeAck(frame)
-                        pendingMediaAcks[ack.clientMessageId]?.complete(ack)
+                        pendingMediaAcks[ack.transferId]?.complete(ack)
                     } else if (frameObject.containsKey("transferId")) {
                         receiveNearbyMedia(activeChannel, frame)
                     } else {
@@ -654,9 +655,9 @@ class NearbySessionRunner @Inject constructor(
     }
 
     /** Sends an existing queued media message and waits for recipient persistence confirmation. */
-    /** Sends an existing queued media message and waits for recipient persistence confirmation. */
     override suspend fun sendPendingMedia(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
+        val transferId = UUID.randomUUID().toString()
         try {
             val sent = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
@@ -676,7 +677,7 @@ class NearbySessionRunner @Inject constructor(
                     ?: throw IllegalArgumentException("The pending media MIME type is missing.")
                 val activeChannel = channel
                     ?: throw IllegalStateException("Nearby connection is no longer active.")
-                if (pendingMediaAcks.putIfAbsent(message.clientMessageId, receipt) != null) {
+                if (pendingMediaAcks.putIfAbsent(transferId, receipt) != null) {
                     throw IllegalStateException("A nearby receipt is already pending for this message.")
                 }
                 try {
@@ -693,10 +694,11 @@ class NearbySessionRunner @Inject constructor(
                             messageType = message.type.name,
                             caption = message.text,
                             durationMs = message.mediaDurationMs,
+                            transferId = transferId,
                         )
                     }
                 } catch (failure: Throwable) {
-                    pendingMediaAcks.remove(message.clientMessageId, receipt)
+                    pendingMediaAcks.remove(transferId, receipt)
                     throw failure
                 }
             }
@@ -714,7 +716,7 @@ class NearbySessionRunner @Inject constructor(
         } catch (failure: Exception) {
             Result.failure(failure)
         } finally {
-            pendingMediaAcks.remove(message.clientMessageId, receipt)
+            pendingMediaAcks.remove(transferId, receipt)
         }
     }
 

@@ -56,6 +56,40 @@ class NearbyMediaAlbumTransferSessionTest {
     }
 
     @Test
+    fun senderRejectsImageMutationDuringStreaming() {
+        val image = File.createTempFile("gaga-album-mutating", ".jpg")
+        val original = ByteArray(NearbyMediaFrame.CHUNK_BYTES * 2) { (it % 251).toByte() }
+        image.writeBytes(original)
+        val frames = ArrayDeque<ByteArray>()
+        var mutated = false
+        val channel = object : NearbyFrameChannel {
+            override fun send(payload: ByteArray) {
+                frames.addLast(payload.copyOf())
+                if (!mutated && payload.size > 6 && payload[5].toInt() == 2) {
+                    mutated = true
+                    image.writeBytes(original.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 0x7f).toByte() })
+                }
+            }
+            override fun receive(): ByteArray = throw EOFException("not used")
+        }
+        try {
+            val sender = NearbyMediaAlbumTransferSession(channel, "sender", "recipient", "conversation")
+            assertThrows(IllegalArgumentException::class.java) {
+                sender.sendAlbum(
+                    listOf(
+                        NearbyMediaAlbumTransferSession.Source(image, "image/jpeg"),
+                        NearbyMediaAlbumTransferSession.Source(File.createTempFile("gaga-album-other", ".jpg").apply { writeBytes(byteArrayOf(1)) }, "image/jpeg"),
+                    ),
+                    "album-mutated",
+                )
+            }
+            org.junit.Assert.assertTrue(mutated)
+        } finally {
+            image.delete()
+        }
+    }
+
+    @Test
     fun interruptedAlbumDoesNotReturnACompletedAlbum() {
         val first = File.createTempFile("gaga-album-interrupt-a", ".jpg")
         val second = File.createTempFile("gaga-album-interrupt-b", ".jpg")

@@ -8,10 +8,12 @@ import kotlinx.serialization.json.Json
 /**
  * Authenticated-session metadata contract for a nearby media transfer.
  *
- * The planned session integration sends this JSON control envelope in its own
+ * NearbySessionRunner sends this JSON control envelope in its own
  * NearbySecureChannel frame immediately before the GMED manifest. The secure
  * channel authenticates the transport peer; these fields bind the transfer to
  * the same GaGa conversation and stable message ID used by the normal sync path.
+ * A receipt is returned only after the receiver verifies the digest and persists
+ * the message through MessageRepository.
  */
 @Serializable
 data class NearbyMediaTransferEnvelope(

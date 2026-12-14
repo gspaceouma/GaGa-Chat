@@ -1075,6 +1075,9 @@ class LiveKitCallManager @Inject constructor(
      * the connection state and emit [callEnded].
      */
     private fun observeRoom(room: Room) {
+        // Capture identity once so late SDK events cannot be attributed to a
+        // newer call after this room has been torn down.
+        val callIdForRoom = activeCallId
         eventJob?.cancel()
         eventJob = scope.launch {
             try {
@@ -1106,7 +1109,7 @@ class LiveKitCallManager @Inject constructor(
                                         reason = event.reason?.name,
                                         error = event.error?.message,
                                         initiatedLocally = false,
-                                        callId = activeCallId,
+                                        callId = callIdForRoom,
                                     ),
                                 )
                             }
@@ -1125,7 +1128,7 @@ class LiveKitCallManager @Inject constructor(
                                     reason = "failed",
                                     error = message,
                                     initiatedLocally = false,
-                                    callId = activeCallId,
+                                    callId = callIdForRoom,
                                 ),
                             )
                             scope.launch { if (this@LiveKitCallManager.room === room) teardownRoom() }

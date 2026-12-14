@@ -626,7 +626,7 @@ class DefaultMessageRepository @Inject constructor(
         try {
             if (conversationId.isBlank() || clientMessageId.isBlank() || clientMessageId.length > 128 ||
                 senderId.isBlank() || recipientId.isBlank() || senderId == recipientId ||
-                attachments.isEmpty() || attachments.size > 20 || attachments.sumOf { it.sizeBytes.coerceAtLeast(0L) } > 50L * 1024L * 1024L || sentAtEpochMillis <= 0L
+                attachments.isEmpty() || attachments.size > 20 || attachments.any { it.sizeBytes !in 1L..(50L * 1024L * 1024L) } || attachments.sumOf { it.sizeBytes } > 50L * 1024L * 1024L || sentAtEpochMillis <= 0L
             ) return@withContext AppResult.Failure(AppError.Validation("Nearby album envelope is invalid."))
             conversationDao.getById(conversationId)
                 ?: return@withContext AppResult.Failure(AppError.Validation("Conversation is not available on this device."))

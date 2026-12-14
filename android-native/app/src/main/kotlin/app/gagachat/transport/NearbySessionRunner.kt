@@ -705,8 +705,8 @@ class NearbySessionRunner @Inject constructor(
     /** Sends an existing queued media message and waits for recipient persistence confirmation. */
     override suspend fun sendPendingMedia(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
+        val transferId = UUID.randomUUID().toString()
         return try {
-            val transferId = UUID.randomUUID().toString()
             val sendContext = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
                     ?: throw IllegalStateException("No authenticated nearby peer is connected.")

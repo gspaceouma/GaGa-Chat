@@ -1108,8 +1108,8 @@ class ChatViewModel @Inject constructor(
                         val nearbyState = nearbyMessageTransport.state.value
                         if (nearbyState is NearbyTransportSessionState.Connected &&
                             nearbyState.conversationId == conversationId) {
-                            val sources = message.mediaUrls.map { path ->
-                                NearbyMediaAlbumSource(path, nearbyAlbumMime(path))
+                            val sources = message.mediaUrls.mapIndexed { index, path ->
+                                NearbyMediaAlbumSource(path, nearbyAlbumMime(path, items[index].mime))
                             }
                             val nearbyResult = nearbyMessageTransport.sendPendingMediaAlbum(message, sources)
                             if (nearbyResult.isSuccess) {
@@ -1128,11 +1128,12 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    private fun nearbyAlbumMime(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+    private fun nearbyAlbumMime(path: String, originalMime: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
         "png" -> "image/png"
         "webp" -> "image/webp"
         "gif" -> "image/gif"
-        else -> "image/jpeg"
+        else -> originalMime.lowercase().substringBefore(';').trim()
     }
 
     /** Attempts nearby delivery first, then always releases the durable cloud upload queue. */

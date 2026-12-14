@@ -98,7 +98,10 @@ class ActiveCallService : Service() {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     // This event closes the call UI as well. The persistence flag
                     // prevents the ViewModel from writing a duplicate CALL_EVENT.
-                    calls.disconnect(persistedExternally = persisted)
+                    calls.disconnect(
+                        persistedExternally = persisted,
+                        notificationAction = true,
+                    )
                 }
                 return START_NOT_STICKY
             }

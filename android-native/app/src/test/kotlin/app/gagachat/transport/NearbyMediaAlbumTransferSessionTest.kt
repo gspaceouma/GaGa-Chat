@@ -25,12 +25,8 @@ class NearbyMediaAlbumTransferSessionTest {
         second.writeBytes(secondBytes)
         val frames = ArrayDeque<ByteArray>()
         try {
-            val sender = NearbyMediaAlbumTransferSession(
-                QueueChannel(frames), "sender", "recipient", "conversation",
-            )
-            val receiver = NearbyMediaAlbumTransferSession(
-                QueueChannel(frames), "recipient", "sender", "conversation",
-            )
+            val sender = NearbyMediaAlbumTransferSession(QueueChannel(frames), "sender", "recipient", "conversation")
+            val receiver = NearbyMediaAlbumTransferSession(QueueChannel(frames), "recipient", "sender", "conversation")
             val sent = sender.sendAlbum(
                 listOf(
                     NearbyMediaAlbumTransferSession.Source(first, "image/jpeg"),
@@ -38,14 +34,10 @@ class NearbyMediaAlbumTransferSessionTest {
                 ),
                 clientMessageId = "album-message-1",
                 caption = "two photos",
-                sentAtEpochMillis = 1_700_000_000_000L,
             )
             val outputs = mutableListOf<ByteArrayOutputStream>()
-            val received = receiver.receiveAlbum(
-                NearbyMediaAlbumCodec.encode(sent),
-                "conversation",
-            ) {
-                ByteArrayOutputStream().also(outputs::add)
+            val received = receiver.receiveAlbum(NearbyMediaAlbumCodec.encode(sent), "conversation") { item ->
+                ByteArrayOutputStream().also { outputs.add(it) }
             }
             assertEquals("album-message-1", received.manifest.clientMessageId)
             assertEquals(listOf(0, 1), received.items.map { it.item.position })
@@ -79,32 +71,15 @@ class NearbyMediaAlbumTransferSessionTest {
                 ),
                 "album-interrupted",
             )
-            // Retain the control manifest and only the first file's first chunk.
-            repeat(3) { frames.removeLast() }
+            // Preserve only the control manifest, item manifest, and first chunk.
             val truncated = ArrayDeque<ByteArray>()
-            // Rebuild a deliberately truncated stream from the sent frames.
-            val completeFrames = ArrayDeque<ByteArray>()
-            val completeSender = NearbyMediaAlbumTransferSession(
-                object : NearbyFrameChannel {
-                    override fun send(payload: ByteArray) { completeFrames.addLast(payload.copyOf()) }
-                    override fun receive(): ByteArray = error("not used")
-                }, "sender", "recipient", "conversation",
-            )
-            completeSender.sendAlbum(
-                listOf(
-                    NearbyMediaAlbumTransferSession.Source(first, "image/jpeg"),
-                    NearbyMediaAlbumTransferSession.Source(second, "image/jpeg"),
-                ),
-                "album-interrupted",
-                sentAtEpochMillis = sent.sentAtEpochMillis,
-            )
-            // Manifest + first item manifest + first chunk; no remaining frames.
-            repeat(3) { if (completeFrames.isNotEmpty()) truncated.addLast(completeFrames.removeFirst()) }
+            repeat(3) { truncated.addLast(frames.removeFirst()) }
             val receiver = NearbyMediaAlbumTransferSession(
                 object : NearbyFrameChannel {
                     override fun send(payload: ByteArray) = error("not used")
                     override fun receive(): ByteArray = truncated.pollFirst() ?: throw EOFException("Interrupted")
-                }, "recipient", "sender", "conversation",
+                },
+                "recipient", "sender", "conversation",
             )
             assertThrows(EOFException::class.java) {
                 receiver.receiveAlbum(NearbyMediaAlbumCodec.encode(sent), "conversation") { ByteArrayOutputStream() }

@@ -23,6 +23,7 @@ import java.io.OutputStream
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,6 +44,7 @@ import kotlinx.coroutines.withContext
 import java.net.Socket
 import java.net.ServerSocket
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentHashMap
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
@@ -55,6 +57,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Owns one authenticated nearby socket session and routes received messages
@@ -77,6 +80,7 @@ class NearbySessionRunner @Inject constructor(
     @Volatile private var relay: NearbyMessageRelay? = null
     @Volatile private var channel: NearbySecureChannel? = null
     private var receiveJob: Job? = null
+    private val pendingMediaAcks = ConcurrentHashMap<String, CompletableDeferred<NearbyMediaTransferAck>>()
     private var confirmationTimeoutJob: Job? = null
     private var sessionScope: CoroutineScope? = null
     private val socketConnector by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { NearbySocketConnector(context) }
@@ -614,7 +618,10 @@ class NearbySessionRunner @Inject constructor(
                 while (true) {
                     val frame = activeChannel.receive()
                     val frameObject = Json.parseToJsonElement(frame.toString(Charsets.UTF_8)).jsonObject
-                    if (frameObject.containsKey("transferId")) {
+                    if (frameObject["kind"]?.jsonPrimitive?.content == "MEDIA_ACK") {
+                        val ack = NearbyMediaTransferCodec.decodeAck(frame)
+                        pendingMediaAcks[ack.clientMessageId]?.complete(ack)
+                    } else if (frameObject.containsKey("transferId")) {
                         receiveNearbyMedia(activeChannel, frame)
                     } else {
                         when (val result = activeRelay.persistText(activeRelay.decodeText(frame), messageRepository)) {
@@ -629,6 +636,7 @@ class NearbySessionRunner @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                failPendingMediaAcks(failure)
                 if (relay === activeRelay) {
                     _state.value = NearbyTransportSessionState.Failed(
                         failure.message?.take(180) ?: "Nearby connection ended unexpectedly.",
@@ -645,8 +653,12 @@ class NearbySessionRunner @Inject constructor(
         Result.success(Unit)
     }
 
-    /** Sends an existing queued media message using its original idempotency key. */
-    override suspend fun sendPendingMedia(message: Message): Result<String> = lock.withLock {
+    /** Sends an existing queued media message and waits for recipient persistence confirmation. */
+    override suspend fun sendPendingMedia(message: Message): Result<String> {
+        val receipt = CompletableDeferred<NearbyMediaTransferAck>()
+        var sent: NearbyMediaTransferEnvelope? = null
+        try {
+            sent = lock.withLock {
         val active = _state.value as? NearbyTransportSessionState.Connected
             ?: return@withLock Result.failure(IllegalStateException("No authenticated nearby peer is connected."))
         if (message.conversationId != active.conversationId ||
@@ -678,11 +690,46 @@ class NearbySessionRunner @Inject constructor(
                     durationMs = message.mediaDurationMs,
                 )
             }
-            Result.success(sent.clientMessageId)
+                if (pendingMediaAcks.putIfAbsent(message.clientMessageId, receipt) != null) {
+                    throw IllegalStateException("A nearby receipt is already pending for this message.")
+                }
+                try {
+                    withContext(Dispatchers.IO) {
+                        NearbyMediaTransferSession(
+                            channel = activeChannel,
+                            localUserId = message.senderId,
+                            pairedPeerUserId = active.peerUserId,
+                            allowedConversation = active.conversationId,
+                        ).sendFile(
+                            file = File(localPath),
+                            mimeType = mime,
+                            clientMessageId = message.clientMessageId,
+                            messageType = message.type.name,
+                            caption = message.text,
+                            durationMs = message.mediaDurationMs,
+                        )
+                    }
+                } catch (failure: Throwable) {
+                    pendingMediaAcks.remove(message.clientMessageId, receipt)
+                    throw failure
+                }
+            }
+            val ack = withTimeout(30_000L) { receipt.await() }
+            val envelope = requireNotNull(sent)
+            require(
+                ack.transferId == envelope.transferId &&
+                    ack.clientMessageId == envelope.clientMessageId
+            ) { "Nearby receipt does not match the sent attachment." }
+            if (!ack.accepted) {
+                throw IllegalStateException(ack.reason ?: "The recipient could not save this attachment.")
+            }
+            Result.success(envelope.clientMessageId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             Result.failure(failure)
+        } finally {
+            pendingMediaAcks.remove(message.clientMessageId, receipt)
         }
     }
 
@@ -695,6 +742,8 @@ class NearbySessionRunner @Inject constructor(
         }
         val temporaryFile = File.createTempFile("incoming-", ".part", temporaryDirectory)
         var publishedFile: File? = null
+        var receivedEnvelope: NearbyMediaTransferEnvelope? = null
+        var persisted = false
         try {
             val output = FileOutputStream(temporaryFile)
             val received = output.use {
@@ -708,6 +757,7 @@ class NearbySessionRunner @Inject constructor(
                         ?: throw SecurityException("Nearby conversation is no longer connected."),
                 ).receiveFile(it, (_state.value as NearbyTransportSessionState.Connected).conversationId, envelopeBytes)
             }
+            receivedEnvelope = received.envelope
             val safeName = NearbyMediaTransferCodec.safeFileName(received.manifest.fileName)
             val finalFile = File(temporaryDirectory, "${received.envelope.transferId}-$safeName")
             check(temporaryFile.renameTo(finalFile)) { "Could not publish verified nearby media file." }
@@ -734,6 +784,16 @@ class NearbySessionRunner @Inject constructor(
             )) {
                 is AppResult.Success -> {
                     if (result.data.localMediaPath != finalFile.absolutePath) finalFile.delete()
+                    persisted = true
+                    secureChannel.send(
+                        NearbyMediaTransferCodec.encodeAck(
+                            NearbyMediaTransferAck(
+                                transferId = received.envelope.transferId,
+                                clientMessageId = received.envelope.clientMessageId,
+                                accepted = true,
+                            ),
+                        ),
+                    )
                 }
                 is AppResult.Failure -> throw SecurityException(
                     result.error.message ?: "Incoming nearby media could not be saved.",
@@ -741,10 +801,31 @@ class NearbySessionRunner @Inject constructor(
                 AppResult.Loading -> throw IllegalStateException("Nearby media persistence did not complete.")
             }
         } catch (failure: Exception) {
+            val envelope = receivedEnvelope
+            if (!persisted && envelope != null) {
+                runCatching {
+                    secureChannel.send(
+                        NearbyMediaTransferCodec.encodeAck(
+                            NearbyMediaTransferAck(
+                                transferId = envelope.transferId,
+                                clientMessageId = envelope.clientMessageId,
+                                accepted = false,
+                                reason = failure.message?.take(NearbyMediaTransferAck.MAX_REASON_CHARS)
+                                    ?: "The recipient could not save this attachment.",
+                            ),
+                        ),
+                    )
+                }
+            }
             temporaryFile.delete()
-            publishedFile?.delete()
+            if (!persisted) publishedFile?.delete()
             throw failure
         }
+    }
+
+    private fun failPendingMediaAcks(failure: Throwable) {
+        pendingMediaAcks.values.forEach { it.completeExceptionally(failure) }
+        pendingMediaAcks.clear()
     }
 
     /** Sends an existing queued text message; it never creates a second message ID. */
@@ -782,6 +863,7 @@ class NearbySessionRunner @Inject constructor(
     }
 
     private suspend fun closeLocked() {
+        failPendingMediaAcks(IllegalStateException("Nearby session was closed before the attachment receipt arrived."))
         confirmationTimeoutJob?.cancel()
         confirmationTimeoutJob = null
         val job = receiveJob

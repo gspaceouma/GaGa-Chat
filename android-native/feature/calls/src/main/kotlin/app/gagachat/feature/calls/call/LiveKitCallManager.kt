@@ -97,6 +97,8 @@ data class CallEndedInfo(
     val persistedExternally: Boolean = false,
     /** Whether a remote participant had joined before this room was closed. */
     val wasConnected: Boolean = false,
+    /** Durable call ID, used to ignore delayed events from a previous room. */
+    val callId: String? = null,
 )
 
 /** A transient emoji reaction sent by a participant during a call. */
@@ -174,6 +176,10 @@ class LiveKitCallManager @Inject constructor(
     @Volatile
     var room: Room? = null
         private set
+
+    /** Call ID associated with the currently owned room. */
+    @Volatile
+    private var activeCallId: String? = null
 
     /** Human-readable description of the most recent failure, if any. */
     var lastError: String? = null
@@ -480,6 +486,7 @@ class LiveKitCallManager @Inject constructor(
         }
 
         room = newRoom
+        activeCallId = callId
         observeRoom(newRoom)
         registerAudioDeviceListener(newRoom)
         startNetworkWatch()
@@ -586,6 +593,7 @@ class LiveKitCallManager @Inject constructor(
      */
     fun disconnect(persistedExternally: Boolean = false) {
         val current = room ?: return
+        val endedCallId = activeCallId
         localDisconnectRequested = true
         stopTimer()
         try {
@@ -601,6 +609,7 @@ class LiveKitCallManager @Inject constructor(
                 initiatedLocally = true,
                 persistedExternally = persistedExternally,
                 wasConnected = _peers.value.isNotEmpty() || _durationSeconds.value > 0L,
+                callId = endedCallId,
             ),
         )
         teardownRoom()
@@ -1097,6 +1106,7 @@ class LiveKitCallManager @Inject constructor(
                                         reason = event.reason?.name,
                                         error = event.error?.message,
                                         initiatedLocally = false,
+                                        callId = activeCallId,
                                     ),
                                 )
                             }
@@ -1115,6 +1125,7 @@ class LiveKitCallManager @Inject constructor(
                                     reason = "failed",
                                     error = message,
                                     initiatedLocally = false,
+                                    callId = activeCallId,
                                 ),
                             )
                             scope.launch { if (this@LiveKitCallManager.room === room) teardownRoom() }
@@ -1299,6 +1310,7 @@ class LiveKitCallManager @Inject constructor(
 
         val current = room
         room = null
+        activeCallId = null
         if (current != null) {
             try {
                 current.disconnect()

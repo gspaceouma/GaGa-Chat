@@ -46,6 +46,11 @@ class ActiveCallService : Service() {
     private var startedAt: Long = 0L
     private var peerName: String? = null
     private var isVideo: Boolean = false
+    private var activeCallId: String? = null
+    private var conversationId: String = ""
+    private var localUserId: String? = null
+    private var peerUserId: String? = null
+    private var isOutgoingCall: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,12 +58,9 @@ class ActiveCallService : Service() {
         when (intent?.action) {
             ACTION_END -> {
                 if (calls.isActive()) {
-                    val callId = intent.getStringExtra(EXTRA_CALL_ID)
-                    val userId = intent.getStringExtra(EXTRA_USER_ID)
-                    val peerId = intent.getStringExtra(EXTRA_PEER_ID)
-                        ?: calls.peers.value.firstOrNull()?.identity
-                    val conversationId = intent.getStringExtra(EXTRA_CONVERSATION_ID).orEmpty()
-                    val isOutgoing = intent.getBooleanExtra(EXTRA_IS_OUTGOING, false)
+                    val callId = activeCallId
+                    val userId = localUserId
+                    val peerId = peerUserId ?: calls.peers.value.firstOrNull()?.identity
                     if (!callId.isNullOrBlank() && !userId.isNullOrBlank() && !peerId.isNullOrBlank()) {
                         val hangup = CallSignal(
                             callId = callId,
@@ -73,7 +75,7 @@ class ActiveCallService : Service() {
                         // subscribed to the per-call topic. Publish to both paths
                         // for outgoing calls; duplicate signals are idempotent.
                         callSignaling.send(hangup)
-                        if (isOutgoing) callSignaling.ring(peerId, hangup)
+                        if (isOutgoingCall) callSignaling.ring(peerId, hangup)
                     }
                     calls.disconnect()
                 }
@@ -118,6 +120,11 @@ class ActiveCallService : Service() {
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         peerName = intent?.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() } ?: peerName
         isVideo = intent?.getBooleanExtra(EXTRA_VIDEO, isVideo) ?: isVideo
+        activeCallId = intent?.getStringExtra(EXTRA_CALL_ID) ?: activeCallId
+        conversationId = intent?.getStringExtra(EXTRA_CONVERSATION_ID) ?: conversationId
+        localUserId = intent?.getStringExtra(EXTRA_USER_ID) ?: localUserId
+        peerUserId = intent?.getStringExtra(EXTRA_PEER_ID) ?: peerUserId
+        isOutgoingCall = intent?.getBooleanExtra(EXTRA_IS_OUTGOING, isOutgoingCall) ?: isOutgoingCall
 
         createChannel()
         val notification = buildNotification()

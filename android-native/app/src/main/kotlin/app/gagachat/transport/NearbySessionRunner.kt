@@ -4,6 +4,7 @@ import app.gagachat.core.common.di.ApplicationScope
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.MessageRepository
+import app.gagachat.core.data.repository.NearbyMediaAttachment
 import app.gagachat.core.data.repository.NearbyMessageTransport
 import app.gagachat.core.data.repository.NearbyPairingQr
 import app.gagachat.core.data.repository.NearbyPeerDevice
@@ -46,6 +47,8 @@ import java.net.ServerSocket
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
 import java.util.UUID
+import java.security.MessageDigest
+import java.io.FileInputStream
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
@@ -632,6 +635,7 @@ class NearbySessionRunner @Inject constructor(
                     val frame = activeChannel.receive()
                     val frameObject = Json.parseToJsonElement(frame.toString(Charsets.UTF_8)).jsonObject
                     when (frameObject["kind"]?.jsonPrimitive?.content) {
+                        "MEDIA_ALBUM" -> receiveNearbyMediaAlbum(activeChannel, frame)
                         "MEDIA_ACK" -> {
                             val ack = NearbyMediaTransferCodec.decodeAck(frame)
                             pendingMediaAcks[ack.transferId]?.complete(ack)
@@ -864,6 +868,144 @@ class NearbySessionRunner @Inject constructor(
             if (!persisted) publishedFile?.delete()
             throw failure
         }
+    }
+
+
+    /**
+     * Receives an image album into private temporary files, verifies every
+     * item, then promotes the complete set and persists one timeline message.
+     */
+    private suspend fun receiveNearbyMediaAlbum(
+        secureChannel: NearbySecureChannel,
+        manifestBytes: ByteArray,
+    ) {
+        val localUserId = authRepository.sessionFlow.value?.userId
+            ?: throw SecurityException("Sign in is required to receive nearby albums.")
+        val connected = _state.value as? NearbyTransportSessionState.Connected
+            ?: throw SecurityException("Nearby conversation is no longer connected.")
+        val temporaryDirectory = File(context.filesDir, "nearby_media").apply {
+            check(isDirectory || mkdirs()) { "Could not create private nearby media storage." }
+        }
+        val tempFiles = mutableListOf<File>()
+        val outputStreams = mutableListOf<FileOutputStream>()
+        val publishedFiles = mutableListOf<File>()
+        var persisted = false
+        var manifest: NearbyMediaAlbumManifest? = null
+        try {
+            val transfer = NearbyMediaAlbumTransferSession(
+                channel = secureChannel,
+                localUserId = localUserId,
+                pairedPeerUserId = connected.peerUserId,
+                allowedConversation = connected.conversationId,
+            )
+            val received = transfer.receiveAlbum(manifestBytes, connected.conversationId) { item ->
+                val temporary = File.createTempFile("album-", ".part", temporaryDirectory)
+                tempFiles += temporary
+                FileOutputStream(temporary).also { outputStreams += it }
+            }
+            manifest = received.manifest
+            outputStreams.forEach { it.fd.sync(); it.close() }
+            outputStreams.clear()
+
+            val stablePrefix = MessageDigest.getInstance("SHA-256")
+                .digest(received.manifest.clientMessageId.toByteArray(Charsets.UTF_8))
+                .take(12).joinToString("") { "%02x".format(it) }
+            val attachments = received.items.mapIndexed { index, receivedItem ->
+                val item = receivedItem.item
+                val temporary = tempFiles[index]
+                val safeName = NearbyMediaTransferCodec.safeFileName(item.fileName)
+                val finalFile = File(temporaryDirectory, "$stablePrefix-${item.position}-$safeName")
+                if (finalFile.exists()) {
+                    require(finalFile.isFile && finalFile.length() == item.sizeBytes &&
+                        sha256File(finalFile) == item.sha256Hex) {
+                        "A previously received album item conflicts with this retry."
+                    }
+                    temporary.delete()
+                } else {
+                    check(temporary.renameTo(finalFile)) {
+                        "Could not publish a verified nearby album image."
+                    }
+                    publishedFiles += finalFile
+                }
+                NearbyMediaAttachment(
+                    id = item.transferId,
+                    position = item.position,
+                    localPath = finalFile.absolutePath,
+                    mime = item.mimeType,
+                    sizeBytes = item.sizeBytes,
+                    sha256 = item.sha256Hex,
+                    createdAtEpochMillis = received.manifest.sentAtEpochMillis,
+                )
+            }
+            require(received.manifest.recipientUserId == localUserId) {
+                "Nearby album recipient does not match the signed-in account."
+            }
+            when (val result = messageRepository.acceptNearbyMediaAlbum(
+                conversationId = received.manifest.conversationId,
+                clientMessageId = received.manifest.clientMessageId,
+                senderId = received.manifest.senderUserId,
+                recipientId = received.manifest.recipientUserId,
+                caption = received.manifest.caption,
+                attachments = attachments,
+                sentAtEpochMillis = received.manifest.sentAtEpochMillis,
+            )) {
+                is AppResult.Success -> {
+                    persisted = true
+                    secureChannel.send(
+                        NearbyMediaTransferCodec.encodeAck(
+                            NearbyMediaTransferAck(
+                                transferId = received.manifest.items.first().transferId,
+                                clientMessageId = received.manifest.clientMessageId,
+                                accepted = true,
+                            ),
+                        ),
+                    )
+                }
+                is AppResult.Failure -> throw SecurityException(
+                    result.error.message ?: "Incoming nearby album could not be saved.",
+                )
+                AppResult.Loading -> throw IllegalStateException("Nearby album persistence did not complete.")
+            }
+        } catch (cancelled: CancellationException) {
+            outputStreams.forEach { runCatching { it.close() } }
+            tempFiles.forEach { it.delete() }
+            if (!persisted) publishedFiles.forEach { it.delete() }
+            throw cancelled
+        } catch (failure: Exception) {
+            outputStreams.forEach { runCatching { it.close() } }
+            tempFiles.forEach { it.delete() }
+            if (!persisted) publishedFiles.forEach { it.delete() }
+            val decoded = manifest ?: runCatching { NearbyMediaAlbumCodec.decode(manifestBytes) }.getOrNull()
+            if (!persisted && decoded != null) {
+                runCatching {
+                    secureChannel.send(
+                        NearbyMediaTransferCodec.encodeAck(
+                            NearbyMediaTransferAck(
+                                transferId = decoded.items.first().transferId,
+                                clientMessageId = decoded.clientMessageId,
+                                accepted = false,
+                                reason = failure.message?.take(NearbyMediaTransferAck.MAX_REASON_CHARS)
+                                    ?: "The recipient could not save this album.",
+                            ),
+                        ),
+                    )
+                }
+            }
+            throw failure
+        }
+    }
+
+    private fun sha256File(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count > 0) digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun failPendingMediaAcks(failure: Throwable) {

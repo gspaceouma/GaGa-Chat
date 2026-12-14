@@ -1,9 +1,9 @@
 package app.gagachat.core.data.repository
 
 import app.gagachat.core.model.Message
+import kotlinx.coroutines.flow.StateFlow
 
 data class NearbyMediaAlbumSource(val localPath: String, val mimeType: String)
-import kotlinx.coroutines.flow.StateFlow
 
 /** Transport choices exposed to chat without leaking Android platform types. */
 enum class NearbyTransportKind { BLUETOOTH, WIFI_DIRECT }

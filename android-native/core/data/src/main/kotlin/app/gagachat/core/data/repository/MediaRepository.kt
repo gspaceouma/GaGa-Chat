@@ -91,6 +91,7 @@ interface MediaRepository {
         caption: String?,
         /** How each photo is re-encoded before upload. */
         compression: MediaCompressionPolicy = MediaCompressionPolicy.HIGH,
+        deferProcessing: Boolean = false,
     ): AppResult<Message>
 
     /** Requeue failed media instead of sending an empty message RPC. */
@@ -208,6 +209,7 @@ class DefaultMediaRepository @Inject constructor(
         items: List<AlbumUploadItem>,
         caption: String?,
         compression: MediaCompressionPolicy,
+        deferProcessing: Boolean,
     ): AppResult<Message> = withContext(dispatchers.io) {
         if (items.isEmpty()) {
             return@withContext AppResult.Failure(AppError.Validation("No photos selected"))
@@ -266,7 +268,7 @@ class DefaultMediaRepository @Inject constructor(
             )
             uploadDao.upsert(upload.toEntity())
         }
-        kickOffUpload()
+        if (!deferProcessing) kickOffUpload()
         AppResult.Success(message)
     }
 

@@ -181,6 +181,11 @@ class LiveKitCallManager @Inject constructor(
     @Volatile
     private var activeCallId: String? = null
 
+    /** Latched once a remote participant joins; survives transient peer loss. */
+    @Volatile
+    var hasConnected: Boolean = false
+        private set
+
     /** Human-readable description of the most recent failure, if any. */
     var lastError: String? = null
         private set
@@ -444,6 +449,7 @@ class LiveKitCallManager @Inject constructor(
         localDisconnectRequested = false
         _durationSeconds.value = 0L
         _peers.value = emptyList()
+        hasConnected = false
         _connection.value = CallConnection.CONNECTING
 
         // The room name is derived from the durable call id using the same
@@ -608,7 +614,7 @@ class LiveKitCallManager @Inject constructor(
                 error = null,
                 initiatedLocally = true,
                 persistedExternally = persistedExternally,
-                wasConnected = _peers.value.isNotEmpty() || _durationSeconds.value > 0L,
+                wasConnected = hasConnected,
                 callId = endedCallId,
             ),
         )
@@ -1110,6 +1116,7 @@ class LiveKitCallManager @Inject constructor(
                                         error = event.error?.message,
                                         initiatedLocally = false,
                                         callId = callIdForRoom,
+                                        wasConnected = hasConnected,
                                     ),
                                 )
                             }
@@ -1182,6 +1189,7 @@ class LiveKitCallManager @Inject constructor(
         }
         val hadPeer = _peers.value.isNotEmpty()
         _peers.value = peers
+        if (peers.isNotEmpty()) hasConnected = true
         publishDiagnostics(current, _diagnostics.value.isVideo)
 
         if (peers.isNotEmpty()) {
@@ -1316,6 +1324,7 @@ class LiveKitCallManager @Inject constructor(
         val current = room
         room = null
         activeCallId = null
+        hasConnected = false
         if (current != null) {
             try {
                 current.disconnect()

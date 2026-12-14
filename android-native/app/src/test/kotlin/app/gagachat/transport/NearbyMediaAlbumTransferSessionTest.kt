@@ -35,6 +35,9 @@ class NearbyMediaAlbumTransferSessionTest {
                 clientMessageId = "album-message-1",
                 caption = "two photos",
             )
+            // The session runner consumes the album control frame and passes
+            // its bytes to receiveAlbum; only per-item GMED frames remain here.
+            assertArrayEquals(NearbyMediaAlbumCodec.encode(sent), frames.removeFirst())
             val outputs = mutableListOf<ByteArrayOutputStream>()
             val received = receiver.receiveAlbum(NearbyMediaAlbumCodec.encode(sent), "conversation") { item ->
                 ByteArrayOutputStream().also { outputs.add(it) }
@@ -105,9 +108,11 @@ class NearbyMediaAlbumTransferSessionTest {
                 ),
                 "album-interrupted",
             )
-            // Preserve only the control manifest, item manifest, and first chunk.
+            // The album control frame is supplied separately to receiveAlbum.
+            assertArrayEquals(NearbyMediaAlbumCodec.encode(sent), frames.removeFirst())
+            // Keep the first item's GMED manifest and only its first chunk.
             val truncated = ArrayDeque<ByteArray>()
-            repeat(3) { truncated.addLast(frames.removeFirst()) }
+            repeat(2) { truncated.addLast(frames.removeFirst()) }
             val receiver = NearbyMediaAlbumTransferSession(
                 object : NearbyFrameChannel {
                     override fun send(payload: ByteArray) = error("not used")

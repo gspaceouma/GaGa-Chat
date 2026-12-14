@@ -159,4 +159,59 @@ class CallConnectionTimeoutTest {
             Dispatchers.resetMain()
         }
     }
+
+    @Test fun notificationInitiatedDisconnectFinalizesTheActiveCall() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val store = ViewModelStore()
+        try {
+            val calls = mockk<CallRepository>(relaxed = true)
+            val auth = mockk<AuthRepository>()
+            val conversations = mockk<ConversationRepository>()
+            val friends = mockk<FriendsRepository>(relaxed = true)
+            every { friends.friends } returns MutableStateFlow<List<Friend>>(emptyList())
+            coEvery { friends.refresh() } returns AppResult.Success(Unit)
+            val manager = mockk<LiveKitCallManager>(relaxed = true)
+            val signaling = mockk<CallSignalingCoordinator>(relaxed = true)
+            val sound = mockk<CallSoundPlayer>(relaxed = true)
+            val prefs = mockk<CallPreferences>(relaxed = true)
+            val ended = MutableSharedFlow<CallEndedInfo>()
+            every { calls.observeHistory() } returns flowOf(emptyList())
+            every { auth.sessionFlow } returns MutableStateFlow(AuthSession("self", "token", "refresh", Long.MAX_VALUE))
+            every { conversations.observeConversation(any()) } returns MutableStateFlow(null)
+            every { manager.durationSeconds } returns MutableStateFlow(0L)
+            every { manager.connection } returns MutableStateFlow(CallConnection.CONNECTED)
+            every { manager.peers } returns MutableStateFlow(emptyList<CallPeer>())
+            every { manager.isMicrophoneEnabled } returns MutableStateFlow(true)
+            every { manager.isCameraEnabled } returns MutableStateFlow(false)
+            every { manager.isSpeakerOn } returns MutableStateFlow(false)
+            every { manager.callEnded } returns ended
+            every { manager.audioDevices } returns MutableStateFlow(emptyList<AudioDeviceInfo>())
+            every { manager.currentAudioDevice } returns MutableStateFlow<AudioDeviceInfo?>(null)
+            every { manager.diagnostics } returns MutableStateFlow(CallDiagnostics())
+            every { manager.isScreenSharing } returns MutableStateFlow(false)
+            every { manager.isEncrypted } returns MutableStateFlow(false)
+            every { manager.isHandRaised } returns MutableStateFlow(false)
+            every { manager.raisedHands } returns MutableStateFlow(emptySet<String>())
+            every { manager.isRoomLocked } returns MutableStateFlow(false)
+            every { manager.moderationNotice } returns MutableStateFlow<String?>(null)
+            every { signaling.signals } returns MutableSharedFlow()
+            val vm = CallViewModel(calls, auth, conversations, friends, manager, signaling, sound, prefs)
+            store.put("call", vm)
+            vm.prepareIncomingCall("chat", "call", false)
+            runCurrent()
+
+            // ActiveCallService calls disconnect() directly from its notification
+            // action. That local termination event must still close the ViewModel
+            // and persist the call, unlike the normal in-app endCall() path which
+            // finalizes synchronously before this event is collected.
+            ended.emit(CallEndedInfo("local_hangup", null, initiatedLocally = true))
+            runCurrent()
+
+            assertEquals(CallPhase.ENDED, vm.state.value.phase)
+            coVerify(exactly = 1) { calls.endCall("call", CallStatus.MISSED, 0L) }
+        } finally {
+            store.clear()
+            Dispatchers.resetMain()
+        }
+    }
 }

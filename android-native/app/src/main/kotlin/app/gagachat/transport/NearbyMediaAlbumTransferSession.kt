@@ -133,6 +133,7 @@ class NearbyMediaAlbumTransferSession(
             transferId = item.transferId,
         )
         channel.send(NearbyMediaFrame.encodeManifest(frameManifest))
+        val streamedDigest = MessageDigest.getInstance("SHA-256")
         BufferedInputStream(FileInputStream(file)).use { input ->
             val buffer = ByteArray(NearbyMediaFrame.CHUNK_BYTES)
             repeat(frameManifest.chunkCount) { index ->
@@ -140,12 +141,16 @@ class NearbyMediaAlbumTransferSession(
                     (frameManifest.sizeBytes - index.toLong() * NearbyMediaFrame.CHUNK_BYTES).toInt()
                 } else NearbyMediaFrame.CHUNK_BYTES
                 readFully(input, buffer, expected)
+                streamedDigest.update(buffer, 0, expected)
                 channel.send(NearbyMediaFrame.encodeChunk(
                     NearbyMediaFrame.MediaChunk(item.transferId, index, buffer.copyOf(expected)),
                     frameManifest.chunkCount,
                 ))
             }
             require(input.read() == -1) { "Album image changed while it was being sent." }
+        }
+        require(MessageDigest.isEqual(streamedDigest.digest(), digest)) {
+            "Album image content changed after its manifest was created."
         }
     }
 

@@ -5,23 +5,71 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import app.gagachat.core.database.entity.MessageEntity
 import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
 
 @Dao
 interface NearbyMessageAttachmentDao {
     /**
-     * Inserts an already-verified album in one transaction, preserving order.
-     *
-     * Retries are idempotent only when the complete persisted manifest matches.
-     * IGNORE alone is insufficient: it can silently accept a partial/conflicting
-     * insert, so the rows are read back and compared before the transaction commits.
+     * Atomically inserts the one timeline message and its ordered local album.
+     * A retry is accepted only if both the parent row and full attachment
+     * manifest exactly match the previously committed operation.
      */
     @Transaction
+    suspend fun insertMessageAlbum(
+        message: MessageEntity,
+        attachments: List<NearbyMessageAttachmentEntity>,
+    ): Boolean {
+        validateAlbum(message.clientMessageId, attachments)
+        val inserted = insertMessageIfAbsent(message) != -1L
+        val storedMessage = getMessage(message.clientMessageId)
+            ?: error("Nearby album parent message was not persisted.")
+        check(storedMessage == message) {
+            "Nearby album retry conflicts with the existing parent message."
+        }
+
+        val expected = attachments.sortedBy { it.position }
+        val existing = getForMessage(message.clientMessageId)
+        if (!inserted) {
+            check(existing == expected) {
+                "Nearby album retry does not match the previously persisted attachment manifest."
+            }
+            return false
+        }
+
+        insertAll(expected)
+        check(getForMessage(message.clientMessageId) == expected) {
+            "Nearby album was only partially persisted or conflicts with existing attachment IDs."
+        }
+        return true
+    }
+
+    /** Inserts a parent only when its local ID or stable client ID is unused. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMessageIfAbsent(message: MessageEntity): Long
+
+    @Query("SELECT * FROM messages WHERE clientMessageId = :clientMessageId LIMIT 1")
+    suspend fun getMessage(clientMessageId: String): MessageEntity?
+
+    /** Inserts an already-verified album in one transaction, preserving order. */
+    @Transaction
     suspend fun insertAlbum(attachments: List<NearbyMessageAttachmentEntity>) {
-        require(attachments.isNotEmpty()) { "A nearby album must contain at least one attachment." }
-        val clientMessageIds = attachments.map { it.clientMessageId }.distinct()
-        require(clientMessageIds.size == 1 && clientMessageIds.single().isNotBlank()) {
-            "All album attachments must belong to one message."
+        validateAlbum(attachments.firstOrNull()?.clientMessageId.orEmpty(), attachments)
+        insertAll(attachments.sortedBy { it.position })
+        check(getForMessage(attachments.first().clientMessageId) == attachments.sortedBy { it.position }) {
+            "Nearby album was only partially persisted or conflicts with existing attachment IDs."
+        }
+    }
+
+    private fun validateAlbum(
+        clientMessageId: String,
+        attachments: List<NearbyMessageAttachmentEntity>,
+    ) {
+        require(clientMessageId.isNotBlank() && attachments.isNotEmpty()) {
+            "A nearby album must contain a parent message and at least one attachment."
+        }
+        require(attachments.all { it.clientMessageId == clientMessageId }) {
+            "All album attachments must belong to the parent message."
         }
         require(attachments.map { it.id }.distinct().size == attachments.size) {
             "Nearby album attachment IDs must be unique."
@@ -40,22 +88,6 @@ interface NearbyMessageAttachmentDao {
             },
         ) {
             "Nearby album attachment metadata is invalid."
-        }
-
-        val clientMessageId = clientMessageIds.single()
-        val expected = attachments.sortedBy { it.position }
-        val existing = getForMessage(clientMessageId)
-        if (existing.isNotEmpty()) {
-            check(existing == expected) {
-                "Nearby album retry does not match the previously persisted attachment manifest."
-            }
-            return
-        }
-
-        insertAll(expected)
-        val persisted = getForMessage(clientMessageId)
-        check(persisted == expected) {
-            "Nearby album was only partially persisted or conflicts with existing attachment IDs."
         }
     }
 

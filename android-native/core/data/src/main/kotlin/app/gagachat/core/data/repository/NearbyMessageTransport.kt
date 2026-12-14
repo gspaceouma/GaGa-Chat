@@ -1,6 +1,8 @@
 package app.gagachat.core.data.repository
 
 import app.gagachat.core.model.Message
+
+data class NearbyMediaAlbumSource(val localPath: String, val mimeType: String)
 import kotlinx.coroutines.flow.StateFlow
 
 /** Transport choices exposed to chat without leaking Android platform types. */
@@ -54,5 +56,7 @@ interface NearbyMessageTransport {
     suspend fun confirmPeerIdentity(): Result<Unit>
     suspend fun sendPendingText(message: Message): Result<String>
     suspend fun sendPendingMedia(message: Message): Result<String>
+    suspend fun sendPendingMediaAlbum(message: Message, sources: List<NearbyMediaAlbumSource>): Result<String> =
+        Result.failure(UnsupportedOperationException("Nearby image albums are not supported by this transport."))
     suspend fun disconnect()
 }

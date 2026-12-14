@@ -95,6 +95,8 @@ data class CallEndedInfo(
     val initiatedLocally: Boolean,
     /** True when the caller (for example ActiveCallService) already persisted the final call row. */
     val persistedExternally: Boolean = false,
+    /** Whether a remote participant had joined before this room was closed. */
+    val wasConnected: Boolean = false,
 )
 
 /** A transient emoji reaction sent by a participant during a call. */
@@ -598,6 +600,7 @@ class LiveKitCallManager @Inject constructor(
                 error = null,
                 initiatedLocally = true,
                 persistedExternally = persistedExternally,
+                wasConnected = _peers.value.isNotEmpty() || _durationSeconds.value > 0L,
             ),
         )
         teardownRoom()

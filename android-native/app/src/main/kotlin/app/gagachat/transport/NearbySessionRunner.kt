@@ -76,6 +76,8 @@ class NearbySessionRunner @Inject constructor(
     @ApplicationScope private val applicationScope: CoroutineScope,
 ) : NearbyMessageTransport {
     private val lock = Mutex()
+    /** Serializes outgoing frames without blocking disconnect from closing a stalled socket. */
+    private val sendMutex = Mutex()
     private val _state = MutableStateFlow<NearbyTransportSessionState>(NearbyTransportSessionState.Disconnected)
     override val state: StateFlow<NearbyTransportSessionState> = _state.asStateFlow()
 
@@ -697,7 +699,7 @@ class NearbySessionRunner @Inject constructor(
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
         val transferId = UUID.randomUUID().toString()
         try {
-            val sent = lock.withLock {
+            val (activeChannel, peerUserId, conversationId, localPath, mime) = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
                     ?: throw IllegalStateException("No authenticated nearby peer is connected.")
                 if (message.conversationId != active.conversationId ||
@@ -709,35 +711,33 @@ class NearbySessionRunner @Inject constructor(
                         "Only this account's pending media in the connected conversation can be relayed.",
                     )
                 }
-                val localPath = message.localMediaPath
+                val filePath = message.localMediaPath
                     ?: throw IllegalArgumentException("The pending media file is not available locally.")
-                val mime = message.mediaMime
+                val contentType = message.mediaMime
                     ?: throw IllegalArgumentException("The pending media MIME type is missing.")
-                val activeChannel = channel
+                val secureChannel = channel
                     ?: throw IllegalStateException("Nearby connection is no longer active.")
                 if (pendingMediaAcks.putIfAbsent(transferId, receipt) != null) {
-                    throw IllegalStateException("A nearby receipt is already pending for this message.")
+                    throw IllegalStateException("A nearby receipt is already pending for this transfer.")
                 }
-                try {
-                    withContext(Dispatchers.IO) {
-                        NearbyMediaTransferSession(
-                            channel = activeChannel,
-                            localUserId = message.senderId,
-                            pairedPeerUserId = active.peerUserId,
-                            allowedConversation = active.conversationId,
-                        ).sendFile(
-                            file = File(localPath),
-                            mimeType = mime,
-                            clientMessageId = message.clientMessageId,
-                            messageType = message.type.name,
-                            caption = message.text,
-                            durationMs = message.mediaDurationMs,
-                            transferId = transferId,
-                        )
-                    }
-                } catch (failure: Throwable) {
-                    pendingMediaAcks.remove(transferId, receipt)
-                    throw failure
+                listOf(secureChannel, active.peerUserId, active.conversationId, filePath, contentType)
+            }
+            val sent = sendMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    NearbyMediaTransferSession(
+                        channel = activeChannel as NearbySecureChannel,
+                        localUserId = message.senderId,
+                        pairedPeerUserId = peerUserId as String,
+                        allowedConversation = conversationId as String,
+                    ).sendFile(
+                        file = File(localPath as String),
+                        mimeType = mime as String,
+                        clientMessageId = message.clientMessageId,
+                        messageType = message.type.name,
+                        caption = message.text,
+                        durationMs = message.mediaDurationMs,
+                        transferId = transferId,
+                    )
                 }
             }
             val ack = withTimeout(30_000L) { receipt.await() }
@@ -861,7 +861,7 @@ class NearbySessionRunner @Inject constructor(
     override suspend fun sendPendingText(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMessageAck>()
         try {
-            val sent = lock.withLock {
+            val activeRelay = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected
                     ?: throw IllegalStateException("No authenticated nearby peer is connected.")
                 if (message.conversationId != active.conversationId ||
@@ -875,15 +875,10 @@ class NearbySessionRunner @Inject constructor(
                 if (pendingTextAcks.putIfAbsent(message.clientMessageId, receipt) != null) {
                     throw IllegalStateException("A nearby receipt is already pending for this message.")
                 }
-                try {
-                    withContext(Dispatchers.IO) {
-                        relay?.sendPendingText(message)
-                            ?: error("Nearby connection is no longer active.")
-                    }
-                } catch (failure: Throwable) {
-                    pendingTextAcks.remove(message.clientMessageId, receipt)
-                    throw failure
-                }
+                relay ?: throw IllegalStateException("Nearby connection is no longer active.")
+            }
+            val sent = sendMutex.withLock {
+                withContext(Dispatchers.IO) { activeRelay.sendPendingText(message) }
             }
             val ack = withTimeout(15_000L) { receipt.await() }
             require(ack.clientMessageId == sent.clientMessageId) {

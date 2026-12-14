@@ -118,7 +118,7 @@ class MessageRegressionTest {
             ConversationMemberEntity("chat", "peer", "MEMBER", 1L, null, "Peer", null),
             ConversationMemberEntity("chat", "me", "MEMBER", 1L, null, "Me", null),
         )
-        val file = kotlin.io.path.createTempFile(prefix = "nearby-album-").toFile()
+        val file = java.io.File.createTempFile("nearby-album-", ".bin")
         file.writeBytes("verified image bytes".toByteArray())
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(file.readBytes()).joinToString("") { "%02x".format(it) }
@@ -156,7 +156,7 @@ class MessageRegressionTest {
             ConversationMemberEntity("chat", "peer", "MEMBER", 1L, null, "Peer", null),
             ConversationMemberEntity("chat", "me", "MEMBER", 1L, null, "Me", null),
         )
-        val file = kotlin.io.path.createTempFile(prefix = "nearby-album-bad-").toFile()
+        val file = java.io.File.createTempFile("nearby-album-bad-", ".bin")
         file.writeBytes("actual bytes".toByteArray())
         val result = repo.acceptNearbyMediaAlbum(
             "chat", "album-bad", "peer", "me", null,

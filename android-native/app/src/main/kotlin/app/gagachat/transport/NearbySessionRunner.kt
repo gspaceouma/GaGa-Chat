@@ -654,42 +654,28 @@ class NearbySessionRunner @Inject constructor(
     }
 
     /** Sends an existing queued media message and waits for recipient persistence confirmation. */
+    /** Sends an existing queued media message and waits for recipient persistence confirmation. */
     override suspend fun sendPendingMedia(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
-        var sent: NearbyMediaTransferEnvelope? = null
         try {
-            sent = lock.withLock {
-        val active = _state.value as? NearbyTransportSessionState.Connected
-            ?: return@withLock Result.failure(IllegalStateException("No authenticated nearby peer is connected."))
-        if (message.conversationId != active.conversationId ||
-            message.senderId != authRepository.sessionFlow.value?.userId ||
-            message.type !in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.AUDIO, MessageType.FILE) ||
-            message.status != MessageStatus.PENDING
-        ) {
-            return@withLock Result.failure(IllegalArgumentException("Only this account's pending media in the connected conversation can be relayed."))
-        }
-        val localPath = message.localMediaPath
-            ?: return@withLock Result.failure(IllegalArgumentException("The pending media file is not available locally."))
-        val mime = message.mediaMime
-            ?: return@withLock Result.failure(IllegalArgumentException("The pending media MIME type is missing."))
-        val activeChannel = channel
-            ?: return@withLock Result.failure(IllegalStateException("Nearby connection is no longer active."))
-        try {
-            val sent = withContext(Dispatchers.IO) {
-                NearbyMediaTransferSession(
-                    channel = activeChannel,
-                    localUserId = message.senderId,
-                    pairedPeerUserId = active.peerUserId,
-                    allowedConversation = active.conversationId,
-                ).sendFile(
-                    file = File(localPath),
-                    mimeType = mime,
-                    clientMessageId = message.clientMessageId,
-                    messageType = message.type.name,
-                    caption = message.text,
-                    durationMs = message.mediaDurationMs,
-                )
-            }
+            val sent = lock.withLock {
+                val active = _state.value as? NearbyTransportSessionState.Connected
+                    ?: throw IllegalStateException("No authenticated nearby peer is connected.")
+                if (message.conversationId != active.conversationId ||
+                    message.senderId != authRepository.sessionFlow.value?.userId ||
+                    message.type !in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.AUDIO, MessageType.FILE) ||
+                    message.status != MessageStatus.PENDING
+                ) {
+                    throw IllegalArgumentException(
+                        "Only this account's pending media in the connected conversation can be relayed.",
+                    )
+                }
+                val localPath = message.localMediaPath
+                    ?: throw IllegalArgumentException("The pending media file is not available locally.")
+                val mime = message.mediaMime
+                    ?: throw IllegalArgumentException("The pending media MIME type is missing.")
+                val activeChannel = channel
+                    ?: throw IllegalStateException("Nearby connection is no longer active.")
                 if (pendingMediaAcks.putIfAbsent(message.clientMessageId, receipt) != null) {
                     throw IllegalStateException("A nearby receipt is already pending for this message.")
                 }
@@ -715,15 +701,14 @@ class NearbySessionRunner @Inject constructor(
                 }
             }
             val ack = withTimeout(30_000L) { receipt.await() }
-            val envelope = requireNotNull(sent)
             require(
-                ack.transferId == envelope.transferId &&
-                    ack.clientMessageId == envelope.clientMessageId
+                ack.transferId == sent.transferId &&
+                    ack.clientMessageId == sent.clientMessageId
             ) { "Nearby receipt does not match the sent attachment." }
             if (!ack.accepted) {
                 throw IllegalStateException(ack.reason ?: "The recipient could not save this attachment.")
             }
-            Result.success(envelope.clientMessageId)
+            Result.success(sent.clientMessageId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {

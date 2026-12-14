@@ -307,6 +307,33 @@ class SeoSourceChecks(unittest.TestCase):
         self.assertIn("gagachat.app", sitemap)
         self.assertNotIn("wallet and coins", webmanifest["description"].lower())
 
+    def test_monetag_website_integration_is_explicit_and_separated_from_native_app(self) -> None:
+        home = (PUBLIC / "index.html").read_text(encoding="utf-8")
+        privacy = (PUBLIC / "privacy.html").read_text(encoding="utf-8")
+        worker = (PUBLIC / "sw.js").read_text(encoding="utf-8")
+        self.assertIn('href="https://uplcm.com/4/12487649"', home)
+        self.assertIn('rel="sponsored noopener noreferrer"', home)
+        self.assertIn("Sponsored link (Monetag)", home)
+        self.assertIn('"zoneId": 12416623', worker)
+        self.assertIn('importScripts(\'https://3nbf4.com/act/files/service-worker.min.js?r=sw\')', worker)
+        self.assertIn("Monetag advertising is currently limited to the website", privacy)
+        self.assertIn("no Monetag ad scripts or ad placements are installed in the native GaGa Android app", privacy)
+        self.assertNotIn("we do not show advertising", privacy.lower())
+
+    def test_terms_disclose_optional_sponsored_links(self) -> None:
+        terms = (PUBLIC / "terms.html").read_text(encoding="utf-8")
+        self.assertIn("9. Sponsored links and third-party websites", terms)
+        self.assertIn("Sponsored links are optional", terms)
+        self.assertIn("Last updated: 14 December 2026", terms)
+
+    def test_monetag_service_worker_has_no_cache_headers(self) -> None:
+        for config in (BASE / "firebase.json", BASE.parent / "firebase.json"):
+            document = json.loads(config.read_text(encoding="utf-8"))
+            headers = document["hosting"]["headers"]
+            worker = next((item for item in headers if item["source"] == "/sw.js"), None)
+            self.assertIsNotNone(worker)
+            values = {h["key"]: h["value"] for h in worker["headers"]}
+            self.assertIn("no-cache", values.get("Cache-Control", ""))
 
 if __name__ == "__main__":
     unittest.main()

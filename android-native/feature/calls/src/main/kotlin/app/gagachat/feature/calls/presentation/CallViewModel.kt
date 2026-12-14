@@ -567,6 +567,9 @@ class CallViewModel @Inject constructor(
                             userId = currentUserId,
                             userName = session.displayName ?: "GaGa User",
                             isVideo = isVideo,
+                            conversationId = conversationId,
+                            peerUserId = peerId,
+                            isOutgoing = true,
                         )
                         if (joined) {
                             _state.update { it.copy(callLaunched = true, mediaNotice = liveKitCallManager.lastError) }
@@ -685,6 +688,9 @@ class CallViewModel @Inject constructor(
                     userId = session.userId,
                     userName = session.displayName ?: "GaGa User",
                     isVideo = _state.value.isVideoCall,
+                    conversationId = _state.value.conversationId,
+                    peerUserId = _state.value.peerId,
+                    isOutgoing = false,
                 )
                 if (joined) {
                     _state.update { it.copy(callLaunched = true, mediaNotice = liveKitCallManager.lastError) }
@@ -996,10 +1002,11 @@ class CallViewModel @Inject constructor(
     // ---- Internals ---------------------------------------------------------
 
     private fun onCallEnded(info: CallEndedInfo) {
-        if (activeCallId == null || info.initiatedLocally) return
-        // `endCall()` / `rejectCall()` already finalised the call synchronously, so
-        // this only has work to do when the room died on its own (peer hung up,
-        // network dropped, SFU failure).
+        if (activeCallId == null) return
+        // A notification action can disconnect the room outside this ViewModel's
+        // endCall() path. Handle locally initiated room termination too; ordinary
+        // in-app hangups clear activeCallId synchronously before this collector
+        // runs, so they cannot be finalized twice.
         val status = when {
             info.error != null -> CallStatus.FAILED
             // A call that actually connected (the peer joined the room) is ENDED

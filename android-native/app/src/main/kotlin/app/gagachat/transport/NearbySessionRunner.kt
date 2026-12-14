@@ -82,6 +82,7 @@ class NearbySessionRunner @Inject constructor(
     @Volatile private var channel: NearbySecureChannel? = null
     private var receiveJob: Job? = null
     private val pendingMediaAcks = ConcurrentHashMap<String, CompletableDeferred<NearbyMediaTransferAck>>()
+    private val pendingTextAcks = ConcurrentHashMap<String, CompletableDeferred<NearbyMessageAck>>()
     private var confirmationTimeoutJob: Job? = null
     private var sessionScope: CoroutineScope? = null
     private val socketConnector by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { NearbySocketConnector(context) }
@@ -619,18 +620,53 @@ class NearbySessionRunner @Inject constructor(
                 while (true) {
                     val frame = activeChannel.receive()
                     val frameObject = Json.parseToJsonElement(frame.toString(Charsets.UTF_8)).jsonObject
-                    if (frameObject["kind"]?.jsonPrimitive?.content == "MEDIA_ACK") {
-                        val ack = NearbyMediaTransferCodec.decodeAck(frame)
-                        pendingMediaAcks[ack.transferId]?.complete(ack)
-                    } else if (frameObject.containsKey("transferId")) {
-                        receiveNearbyMedia(activeChannel, frame)
-                    } else {
-                        when (val result = activeRelay.persistText(activeRelay.decodeText(frame), messageRepository)) {
-                            is AppResult.Success -> Unit
-                            is AppResult.Failure -> throw SecurityException(
-                                result.error.message ?: "Incoming nearby message failed validation.",
-                            )
-                            AppResult.Loading -> Unit
+                    when (frameObject["kind"]?.jsonPrimitive?.content) {
+                        "MEDIA_ACK" -> {
+                            val ack = NearbyMediaTransferCodec.decodeAck(frame)
+                            pendingMediaAcks[ack.transferId]?.complete(ack)
+                        }
+                        "TEXT_ACK" -> {
+                            val ack = NearbyMessageAckCodec.decode(frame)
+                            pendingTextAcks[ack.clientMessageId]?.complete(ack)
+                        }
+                        else -> if (frameObject.containsKey("transferId")) {
+                            receiveNearbyMedia(activeChannel, frame)
+                        } else {
+                            val envelope = activeRelay.decodeText(frame)
+                            when (val result = activeRelay.persistText(envelope, messageRepository)) {
+                                is AppResult.Success -> {
+                                    activeChannel.send(
+                                        NearbyMessageAckCodec.encode(
+                                            NearbyMessageAck(clientMessageId = envelope.clientMessageId, accepted = true),
+                                        ),
+                                    )
+                                }
+                                is AppResult.Failure -> {
+                                    activeChannel.send(
+                                        NearbyMessageAckCodec.encode(
+                                            NearbyMessageAck(
+                                                clientMessageId = envelope.clientMessageId,
+                                                accepted = false,
+                                                reason = result.error.message?.take(NearbyMessageAck.MAX_REASON_CHARS)
+                                                    ?: "The recipient could not save this message.",
+                                            ),
+                                        ),
+                                    )
+                                    throw SecurityException(result.error.message ?: "Incoming nearby message failed validation.")
+                                }
+                                AppResult.Loading -> {
+                                    activeChannel.send(
+                                        NearbyMessageAckCodec.encode(
+                                            NearbyMessageAck(
+                                                clientMessageId = envelope.clientMessageId,
+                                                accepted = false,
+                                                reason = "Message persistence did not complete.",
+                                            ),
+                                        ),
+                                    )
+                                    throw IllegalStateException("Nearby message persistence did not complete.")
+                                }
+                            }
                         }
                     }
                 }
@@ -638,6 +674,7 @@ class NearbySessionRunner @Inject constructor(
                 throw cancelled
             } catch (failure: Exception) {
                 failPendingMediaAcks(failure)
+                failPendingTextAcks(failure)
                 if (relay === activeRelay) {
                     _state.value = NearbyTransportSessionState.Failed(
                         failure.message?.take(180) ?: "Nearby connection ended unexpectedly.",
@@ -819,27 +856,54 @@ class NearbySessionRunner @Inject constructor(
         pendingMediaAcks.clear()
     }
 
-    /** Sends an existing queued text message; it never creates a second message ID. */
-    override suspend fun sendPendingText(message: Message): Result<String> = lock.withLock {
-        val active = _state.value as? NearbyTransportSessionState.Connected
-            ?: return@withLock Result.failure(IllegalStateException("No authenticated nearby peer is connected."))
-        if (message.conversationId != active.conversationId ||
-            message.senderId != authRepository.sessionFlow.value?.userId ||
-            message.type != MessageType.TEXT || message.status != MessageStatus.PENDING
-        ) {
-            return@withLock Result.failure(IllegalArgumentException("Only this account's pending text messages in the connected conversation can be relayed."))
-        }
+    /** Sends an existing queued text message and waits for recipient persistence confirmation. */
+    override suspend fun sendPendingText(message: Message): Result<String> {
+        val receipt = CompletableDeferred<NearbyMessageAck>()
         try {
-            val sent = withContext(Dispatchers.IO) {
-                relay?.sendPendingText(message)
-                    ?: error("Nearby connection is no longer active.")
+            val sent = lock.withLock {
+                val active = _state.value as? NearbyTransportSessionState.Connected
+                    ?: throw IllegalStateException("No authenticated nearby peer is connected.")
+                if (message.conversationId != active.conversationId ||
+                    message.senderId != authRepository.sessionFlow.value?.userId ||
+                    message.type != MessageType.TEXT || message.status != MessageStatus.PENDING
+                ) {
+                    throw IllegalArgumentException(
+                        "Only this account's pending text messages in the connected conversation can be relayed.",
+                    )
+                }
+                if (pendingTextAcks.putIfAbsent(message.clientMessageId, receipt) != null) {
+                    throw IllegalStateException("A nearby receipt is already pending for this message.")
+                }
+                try {
+                    withContext(Dispatchers.IO) {
+                        relay?.sendPendingText(message)
+                            ?: error("Nearby connection is no longer active.")
+                    }
+                } catch (failure: Throwable) {
+                    pendingTextAcks.remove(message.clientMessageId, receipt)
+                    throw failure
+                }
+            }
+            val ack = withTimeout(15_000L) { receipt.await() }
+            require(ack.clientMessageId == sent.clientMessageId) {
+                "Nearby text receipt does not match the sent message."
+            }
+            if (!ack.accepted) {
+                throw IllegalStateException(ack.reason ?: "The recipient could not save this message.")
             }
             Result.success(sent.clientMessageId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
             Result.failure(failure)
+        } finally {
+            pendingTextAcks.remove(message.clientMessageId, receipt)
         }
+    }
+
+    private fun failPendingTextAcks(failure: Throwable) {
+        pendingTextAcks.values.forEach { it.completeExceptionally(failure) }
+        pendingTextAcks.clear()
     }
 
     override suspend fun disconnect() {
@@ -855,6 +919,7 @@ class NearbySessionRunner @Inject constructor(
 
     private suspend fun closeLocked() {
         failPendingMediaAcks(IllegalStateException("Nearby session was closed before the attachment receipt arrived."))
+        failPendingTextAcks(IllegalStateException("Nearby session was closed before the message receipt arrived."))
         confirmationTimeoutJob?.cancel()
         confirmationTimeoutJob = null
         val job = receiveJob

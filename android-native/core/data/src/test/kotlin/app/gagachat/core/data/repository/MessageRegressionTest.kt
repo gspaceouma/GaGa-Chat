@@ -24,6 +24,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MessageRegressionTest {
     private val messages = mockk<MessageDao>(relaxed = true)
+    private val nearbyAttachments = mockk<NearbyMessageAttachmentDao>(relaxed = true)
     private val pins = mockk<ChatPinnedMessageDao>(relaxed = true)
     private val conversations = mockk<ConversationDao>(relaxed = true)
     private val cursors = mockk<SyncStateDao>(relaxed = true)
@@ -44,7 +45,7 @@ class MessageRegressionTest {
             override val computation = dispatcher
         }
         return DefaultMessageRepository(
-            messages, pins, conversations, cursors, api, scheduler, ids, clock, dispatchers,
+            messages, nearbyAttachments, pins, conversations, cursors, api, scheduler, ids, clock, dispatchers,
             firebaseMirror, appScope, privacy,
         )
     }

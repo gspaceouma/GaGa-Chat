@@ -25,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -54,13 +55,21 @@ class ActiveCallService : Service() {
     private var localUserId: String? = null
     private var peerUserId: String? = null
     private var isOutgoingCall: Boolean = false
+    private var endingCall: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_END -> {
-                if (calls.isActive()) {
+                if (!calls.isActive()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+                if (endingCall) return START_NOT_STICKY
+                endingCall = true
+                scope.launch {
                     val callId = activeCallId
                     val userId = localUserId
                     val peerId = peerUserId ?: calls.peers.value.firstOrNull()?.identity
@@ -83,13 +92,14 @@ class ActiveCallService : Service() {
                     val hadPeer = calls.peers.value.isNotEmpty() || calls.durationSeconds.value > 0L
                     val status = if (hadPeer) CallStatus.ENDED else CallStatus.MISSED
                     val durationMs = calls.durationSeconds.value * 1_000L
-                    val persisted = !callId.isNullOrBlank() && runCatching {
-                        callRepository.endCall(callId, status, durationMs)
-                    }.isSuccess
+                    val persisted = !callId.isNullOrBlank() && withTimeoutOrNull(5_000L) {
+                        runCatching { callRepository.endCall(callId, status, durationMs) }.isSuccess
+                    } == true
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    // This event closes the call UI as well. The persistence flag
+                    // prevents the ViewModel from writing a duplicate CALL_EVENT.
                     calls.disconnect(persistedExternally = persisted)
                 }
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf(startId)
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_MUTE -> {

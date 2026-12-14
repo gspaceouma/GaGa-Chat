@@ -1002,7 +1002,8 @@ class CallViewModel @Inject constructor(
     // ---- Internals ---------------------------------------------------------
 
     private fun onCallEnded(info: CallEndedInfo) {
-        if (activeCallId == null) return
+        val currentCallId = activeCallId ?: return
+        if (info.callId != null && info.callId != currentCallId) return
         // A notification action can disconnect the room outside this ViewModel's
         // endCall() path. Handle locally initiated room termination too; ordinary
         // in-app hangups clear activeCallId synchronously before this collector

@@ -1015,7 +1015,7 @@ class CallViewModel @Inject constructor(
             _state.value.hasConnected -> CallStatus.ENDED
             else -> CallStatus.MISSED
         }
-        finalizeCall(status, error = info.error)
+        finalizeCall(status, error = info.error, persistHistory = !info.persistedExternally)
     }
 
     /** Publishes a signalling message for the in-flight call. Best effort. */
@@ -1130,7 +1130,11 @@ class CallViewModel @Inject constructor(
     }
 
     /** Persists the final status + duration and resets the UI to the ended state. */
-    private fun finalizeCall(status: CallStatus, error: String? = null) {
+    private fun finalizeCall(
+        status: CallStatus,
+        error: String? = null,
+        persistHistory: Boolean = true,
+    ) {
         setupJob?.cancel()
         setupJob = null
         cancelRingTimeout()
@@ -1165,7 +1169,7 @@ class CallViewModel @Inject constructor(
             )
         }
 
-        if (callId == null) return
+        if (callId == null || !persistHistory) return
         viewModelScope.launch {
             runCatching { callRepository.endCall(callId, effectiveStatus, durationMs) }
         }

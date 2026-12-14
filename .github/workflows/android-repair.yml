@@ -72,6 +72,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Test compact APK payload comparison
+        run: python3 -m unittest discover -s android-native/ci -p 'test_verify_compact_apk.py' -v
       - name: Verify production artifact gate regression tests
         run: python3 -m unittest discover -s android-native/ci -p 'test_verify_production_release.py' -v
       - name: Verify release version consistency

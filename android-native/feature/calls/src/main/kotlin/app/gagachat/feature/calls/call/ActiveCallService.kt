@@ -13,6 +13,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
+import app.gagachat.core.data.call.CallSignalingCoordinator
+import app.gagachat.core.model.CallSignal
+import app.gagachat.core.model.CallSignalKind
 import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +38,7 @@ import javax.inject.Inject
 class ActiveCallService : Service() {
 
     @Inject lateinit var calls: LiveKitCallManager
+    @Inject lateinit var callSignaling: CallSignalingCoordinator
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -48,7 +52,31 @@ class ActiveCallService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_END -> {
-                if (calls.isActive()) calls.disconnect()
+                if (calls.isActive()) {
+                    val callId = intent.getStringExtra(EXTRA_CALL_ID)
+                    val userId = intent.getStringExtra(EXTRA_USER_ID)
+                    val peerId = intent.getStringExtra(EXTRA_PEER_ID)
+                        ?: calls.peers.value.firstOrNull()?.identity
+                    val conversationId = intent.getStringExtra(EXTRA_CONVERSATION_ID).orEmpty()
+                    val isOutgoing = intent.getBooleanExtra(EXTRA_IS_OUTGOING, false)
+                    if (!callId.isNullOrBlank() && !userId.isNullOrBlank() && !peerId.isNullOrBlank()) {
+                        val hangup = CallSignal(
+                            callId = callId,
+                            conversationId = conversationId,
+                            fromUserId = userId,
+                            toUserId = peerId,
+                            kind = CallSignalKind.HANGUP,
+                            payload = null,
+                            createdAt = System.currentTimeMillis(),
+                        )
+                        // The callee may still be ringing and therefore not yet
+                        // subscribed to the per-call topic. Publish to both paths
+                        // for outgoing calls; duplicate signals are idempotent.
+                        callSignaling.send(hangup)
+                        if (isOutgoing) callSignaling.ring(peerId, hangup)
+                    }
+                    calls.disconnect()
+                }
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)
                 return START_NOT_STICKY
@@ -203,6 +231,11 @@ class ActiveCallService : Service() {
     companion object {
         const val EXTRA_VIDEO = "video"
         const val EXTRA_NAME = "peerName"
+        const val EXTRA_CALL_ID = "callId"
+        const val EXTRA_CONVERSATION_ID = "conversationId"
+        const val EXTRA_USER_ID = "userId"
+        const val EXTRA_PEER_ID = "peerId"
+        const val EXTRA_IS_OUTGOING = "isOutgoing"
         private const val ACTION_END = "app.gagachat.END_ACTIVE_CALL"
         private const val ACTION_TOGGLE_MUTE = "app.gagachat.TOGGLE_ACTIVE_CALL_MUTE"
         private const val CHANNEL = "gaga_active_call"

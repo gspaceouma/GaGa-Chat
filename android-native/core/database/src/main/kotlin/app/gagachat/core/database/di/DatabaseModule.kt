@@ -10,6 +10,7 @@ import app.gagachat.core.database.dao.CallDao
 import app.gagachat.core.database.dao.ContactPhotoOverrideDao
 import app.gagachat.core.database.dao.ConversationDao
 import app.gagachat.core.database.dao.MessageDao
+import app.gagachat.core.database.dao.NearbyMessageAttachmentDao
 import app.gagachat.core.database.dao.SavedPlaceDao
 import app.gagachat.core.database.dao.SyncStateDao
 import app.gagachat.core.database.dao.UploadDao
@@ -44,6 +45,7 @@ object DatabaseModule {
                 GagaDatabase.MIGRATION_10_11,
                 GagaDatabase.MIGRATION_11_12,
                 GagaDatabase.MIGRATION_12_13,
+                GagaDatabase.MIGRATION_13_14,
             )
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()
@@ -56,6 +58,10 @@ object DatabaseModule {
 
     @Provides
     fun provideMessageDao(db: GagaDatabase): MessageDao = db.messageDao()
+
+    @Provides
+    fun provideNearbyMessageAttachmentDao(db: GagaDatabase): NearbyMessageAttachmentDao =
+        db.nearbyMessageAttachmentDao()
 
     @Provides
     fun provideChatPinnedMessageDao(db: GagaDatabase): ChatPinnedMessageDao = db.chatPinnedMessageDao()

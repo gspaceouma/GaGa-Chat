@@ -705,6 +705,7 @@ class NearbySessionRunner @Inject constructor(
     /** Sends an existing queued media message and waits for recipient persistence confirmation. */
     override suspend fun sendPendingMedia(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMediaTransferAck>()
+        return try {
         val transferId = UUID.randomUUID().toString()
         try {
             val sendContext = lock.withLock {
@@ -874,6 +875,7 @@ class NearbySessionRunner @Inject constructor(
     /** Sends an existing queued text message and waits for recipient persistence confirmation. */
     override suspend fun sendPendingText(message: Message): Result<String> {
         val receipt = CompletableDeferred<NearbyMessageAck>()
+        return try {
         try {
             val activeRelay = lock.withLock {
                 val active = _state.value as? NearbyTransportSessionState.Connected

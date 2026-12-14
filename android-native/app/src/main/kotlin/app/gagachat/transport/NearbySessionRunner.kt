@@ -787,6 +787,10 @@ class NearbySessionRunner @Inject constructor(
                 )
                 AppResult.Loading -> throw IllegalStateException("Nearby media persistence did not complete.")
             }
+        } catch (cancelled: CancellationException) {
+            temporaryFile.delete()
+            if (!persisted) publishedFile?.delete()
+            throw cancelled
         } catch (failure: Exception) {
             val envelope = receivedEnvelope
             if (!persisted && envelope != null) {

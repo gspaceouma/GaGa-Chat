@@ -1,0 +1,117 @@
+package app.gagachat.transport
+
+import java.io.ByteArrayOutputStream
+import java.io.EOFException
+import java.io.File
+import java.util.ArrayDeque
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class NearbyMediaAlbumTransferSessionTest {
+    private class QueueChannel(private val frames: ArrayDeque<ByteArray>) : NearbyFrameChannel {
+        override fun send(payload: ByteArray) { frames.addLast(payload.copyOf()) }
+        override fun receive(): ByteArray = frames.pollFirst() ?: throw EOFException("Nearby peer disconnected.")
+    }
+
+    @Test
+    fun transfersOrderedAlbumAndVerifiesEveryImageDigest() {
+        val first = File.createTempFile("gaga-album-first", ".jpg")
+        val second = File.createTempFile("gaga-album-second", ".png")
+        val firstBytes = ByteArray(NearbyMediaFrame.CHUNK_BYTES + 13) { (it % 239).toByte() }
+        val secondBytes = ByteArray(777) { (it % 193).toByte() }
+        first.writeBytes(firstBytes)
+        second.writeBytes(secondBytes)
+        val frames = ArrayDeque<ByteArray>()
+        try {
+            val sender = NearbyMediaAlbumTransferSession(
+                QueueChannel(frames), "sender", "recipient", "conversation",
+            )
+            val receiver = NearbyMediaAlbumTransferSession(
+                QueueChannel(frames), "recipient", "sender", "conversation",
+            )
+            val sent = sender.sendAlbum(
+                listOf(
+                    NearbyMediaAlbumTransferSession.Source(first, "image/jpeg"),
+                    NearbyMediaAlbumTransferSession.Source(second, "image/png"),
+                ),
+                clientMessageId = "album-message-1",
+                caption = "two photos",
+                sentAtEpochMillis = 1_700_000_000_000L,
+            )
+            val outputs = mutableListOf<ByteArrayOutputStream>()
+            val received = receiver.receiveAlbum(
+                NearbyMediaAlbumCodec.encode(sent),
+                "conversation",
+            ) {
+                ByteArrayOutputStream().also(outputs::add)
+            }
+            assertEquals("album-message-1", received.manifest.clientMessageId)
+            assertEquals(listOf(0, 1), received.items.map { it.item.position })
+            assertEquals(2, received.items.size)
+            assertArrayEquals(firstBytes, outputs[0].toByteArray())
+            assertArrayEquals(secondBytes, outputs[1].toByteArray())
+            received.items.forEachIndexed { index, item ->
+                assertEquals(item.item.sha256Hex, item.verifiedSha256.joinToString("") { "%02x".format(it) })
+                assertEquals(sent.items[index].transferId, item.item.transferId)
+            }
+            assertEquals(0, frames.size)
+        } finally {
+            first.delete()
+            second.delete()
+        }
+    }
+
+    @Test
+    fun interruptedAlbumDoesNotReturnACompletedAlbum() {
+        val first = File.createTempFile("gaga-album-interrupt-a", ".jpg")
+        val second = File.createTempFile("gaga-album-interrupt-b", ".jpg")
+        first.writeBytes(ByteArray(NearbyMediaFrame.CHUNK_BYTES + 10) { 1 })
+        second.writeBytes(ByteArray(NearbyMediaFrame.CHUNK_BYTES + 10) { 2 })
+        val frames = ArrayDeque<ByteArray>()
+        try {
+            val sender = NearbyMediaAlbumTransferSession(QueueChannel(frames), "sender", "recipient", "conversation")
+            val sent = sender.sendAlbum(
+                listOf(
+                    NearbyMediaAlbumTransferSession.Source(first, "image/jpeg"),
+                    NearbyMediaAlbumTransferSession.Source(second, "image/jpeg"),
+                ),
+                "album-interrupted",
+            )
+            // Retain the control manifest and only the first file's first chunk.
+            repeat(3) { frames.removeLast() }
+            val truncated = ArrayDeque<ByteArray>()
+            // Rebuild a deliberately truncated stream from the sent frames.
+            val completeFrames = ArrayDeque<ByteArray>()
+            val completeSender = NearbyMediaAlbumTransferSession(
+                object : NearbyFrameChannel {
+                    override fun send(payload: ByteArray) { completeFrames.addLast(payload.copyOf()) }
+                    override fun receive(): ByteArray = error("not used")
+                }, "sender", "recipient", "conversation",
+            )
+            completeSender.sendAlbum(
+                listOf(
+                    NearbyMediaAlbumTransferSession.Source(first, "image/jpeg"),
+                    NearbyMediaAlbumTransferSession.Source(second, "image/jpeg"),
+                ),
+                "album-interrupted",
+                sentAtEpochMillis = sent.sentAtEpochMillis,
+            )
+            // Manifest + first item manifest + first chunk; no remaining frames.
+            repeat(3) { if (completeFrames.isNotEmpty()) truncated.addLast(completeFrames.removeFirst()) }
+            val receiver = NearbyMediaAlbumTransferSession(
+                object : NearbyFrameChannel {
+                    override fun send(payload: ByteArray) = error("not used")
+                    override fun receive(): ByteArray = truncated.pollFirst() ?: throw EOFException("Interrupted")
+                }, "recipient", "sender", "conversation",
+            )
+            assertThrows(EOFException::class.java) {
+                receiver.receiveAlbum(NearbyMediaAlbumCodec.encode(sent), "conversation") { ByteArrayOutputStream() }
+            }
+        } finally {
+            first.delete()
+            second.delete()
+        }
+    }
+}

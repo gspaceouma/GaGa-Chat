@@ -5,6 +5,7 @@ import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.core.data.repository.NearbyMediaAttachment
+import app.gagachat.core.data.repository.NearbyMediaAlbumSource
 import app.gagachat.core.data.repository.NearbyMessageTransport
 import app.gagachat.core.data.repository.NearbyPairingQr
 import app.gagachat.core.data.repository.NearbyPeerDevice
@@ -773,6 +774,72 @@ class NearbySessionRunner @Inject constructor(
             Result.failure(failure)
         } finally {
             pendingMediaAcks.remove(transferId, receipt)
+        }
+    }
+
+    override suspend fun sendPendingMediaAlbum(
+        message: Message,
+        sources: List<NearbyMediaAlbumSource>,
+    ): Result<String> {
+        val receipt = CompletableDeferred<NearbyMediaTransferAck>()
+        var receiptTransferId: String? = null
+        return try {
+            val sendContext = lock.withLock {
+                val active = _state.value as? NearbyTransportSessionState.Connected
+                    ?: throw IllegalStateException("No authenticated nearby peer is connected.")
+                require(message.conversationId == active.conversationId &&
+                    message.senderId == authRepository.sessionFlow.value?.userId &&
+                    message.type == MessageType.IMAGE &&
+                    message.status == MessageStatus.PENDING) {
+                    "Only this account's pending image album in the connected conversation can be relayed."
+                }
+                require(sources.size in 2..NearbyMediaAlbumManifest.MAX_ITEMS) {
+                    "Nearby albums require between 2 and 20 images."
+                }
+                require(sources.all { it.localPath.isNotBlank() && it.mimeType.startsWith("image/", ignoreCase = true) }) {
+                    "Nearby albums support image files only."
+                }
+                val secureChannel = channel
+                    ?: throw IllegalStateException("Nearby connection is no longer active.")
+                PendingMediaSend(secureChannel, active.peerUserId, active.conversationId, "", "")
+            }
+            val sent = sendMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    NearbyMediaAlbumTransferSession(
+                        channel = sendContext.channel,
+                        localUserId = message.senderId,
+                        pairedPeerUserId = sendContext.peerUserId,
+                        allowedConversation = sendContext.conversationId,
+                    ).sendAlbum(
+                        sources = sources.map { NearbyMediaAlbumTransferSession.Source(File(it.localPath), it.mimeType) },
+                        clientMessageId = message.clientMessageId,
+                        caption = message.text,
+                        sentAtEpochMillis = message.createdAtClient,
+                        onManifestCreated = { manifest ->
+                            val firstTransferId = manifest.items.first().transferId
+                            check(pendingMediaAcks.putIfAbsent(firstTransferId, receipt) == null) {
+                                "A nearby receipt is already pending for this album."
+                            }
+                            receiptTransferId = firstTransferId
+                        },
+                    )
+                }
+            }
+            val ack = withTimeout(120_000L) { receipt.await() }
+            require(ack.transferId == sent.items.first().transferId &&
+                ack.clientMessageId == sent.clientMessageId) {
+                "Nearby album receipt does not match the sent album."
+            }
+            if (!ack.accepted) throw IllegalStateException(
+                ack.reason ?: "The recipient could not save this album.",
+            )
+            Result.success(sent.clientMessageId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Result.failure(failure)
+        } finally {
+            receiptTransferId?.let { pendingMediaAcks.remove(it, receipt) }
         }
     }
 

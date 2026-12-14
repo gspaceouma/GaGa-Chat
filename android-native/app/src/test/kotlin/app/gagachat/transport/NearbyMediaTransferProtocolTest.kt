@@ -76,6 +76,22 @@ class NearbyMediaTransferProtocolTest {
     }
 
     @Test
+    fun textReceiptRoundTripsAndRejectsUnsupportedProtocol() {
+        val receipt = NearbyMessageAck(
+            clientMessageId = "client-message-123",
+            accepted = true,
+        )
+        val encoded = NearbyMessageAckCodec.encode(receipt)
+        assertEquals(receipt, NearbyMessageAckCodec.decode(encoded))
+
+        val unsupported = encoded.toString(Charsets.UTF_8)
+            .replace("\"protocolVersion\":1", "\"protocolVersion\":2")
+        assertFalse(runCatching {
+            NearbyMessageAckCodec.decode(unsupported.toByteArray(Charsets.UTF_8))
+        }.isSuccess)
+    }
+
+    @Test
     fun metadataRejectsUnsupportedMessageType() {
         assertFalse(runCatching { NearbyMediaTransferCodec.encode(envelope(type = "CALL")) }.isSuccess)
     }

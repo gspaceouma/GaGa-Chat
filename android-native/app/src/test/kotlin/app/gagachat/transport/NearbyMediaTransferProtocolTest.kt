@@ -92,6 +92,23 @@ class NearbyMediaTransferProtocolTest {
     }
 
     @Test
+    fun textReceiptRejectsInvalidIdentityAndOversizedReason() {
+        assertFalse(runCatching {
+            NearbyMessageAck(
+                clientMessageId = "",
+                accepted = true,
+            )
+        }.isSuccess)
+        assertFalse(runCatching {
+            NearbyMessageAck(
+                clientMessageId = "message",
+                accepted = false,
+                reason = "x".repeat(NearbyMessageAck.MAX_REASON_CHARS + 1),
+            )
+        }.isSuccess)
+    }
+
+    @Test
     fun metadataRejectsUnsupportedMessageType() {
         assertFalse(runCatching { NearbyMediaTransferCodec.encode(envelope(type = "CALL")) }.isSuccess)
     }

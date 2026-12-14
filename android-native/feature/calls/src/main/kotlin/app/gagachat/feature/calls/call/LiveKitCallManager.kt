@@ -414,6 +414,9 @@ class LiveKitCallManager @Inject constructor(
         userId: String,
         userName: String,
         isVideo: Boolean,
+        conversationId: String? = null,
+        peerUserId: String? = null,
+        isOutgoing: Boolean = false,
     ): Boolean = connectMutex.withLock {
         val safeId = sanitizeUserId(userId)
         if (safeId.isEmpty() || callId.isBlank()) {
@@ -484,6 +487,11 @@ class LiveKitCallManager @Inject constructor(
                 context,
                 Intent(context, ActiveCallService::class.java)
                     .putExtra(ActiveCallService.EXTRA_VIDEO, isVideo)
+                    .putExtra(ActiveCallService.EXTRA_CALL_ID, callId)
+                    .putExtra(ActiveCallService.EXTRA_CONVERSATION_ID, conversationId)
+                    .putExtra(ActiveCallService.EXTRA_USER_ID, userId)
+                    .putExtra(ActiveCallService.EXTRA_PEER_ID, peerUserId)
+                    .putExtra(ActiveCallService.EXTRA_IS_OUTGOING, isOutgoing)
                     // Shown as the ongoing-notification title, so the user can see
                     // who they are on a call with from the shade.
                     .putExtra(ActiveCallService.EXTRA_NAME, userName),

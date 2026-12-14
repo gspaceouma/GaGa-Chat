@@ -1210,6 +1210,8 @@ class LiveKitCallManager @Inject constructor(
                         reason = "peer_left",
                         error = null,
                         initiatedLocally = false,
+                        wasConnected = true,
+                        callId = activeCallId,
                     ),
                 )
                 teardownRoom()

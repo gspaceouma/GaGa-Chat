@@ -131,7 +131,7 @@ jobs:
         run: python3 android-native/ci/verify_firebase_release_config.py
       - name: Check Firebase Android OAuth clients and Admin-key separation
         run: python3 -m unittest discover -s android-native/ci -p 'test_firebase_public_client_config.py' -v
-      - name: Test compact APK payload verifier
+      - name: Test compact APK payload comparison
         run: python3 -m unittest discover -s android-native/ci -p 'test_verify_compact_apk.py' -v
       - name: Record build commit without distributing source
         run: |

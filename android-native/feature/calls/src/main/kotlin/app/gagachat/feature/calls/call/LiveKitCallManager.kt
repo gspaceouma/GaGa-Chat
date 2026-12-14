@@ -93,6 +93,8 @@ data class CallEndedInfo(
     val reason: String?,
     val error: String?,
     val initiatedLocally: Boolean,
+    /** True when the caller (for example ActiveCallService) already persisted the final call row. */
+    val persistedExternally: Boolean = false,
 )
 
 /** A transient emoji reaction sent by a participant during a call. */
@@ -580,7 +582,7 @@ class LiveKitCallManager @Inject constructor(
      * Leaves the room gracefully. Safe to call when no call is active. Emits
      * [callEnded] so the UI can persist the final status.
      */
-    fun disconnect() {
+    fun disconnect(persistedExternally: Boolean = false) {
         val current = room ?: return
         localDisconnectRequested = true
         stopTimer()
@@ -595,6 +597,7 @@ class LiveKitCallManager @Inject constructor(
                 reason = "local_hangup",
                 error = null,
                 initiatedLocally = true,
+                persistedExternally = persistedExternally,
             ),
         )
         teardownRoom()

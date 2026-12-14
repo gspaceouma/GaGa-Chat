@@ -14,8 +14,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
 import app.gagachat.core.data.call.CallSignalingCoordinator
+import app.gagachat.core.data.repository.CallRepository
 import app.gagachat.core.model.CallSignal
 import app.gagachat.core.model.CallSignalKind
+import app.gagachat.core.model.CallStatus
 import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +41,7 @@ class ActiveCallService : Service() {
 
     @Inject lateinit var calls: LiveKitCallManager
     @Inject lateinit var callSignaling: CallSignalingCoordinator
+    @Inject lateinit var callRepository: CallRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -77,7 +80,13 @@ class ActiveCallService : Service() {
                         callSignaling.send(hangup)
                         if (isOutgoingCall) callSignaling.ring(peerId, hangup)
                     }
-                    calls.disconnect()
+                    val hadPeer = calls.peers.value.isNotEmpty() || calls.durationSeconds.value > 0L
+                    val status = if (hadPeer) CallStatus.ENDED else CallStatus.MISSED
+                    val durationMs = calls.durationSeconds.value * 1_000L
+                    val persisted = !callId.isNullOrBlank() && runCatching {
+                        callRepository.endCall(callId, status, durationMs)
+                    }.isSuccess
+                    calls.disconnect(persistedExternally = persisted)
                 }
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)

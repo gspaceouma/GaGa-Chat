@@ -10,8 +10,14 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class NearbyMediaAlbumTransferSessionTest {
-    private class QueueChannel(private val frames: ArrayDeque<ByteArray>) : NearbyFrameChannel {
-        override fun send(payload: ByteArray) { frames.addLast(payload.copyOf()) }
+    private class QueueChannel(
+        private val frames: ArrayDeque<ByteArray>,
+        private val beforeSend: () -> Unit = {},
+    ) : NearbyFrameChannel {
+        override fun send(payload: ByteArray) {
+            beforeSend()
+            frames.addLast(payload.copyOf())
+        }
         override fun receive(): ByteArray = frames.pollFirst() ?: throw EOFException("Nearby peer disconnected.")
     }
 
@@ -24,8 +30,16 @@ class NearbyMediaAlbumTransferSessionTest {
         first.writeBytes(firstBytes)
         second.writeBytes(secondBytes)
         val frames = ArrayDeque<ByteArray>()
+        var receiptRegistered = false
+        var registeredManifest: NearbyMediaAlbumManifest? = null
         try {
-            val sender = NearbyMediaAlbumTransferSession(QueueChannel(frames), "sender", "recipient", "conversation")
+            val senderChannel = QueueChannel(frames) {
+                org.junit.Assert.assertTrue(
+                    "Receipt registration must happen before the first album frame is sent.",
+                    receiptRegistered,
+                )
+            }
+            val sender = NearbyMediaAlbumTransferSession(senderChannel, "sender", "recipient", "conversation")
             val receiver = NearbyMediaAlbumTransferSession(QueueChannel(frames), "recipient", "sender", "conversation")
             val sent = sender.sendAlbum(
                 listOf(
@@ -34,7 +48,12 @@ class NearbyMediaAlbumTransferSessionTest {
                 ),
                 clientMessageId = "album-message-1",
                 caption = "two photos",
+                onManifestCreated = { manifest ->
+                    registeredManifest = manifest
+                    receiptRegistered = true
+                },
             )
+            assertEquals(sent, registeredManifest)
             // The session runner consumes the album control frame and passes
             // its bytes to receiveAlbum; only per-item GMED frames remain here.
             assertArrayEquals(NearbyMediaAlbumCodec.encode(sent), frames.removeFirst())

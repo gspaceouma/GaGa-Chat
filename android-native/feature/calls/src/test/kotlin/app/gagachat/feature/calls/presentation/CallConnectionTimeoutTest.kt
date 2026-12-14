@@ -204,7 +204,7 @@ class CallConnectionTimeoutTest {
             // action. That local termination event must still close the ViewModel
             // and persist the call, unlike the normal in-app endCall() path which
             // finalizes synchronously before this event is collected.
-            ended.emit(CallEndedInfo("local_hangup", null, initiatedLocally = true))
+            ended.emit(CallEndedInfo("local_hangup", null, initiatedLocally = true, callId = "call"))
             runCurrent()
 
             assertEquals(CallPhase.ENDED, vm.state.value.phase)

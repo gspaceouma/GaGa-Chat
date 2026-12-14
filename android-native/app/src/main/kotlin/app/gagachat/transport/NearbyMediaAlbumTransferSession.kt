@@ -44,6 +44,7 @@ class NearbyMediaAlbumTransferSession(
         clientMessageId: String,
         caption: String? = null,
         sentAtEpochMillis: Long = nowEpochMillis(),
+        onManifestCreated: (NearbyMediaAlbumManifest) -> Unit = {},
     ): NearbyMediaAlbumManifest {
         require(sources.size in 2..NearbyMediaAlbumManifest.MAX_ITEMS)
         val manifestItems = sources.mapIndexed { index, source ->
@@ -74,6 +75,7 @@ class NearbyMediaAlbumTransferSession(
             caption = caption,
             items = manifestItems,
         )
+        onManifestCreated(manifest)
         channel.send(NearbyMediaAlbumCodec.encode(manifest))
         sources.forEachIndexed { index, source -> sendItem(source.file, manifest.items[index]) }
         return manifest

@@ -24,6 +24,41 @@ data class NearbyMessageEnvelope(
     val text: String,
 )
 
+/** Delivery receipt sent after the receiver accepts the stable text message ID. */
+@Serializable
+data class NearbyMessageAck(
+    val protocolVersion: Int = 1,
+    val kind: String = "TEXT_ACK",
+    val clientMessageId: String,
+    val accepted: Boolean,
+    val reason: String? = null,
+) {
+    init {
+        require(kind == "TEXT_ACK")
+        require(clientMessageId.isNotBlank() && clientMessageId.length <= 128)
+        require(reason == null || reason.length <= MAX_REASON_CHARS)
+    }
+
+    companion object {
+        const val MAX_REASON_CHARS = 180
+    }
+}
+
+object NearbyMessageAckCodec {
+    private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+    fun encode(value: NearbyMessageAck): ByteArray =
+        json.encodeToString(value).toByteArray(Charsets.UTF_8).also {
+            require(it.size <= NearbyMessageRelay.MAX_ENVELOPE_BYTES)
+        }
+
+    fun decode(bytes: ByteArray): NearbyMessageAck {
+        require(bytes.isNotEmpty() && bytes.size <= NearbyMessageRelay.MAX_ENVELOPE_BYTES)
+        return json.decodeFromString<NearbyMessageAck>(bytes.toString(Charsets.UTF_8)).also {
+            require(it.protocolVersion == 1 && it.kind == "TEXT_ACK")
+        }
+    }
+}
+
 /**
  * Adds GaGa message identity and recipient validation on top of NearbySecureChannel.
  * The caller must persist received IDs and route accepted messages into the normal

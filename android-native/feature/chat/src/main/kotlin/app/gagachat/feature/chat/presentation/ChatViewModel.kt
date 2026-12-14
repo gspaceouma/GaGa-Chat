@@ -32,6 +32,7 @@ import app.gagachat.core.data.media.StickerPack
 import app.gagachat.core.data.media.StickerStore
 import app.gagachat.core.data.repository.MediaRepository
 import app.gagachat.core.data.repository.MessageRepository
+import app.gagachat.core.data.repository.NearbyMediaAlbumSource
 import app.gagachat.core.data.repository.NearbyMessageTransport
 import app.gagachat.core.data.repository.NearbyTransportKind
 import app.gagachat.core.data.repository.NearbyPairingQr
@@ -1081,10 +1082,6 @@ class ChatViewModel @Inject constructor(
         if (!beginMediaSend()) return
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
-            // Resolve every selected item before compression. The old mapNotNull
-            // path silently sent a partial album when one provider URI was stale
-            // or one photo exceeded the limit, which changed the user's reviewed
-            // selection without telling them.
             val baseItems = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 uris.map { uri -> resolveUri(uri) }
             }
@@ -1092,10 +1089,7 @@ class ChatViewModel @Inject constructor(
                 error.value = "One or more selected photos couldn't be read. Review the album and try again."
                 return@launch
             }
-            // Compression and the size cap both happen inside the repository, so
-            // the reviewed selection is never silently dropped here.
-            val resolved = baseItems.filterNotNull()
-            val items = resolved.map { AlbumUploadItem(it.first, it.second, it.third) }
+            val items = baseItems.filterNotNull().map { AlbumUploadItem(it.first, it.second, it.third) }
             val result = mediaRepository.enqueueAlbumUpload(
                 conversationId = conversationId,
                 senderId = currentUserId,
@@ -1103,14 +1097,42 @@ class ChatViewModel @Inject constructor(
                 senderAvatar = myAvatar.value,
                 items = items,
                 caption = caption,
-                compression = if (originalQuality) {
-                    MediaCompressionPolicy.ORIGINAL
-                } else {
-                    MediaCompressionPolicy.HIGH
-                },
+                compression = if (originalQuality) MediaCompressionPolicy.ORIGINAL else MediaCompressionPolicy.HIGH,
+                deferProcessing = true,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            when (result) {
+                is AppResult.Failure -> error.value = result.error.toUserMessage()
+                is AppResult.Success -> {
+                    try {
+                        val message = result.data
+                        val nearbyState = nearbyMessageTransport.state.value
+                        if (nearbyState is NearbyTransportSessionState.Connected &&
+                            nearbyState.conversationId == conversationId) {
+                            val sources = message.mediaUrls.map { path ->
+                                NearbyMediaAlbumSource(path, nearbyAlbumMime(path))
+                            }
+                            val nearbyResult = nearbyMessageTransport.sendPendingMediaAlbum(message, sources)
+                            if (nearbyResult.isSuccess) {
+                                notice.value = "Photo album relayed to the nearby phone. Cloud synchronization is still pending."
+                            }
+                        }
+                    } finally {
+                        mediaRepository.startQueuedUploads()
+                    }
+                }
+                AppResult.Loading -> {
+                    mediaRepository.startQueuedUploads()
+                    error.value = "The photo album could not be queued. Please try again."
+                }
+            }
         }
+    }
+
+    private fun nearbyAlbumMime(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        else -> "image/jpeg"
     }
 
     /** Attempts nearby delivery first, then always releases the durable cloud upload queue. */

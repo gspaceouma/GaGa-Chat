@@ -932,14 +932,17 @@ class NearbySessionRunner @Inject constructor(
         failPendingTextAcks(IllegalStateException("Nearby session was closed before the message receipt arrived."))
         confirmationTimeoutJob?.cancel()
         confirmationTimeoutJob = null
+        // Socket reads are blocking and do not respond to coroutine cancellation.
+        // Close the channel first so receiveJob unblocks before we join it.
+        val activeChannel = channel
+        channel = null
+        runCatching { activeChannel?.close() }
         val job = receiveJob
         receiveJob = null
         job?.cancelAndJoin()
         sessionScope?.cancel()
         sessionScope = null
         relay = null
-        runCatching { channel?.close() }
-        channel = null
         if (_state.value !is NearbyTransportSessionState.Failed) {
             _state.value = NearbyTransportSessionState.Disconnected
         }

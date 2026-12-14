@@ -13,6 +13,8 @@ import app.gagachat.core.firebase.FirestoreChatMirror
 import app.gagachat.core.database.dao.ChatPinnedMessageDao
 import app.gagachat.core.database.dao.ConversationDao
 import app.gagachat.core.database.dao.MessageDao
+import app.gagachat.core.database.dao.NearbyMessageAttachmentDao
+import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
 import app.gagachat.core.database.dao.SyncStateDao
 import app.gagachat.core.database.entity.ChatPinnedMessageEntity
 import app.gagachat.core.model.PinnedMessage
@@ -66,6 +68,8 @@ import javax.inject.Singleton
  * Message access implementing the local-first, optimistic, idempotent send
  * pipeline.
  */
+data class NearbyMediaAttachment(val id: String, val position: Int, val localPath: String, val mime: String, val sizeBytes: Long, val sha256: String, val createdAtEpochMillis: Long)
+
 interface MessageRepository {
     fun observeMessages(
         conversationId: String,
@@ -283,6 +287,7 @@ interface MessageRepository {
 @Singleton
 class DefaultMessageRepository @Inject constructor(
     private val messageDao: MessageDao,
+    private val nearbyMessageAttachmentDao: NearbyMessageAttachmentDao,
     private val chatPinnedMessageDao: ChatPinnedMessageDao,
     private val conversationDao: ConversationDao,
     private val syncStateDao: SyncStateDao,

@@ -25,10 +25,13 @@ class NearbyMediaTransferSessionTest {
         val sender = NearbyMediaTransferSession(QueueChannel(frames), "sender", "recipient", "conversation")
         val receiver = NearbyMediaTransferSession(QueueChannel(frames), "recipient", "sender", "conversation")
         try {
+            val transferId = UUID.randomUUID().toString()
             val sent = sender.sendFile(
                 file = source, mimeType = "video/mp4", clientMessageId = UUID.randomUUID().toString(),
                 messageType = "VIDEO", caption = "test clip", durationMs = 1_200L,
+                transferId = transferId,
             )
+            assertEquals(transferId, sent.transferId)
             val output = ByteArrayOutputStream()
             val received = receiver.receiveFile(output, "conversation")
             assertEquals(sent.transferId, received.envelope.transferId)

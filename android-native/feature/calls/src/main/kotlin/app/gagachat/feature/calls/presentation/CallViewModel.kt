@@ -453,7 +453,7 @@ class CallViewModel @Inject constructor(
                 callRepository.syncHistory()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
                 // Do not expose PostgREST URLs, project identifiers, or raw quota
                 // payloads to users. The Room flow remains the source of truth for
                 // the visible list while the backend is unavailable.

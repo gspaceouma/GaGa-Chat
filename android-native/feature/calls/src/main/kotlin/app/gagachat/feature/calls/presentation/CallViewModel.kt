@@ -449,10 +449,21 @@ class CallViewModel @Inject constructor(
     fun refreshHistory() {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            runCatching { callRepository.syncHistory() }
-                .onFailure { t ->
-                    _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
+            try {
+                callRepository.syncHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Do not expose PostgREST URLs, project identifiers, or raw quota
+                // payloads to users. The Room flow remains the source of truth for
+                // the visible list while the backend is unavailable.
+                val message = if (_state.value.history.isNotEmpty()) {
+                    "Call history sync is temporarily unavailable. Showing saved calls on this device."
+                } else {
+                    "Call history is temporarily unavailable. Check again later."
                 }
+                _state.update { it.copy(error = message, isLoading = false) }
+            }
         }
     }
 

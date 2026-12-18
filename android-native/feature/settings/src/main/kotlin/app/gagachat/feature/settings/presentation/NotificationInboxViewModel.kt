@@ -41,7 +41,11 @@ class NotificationInboxViewModel @Inject constructor(
             is AppResult.Failure -> if (repository.notifications.value.isNotEmpty()) {
                 show(repository.notifications.value); notice.value = result.error.toUserMessage()
             } else _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
-            AppResult.Loading -> Unit
+            AppResult.Loading -> if (repository.notifications.value.isNotEmpty()) {
+                show(repository.notifications.value)
+            } else {
+                _state.value = ScreenState.Error("Notifications are still loading. Please retry.")
+            }
         }
     }
     val unreadCount = repository.unreadCount
@@ -64,8 +68,11 @@ class NotificationInboxViewModel @Inject constructor(
         busy.value = true
         viewModelScope.launch {
             try {
-                val result = action()
-                if (result is AppResult.Failure) notice.value = result.error.toUserMessage()
+                when (val result = action()) {
+                    is AppResult.Success -> Unit
+                    is AppResult.Failure -> notice.value = result.error.toUserMessage()
+                    AppResult.Loading -> notice.value = "The notification action could not be confirmed. Refresh the inbox before retrying."
+                }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { notice.value = "Couldn't save this change. Try again." }
             finally { busy.value = false }

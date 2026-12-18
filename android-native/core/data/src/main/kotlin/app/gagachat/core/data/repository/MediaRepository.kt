@@ -73,6 +73,8 @@ interface MediaRepository {
         compression: MediaCompressionPolicy = MediaCompressionPolicy.HIGH,
         /** Marks the message as a sticker so bubbles render it without a card. */
         sticker: Boolean = false,
+        /** Delay cloud queue draining until a best-effort nearby relay has completed. */
+        deferProcessing: Boolean = false,
     ): AppResult<Message>
 
     /**
@@ -89,10 +91,14 @@ interface MediaRepository {
         caption: String?,
         /** How each photo is re-encoded before upload. */
         compression: MediaCompressionPolicy = MediaCompressionPolicy.HIGH,
+        deferProcessing: Boolean = false,
     ): AppResult<Message>
 
     /** Requeue failed media instead of sending an empty message RPC. */
     suspend fun retryFailedUpload(clientMessageId: String): Boolean
+
+    /** Starts durable cloud upload processing after an optional nearby-first attempt. */
+    fun startQueuedUploads() {}
 
     /** Processes the durable upload queue; safe to call from a background worker. */
     suspend fun processQueue()
@@ -136,6 +142,7 @@ class DefaultMediaRepository @Inject constructor(
         caption: String?,
         compression: MediaCompressionPolicy,
         sticker: Boolean,
+        deferProcessing: Boolean,
     ): AppResult<Message> = withContext(dispatchers.io) {
         // Re-encode first so the per-type cap is applied to the bytes that will
         // actually be uploaded. Previously a 40 MB camera photo was rejected as
@@ -188,9 +195,9 @@ class DefaultMediaRepository @Inject constructor(
             state = UploadState.QUEUED,
         )
         uploadDao.upsert(upload.toEntity())
-        // Start the durable upload immediately. Previously media could remain QUEUED
-        // forever because nothing scheduled MediaUploadWorker after enqueue.
-        kickOffUpload()
+        // Keep the Room outbox durable; nearby-first callers explicitly start cloud
+        // scheduling after their local transport attempt, preventing a worker race.
+        if (!deferProcessing) kickOffUpload()
         AppResult.Success(message)
     }
 
@@ -202,6 +209,7 @@ class DefaultMediaRepository @Inject constructor(
         items: List<AlbumUploadItem>,
         caption: String?,
         compression: MediaCompressionPolicy,
+        deferProcessing: Boolean,
     ): AppResult<Message> = withContext(dispatchers.io) {
         if (items.isEmpty()) {
             return@withContext AppResult.Failure(AppError.Validation("No photos selected"))
@@ -260,7 +268,7 @@ class DefaultMediaRepository @Inject constructor(
             )
             uploadDao.upsert(upload.toEntity())
         }
-        kickOffUpload()
+        if (!deferProcessing) kickOffUpload()
         AppResult.Success(message)
     }
 
@@ -276,6 +284,8 @@ class DefaultMediaRepository @Inject constructor(
      * Scheduling is best-effort: if WorkManager is unavailable for any reason we
      * still upload inline.
      */
+    override fun startQueuedUploads() = kickOffUpload()
+
     private fun kickOffUpload() {
         runCatching { outboxScheduler.enqueueMediaUpload() }
         applicationScope.launch {

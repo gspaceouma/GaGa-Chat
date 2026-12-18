@@ -109,7 +109,11 @@ class PeopleViewModel @Inject constructor(
                     if (!loaded) _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
                     else notice.value = result.error.toUserMessage()
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> if (!loaded) {
+                    _state.value = ScreenState.Error("People are still loading. Please retry.")
+                } else {
+                    notice.value = "People refresh is still processing. Your loaded list is unchanged."
+                }
             }
             // Favorites remain readable offline. Reconcile with the server
             // after authentication so they appear on every signed-in device.

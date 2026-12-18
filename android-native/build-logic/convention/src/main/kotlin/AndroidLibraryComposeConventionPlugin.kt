@@ -33,6 +33,12 @@ class AndroidLibraryComposeConventionPlugin : Plugin<Project> {
                 add("debugImplementation", libs.findLibrary("androidx-compose-ui-tooling").get())
                 add("debugImplementation", libs.findLibrary("androidx-compose-ui-test-manifest").get())
                 add("androidTestImplementation", libs.findLibrary("androidx-compose-ui-test-junit4").get())
+
+                // Compose UI Test 1.7.6 otherwise selects its legacy Espresso 3.5.0
+                // transitively. Pin the AndroidX-supported 3.6.1 test runtime already
+                // declared in the version catalog to avoid obsolete transitive
+                // JavaWriter/Hamcrest coordinates in connected-test configurations.
+                add("androidTestImplementation", libs.findLibrary("androidx-test-espresso").get())
             }
         }
     }

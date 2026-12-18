@@ -72,6 +72,15 @@ class SendCoinsViewModel @Inject constructor(
     }
 
     fun select(friend: Friend) = _state.update { it.copy(selected = friend, error = null) }
+
+    /** Selects a conversation recipient once the current friend list is available. */
+    fun selectRecipient(userId: String) {
+        if (userId.isBlank()) return
+        _state.update { current ->
+            if (current.selected != null) current
+            else current.copy(selected = current.friends.firstOrNull { it.user.id == userId }, error = null)
+        }
+    }
     fun onAmountChange(value: String) = _state.update {
         it.copy(amountText = value.filter { c -> c.isDigit() }.take(9), error = null)
     }
@@ -130,20 +139,35 @@ class SendCoinsViewModel @Inject constructor(
                     is IntegrityDecision.Allowed -> Unit
                 }
             }
-            when (val r = walletRepository.sendCoins(
-                toUserId = target.user.id,
-                toName = target.user.displayName,
-                amount = snapshot.amount,
-                note = snapshot.note.ifBlank { null },
-            )) {
+            val result = try {
+                walletRepository.sendCoins(
+                    toUserId = target.user.id,
+                    toName = target.user.displayName,
+                    amount = snapshot.amount,
+                    note = snapshot.note.ifBlank { null },
+                )
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(isSending = false, error = "Transfer status couldn't be confirmed. Refresh wallet activity before retrying.")
+                }
+                return@launch
+            }
+            when (result) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isSending = false) }
                     onSent()
                 }
                 is AppResult.Failure -> _state.update {
-                    it.copy(isSending = false, error = r.error.toUserMessage())
+                    it.copy(isSending = false, error = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update {
+                    it.copy(
+                        isSending = false,
+                        error = "Transfer status is still being checked. Refresh wallet activity before retrying.",
+                    )
+                }
             }
         }
     }

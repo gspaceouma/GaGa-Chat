@@ -137,6 +137,8 @@ fun MessageComposer(
      * RPC (server-authoritative ledger), never a client-side balance mutation.
      */
     onTransferCoins: () -> Unit = {},
+    /** Direct peer transfers are only available in one-to-one conversations. */
+    canTransferCoins: Boolean = false,
     /** Opens the shared-expense split flow backed by the real split-bill RPCs. */
     onSplitBill: () -> Unit = {},
     /** Opens the authoritative wallet ledger (payment history) screen. */
@@ -364,6 +366,7 @@ fun MessageComposer(
                 onSendPoll = { showAttachSheet = false; onSendPoll() },
                 onScheduleClick = { showAttachSheet = false; onScheduleClick() },
                 onTransferCoins = { showAttachSheet = false; onTransferCoins() },
+                canTransferCoins = canTransferCoins,
                 onSplitBill = { showAttachSheet = false; onSplitBill() },
                 onOpenPaymentHistory = { showAttachSheet = false; onOpenPaymentHistory() },
                 onTranslateDraft = { showAttachSheet = false; onTranslateDraft() },
@@ -462,6 +465,7 @@ private fun AttachmentSheet(
     onSendPoll: () -> Unit,
     onScheduleClick: () -> Unit,
     onTransferCoins: () -> Unit,
+    canTransferCoins: Boolean,
     onSplitBill: () -> Unit,
     onOpenPaymentHistory: () -> Unit,
     onTranslateDraft: () -> Unit,
@@ -488,7 +492,7 @@ private fun AttachmentSheet(
     // and the authoritative ledger. Request / Gift coins are shown but disabled
     // ("Soon") because no backend exists yet — a disabled tile cannot fake success.
     val moneyOptions = listOf(
-        AttachItem(Icons.Outlined.SwapHoriz, "Transfer", onTransferCoins),
+        AttachItem(Icons.Outlined.SwapHoriz, "Transfer", onTransferCoins, enabled = canTransferCoins, badge = if (canTransferCoins) null else "1:1 only"),
         AttachItem(Icons.AutoMirrored.Outlined.ReceiptLong, "Split bill", onSplitBill),
         AttachItem(Icons.Outlined.History, "History", onOpenPaymentHistory),
     )
@@ -532,7 +536,7 @@ private fun AttachmentSheet(
             if (moneyExpanded) {
                 AttachGrid(options = moneyOptions, columns = columns)
                 Text(
-                    "Real-money payments are not enabled. Coin tools require an active wallet.",
+                    if (canTransferCoins) "Real-money payments are not enabled. Coin transfers use your GaGa Coins balance." else "Direct coin transfers are available in one-to-one chats. Use Split bill for group expenses.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = GagaDimens.space16),

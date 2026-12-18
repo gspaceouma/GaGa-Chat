@@ -48,9 +48,6 @@ import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaGreenDeep
 import app.gagachat.core.ui.theme.GagaGreenContainer
 import app.gagachat.core.ui.theme.MessengerTokens
-import app.gagachat.core.ui.theme.WalletSetupStep
-import app.gagachat.core.ui.theme.walletSetupProgress
-import app.gagachat.core.ui.theme.walletSetupSteps
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -70,8 +67,8 @@ private data class AssetInfo(
 fun WalletScreen(
     onSendCoins: () -> Unit,
     onBack: () -> Unit,
-    onExternalWallets: () -> Unit = {},
     onActivity: () -> Unit = {},
+    onOpenSecurity: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,7 +84,6 @@ fun WalletScreen(
     var showReceive by remember { mutableStateOf(false) }
     var assetSheet by remember { mutableStateOf<AssetInfo?>(null) }
     var receipt by remember { mutableStateOf<CoinActivity?>(null) }
-    var showSetup by remember { mutableStateOf(false) }
 
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -168,27 +164,7 @@ fun WalletScreen(
                             onSend = onSendCoins,
                             onReceive = { showReceive = true },
                             onAdd = { viewModel.topUp(0) },
-                            onWallets = onExternalWallets,
-                        )
-                    }
-
-                    // "Account Setup n/3": a single, ordered next step instead of
-                    // three competing calls to action. The checklist is derived
-                    // from real account facts only (see walletSetupSteps).
-                    val setupSteps = walletSetupSteps(
-                        identityVerified = false,
-                        hasFunds = wallet.coins > 0L || (wallet.usdBalance?.toBigDecimalOrNull()?.signum() ?: 0) > 0,
-                        hasCard = false,
-                        cardAvailable = WalletFeatureFlags.VIRTUAL_CARD,
-                    )
-                    item {
-                        MessengerProgressCard(
-                            step = walletSetupProgress(setupSteps),
-                            total = setupSteps.size,
-                            title = "Account setup",
-                            subtitle = setupSteps.firstOrNull { it.current }?.title
-                                ?: "Everything is set up",
-                            onClick = { showSetup = true },
+                            showTopUp = WalletFeatureFlags.COIN_TOP_UP,
                         )
                     }
 
@@ -248,19 +224,29 @@ fun WalletScreen(
                                 )
                             }
                             AssetRow(
-                                "$", "US Dollar", "USD · Server balance", usdAmount(wallet.usdBalance), "Read only",
+                                "$", "US Dollar", "USD · Account record", usdAmount(wallet.usdBalance), "Read only · Coming soon",
                             ) {
                                 assetSheet = AssetInfo(
-                                    "$", "US Dollar", "USD · Server balance", usdAmount(wallet.usdBalance), "Read only",
-                                    "This is the USD record held in your GaGa account. It does not confirm bank custody or available withdrawal funds. Deposits, transfers and withdrawals are not connected.",
+                                    "$", "US Dollar", "USD · Account record", usdAmount(wallet.usdBalance), "Read only · Coming soon",
+                                    "This is an account record only, not proof of bank custody or withdrawable funds. Real USD deposits, transfers, withdrawals and payment services are coming soon after gateway-provider integration.",
                                 )
                             }
                             AssetRow(
-                                "₮", "Tether", "USDT · External wallet", "View wallets", "Not connected",
-                            ) { onExternalWallets() }
+                                "₮", "Tether", "USDT · Provider integration pending", "Unavailable", "Coming soon",
+                            ) {
+                                assetSheet = AssetInfo(
+                                    "₮", "Tether", "USDT · Provider integration pending", "Unavailable", "Coming soon",
+                                    "USDT support is coming soon. Deposits, withdrawals, custody and transfers remain disabled until a supported provider, permitted jurisdiction, network configuration and settlement controls are in place.",
+                                )
+                            }
                             AssetRow(
-                                "$", "USD Coin", "USDC · External wallet", "View wallets", "Not connected",
-                            ) { onExternalWallets() }
+                                "$", "USD Coin", "USDC · Provider integration pending", "Unavailable", "Coming soon",
+                            ) {
+                                assetSheet = AssetInfo(
+                                    "$", "USD Coin", "USDC · Provider integration pending", "Unavailable", "Coming soon",
+                                    "USDC support is coming soon. Deposits, withdrawals, custody and transfers remain disabled until a supported provider, permitted jurisdiction, network configuration and settlement controls are in place.",
+                                )
+                            }
                         }
                     }
 
@@ -268,7 +254,7 @@ fun WalletScreen(
                         item {
                             MessengerSectionCard(
                                 title = "Cards",
-                                subtitle = "No cards available",
+                                subtitle = "Coming soon",
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(vertical = GagaDimens.space8),
@@ -297,16 +283,51 @@ fun WalletScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         ) {
-                                            Text("$0.00", fontWeight = FontWeight.SemiBold)
+                                            Text("Virtual cards", fontWeight = FontWeight.SemiBold)
                                             SoonBadge()
                                         }
                                         Text(
-                                            "Not available yet. A virtual debit card needs an issuing partner, identity verification and programme approval before it can be offered. No card is issued and no money moves.",
+                                            "Virtual cards are coming soon, subject to an issuing partner, identity verification and programme approval. No card is issued and no money moves.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    item {
+                        Surface(
+                            onClick = onOpenSecurity,
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(GagaDimens.space16),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Security,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text("Security & privacy", fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        "Manage account protection and privacy settings",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Icon(
+                                    Icons.Default.ArrowForwardIos,
+                                    contentDescription = "Open security settings",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
                             }
                         }
                     }
@@ -330,22 +351,47 @@ fun WalletScreen(
                                     Text("Global payments", fontWeight = FontWeight.SemiBold)
                                 }
                                 Text(
-                                    "Buy, sell, exchange and withdraw will become available after a supported provider is connected and your eligibility is verified.",
+                                    "Coming soon: GaGa Coin top-ups and purchases, real USD transactions, deposits, withdrawals, transfers, exchange, supported digital assets and virtual-card funding. These services will be enabled only after the required gateway or issuing provider is integrated and eligibility, compliance and settlement checks are complete.",
                                     style = MaterialTheme.typography.bodySmall,
                                 )
-                                TextButton(onClick = onExternalWallets) { Text("View availability") }
+                                Text(
+                                    "Coming soon · Gateway integration pending",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
 
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
-                            SectionTitle(
-                                "Coin activity",
-                                "Newest first, from your coin ledger",
-                                actionLabel = "See all",
-                                onAction = onActivity,
-                            )
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        "Coin activity",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        "Newest first, from your coin ledger",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                TextButton(
+                                    onClick = { shareWalletStatement(context, visible) },
+                                    enabled = visible.isNotEmpty(),
+                                ) {
+                                    Icon(Icons.Outlined.Share, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Share")
+                                }
+                                TextButton(onClick = onActivity) { Text("See all") }
+                            }
                             OutlinedTextField(
                                 value = query,
                                 onValueChange = { query = it },
@@ -470,21 +516,6 @@ fun WalletScreen(
                 AssetDetailSheet(info = info, onDismiss = { assetSheet = null })
             }
 
-            if (showSetup) {
-                SetupChecklistSheet(
-                    steps = walletSetupSteps(
-                        identityVerified = false,
-                        hasFunds = wallet.coins > 0L || (wallet.usdBalance?.toBigDecimalOrNull()?.signum() ?: 0) > 0,
-                        hasCard = false,
-                        cardAvailable = WalletFeatureFlags.VIRTUAL_CARD,
-                    ),
-                    onDismiss = { showSetup = false },
-                    onContinue = {
-                        showSetup = false
-                        onSendCoins()
-                    },
-                )
-            }
         }
     }
 
@@ -504,84 +535,6 @@ fun WalletScreen(
  * is [onContinue], which routes to the one screen that can advance the current
  * step.
  */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SetupChecklistSheet(
-    steps: List<WalletSetupStep>,
-    onDismiss: () -> Unit,
-    onContinue: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = GagaDimens.space20)
-                .padding(bottom = GagaDimens.space24),
-            verticalArrangement = Arrangement.spacedBy(GagaDimens.space12),
-        ) {
-            Text(
-                text = "Finish setting up",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Complete these steps to unlock sending, receiving and cards.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            steps.forEach { step ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
-                ) {
-                    Icon(
-                        imageVector = when {
-                            step.completed -> Icons.Filled.CheckCircle
-                            step.current -> Icons.Outlined.RadioButtonUnchecked
-                            else -> Icons.Outlined.Circle
-                        },
-                        contentDescription = when {
-                            step.completed -> "Completed"
-                            step.current -> "Next step"
-                            else -> "Not started"
-                        },
-                        tint = when {
-                            step.completed -> MaterialTheme.colorScheme.primary
-                            step.current -> MaterialTheme.colorScheme.onSurface
-                            else -> MaterialTheme.colorScheme.outline
-                        },
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = step.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (step.current) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (step.completed || step.current) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        Text(
-                            text = step.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(GagaDimens.space4))
-            MessengerPillButton(
-                text = "Continue",
-                onClick = onContinue,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
 private fun CoinActivity.searchable(): String = buildString {
     append(activityTitle(this@searchable))
     append(' ')
@@ -596,6 +549,44 @@ private fun CoinActivity.searchable(): String = buildString {
 private fun usdAmount(value: String?): String =
     value?.toBigDecimalOrNull()?.let { "$" + it.toPlainString() } ?: "Unavailable"
 
+/**
+ * Shares only the records currently visible in the wallet list. The statement
+ * explicitly says it is a loaded subset, not a complete account statement.
+ * Android's system chooser keeps the destination under the user's control.
+ */
+internal fun formatWalletStatement(entries: List<CoinActivity>): String {
+    if (entries.isEmpty()) return ""
+    return buildString {
+        appendLine("GaGa Coins activity")
+        appendLine("Shared from records currently loaded in GaGa; this may not be full account history.")
+        appendLine()
+        entries.forEach { entry ->
+            val title = activityTitle(entry)
+            val date = if (entry.createdAt > 0) {
+                DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                    .format(Date(entry.createdAt))
+            } else {
+                "Date unavailable"
+            }
+            appendLine(title)
+            appendLine("Amount: ${entry.amount} coins")
+            appendLine("Date: $date")
+            appendLine("Reference: ${entry.id}")
+            appendLine()
+        }
+    }
+}
+
+private fun shareWalletStatement(context: android.content.Context, entries: List<CoinActivity>) {
+    val statement = formatWalletStatement(entries)
+    if (statement.isBlank()) return
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "GaGa Coins activity")
+        putExtra(Intent.EXTRA_TEXT, statement)
+    }
+    context.startActivity(Intent.createChooser(sendIntent, "Share wallet activity"))
+}
 @Composable
 private fun SectionTitle(
     title: String,
@@ -629,11 +620,10 @@ private fun QuickActions(
     onSend: () -> Unit,
     onReceive: () -> Unit,
     onAdd: () -> Unit,
-    onWallets: () -> Unit,
+    showTopUp: Boolean,
 ) {
-    // Four gradient circles on a floating card, matching the reference wallet
-    // layout. Labels stay GaGa's real capabilities (no fake "Swap"/"QR Pay"
-    // affordance that has no backend).
+    // Only actions backed by live GaGa wallet flows are shown. Provider-dependent
+    // funding remains hidden until the server-side programme is enabled.
     MessengerSectionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -652,18 +642,14 @@ private fun QuickActions(
                 gradientIndex = 1,
                 onClick = onSend,
             )
-            MessengerActionCircle(
-                icon = Icons.Default.Add,
-                label = "Top up",
-                gradientIndex = 2,
-                onClick = onAdd,
-            )
-            MessengerActionCircle(
-                icon = Icons.Outlined.AccountBalanceWallet,
-                label = "Wallets",
-                gradientIndex = 3,
-                onClick = onWallets,
-            )
+            if (showTopUp) {
+                MessengerActionCircle(
+                    icon = Icons.Default.Add,
+                    label = "Top up",
+                    gradientIndex = 2,
+                    onClick = onAdd,
+                )
+            }
         }
     }
 }
@@ -676,7 +662,7 @@ private fun SoonBadge() {
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Text(
-            "Soon",
+            "Coming soon",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -697,10 +683,10 @@ private fun InsightsCard(insights: WalletInsights) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column {
-                    Text("This month", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text("This month · loaded records", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (insights.hasData) "${insights.monthCount} transactions · ${insights.lifetimeCount} lifetime"
-                        else "No activity yet this month",
+                        if (insights.hasData) "${insights.monthCount} transactions · ${insights.loadedCount} loaded"
+                        else "No activity in the loaded history this month",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -32,6 +32,7 @@ import app.gagachat.core.data.media.StickerPack
 import app.gagachat.core.data.media.StickerStore
 import app.gagachat.core.data.repository.MediaRepository
 import app.gagachat.core.data.repository.MessageRepository
+import app.gagachat.core.data.repository.NearbyMediaAlbumSource
 import app.gagachat.core.data.repository.NearbyMessageTransport
 import app.gagachat.core.data.repository.NearbyTransportKind
 import app.gagachat.core.data.repository.NearbyPairingQr
@@ -885,7 +886,13 @@ class ChatViewModel @Inject constructor(
                         error.value = result.error.toUserMessage()
                     }
                     is AppResult.Success -> notice.value = "Message scheduled"
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> {
+                        if (draft.value.isBlank()) {
+                            draft.value = text
+                            draftStore.set(conversationId, text)
+                        }
+                        error.value = "Schedule status couldn't be confirmed. Check this chat before retrying."
+                    }
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t
@@ -960,8 +967,10 @@ class ChatViewModel @Inject constructor(
                 durationMs = durationMs,
                 caption = caption,
                 compression = compression,
+                deferProcessing = true,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Success) relayPendingNearbyMediaAndStartUpload(result.data)
         }
     }
 
@@ -1061,8 +1070,10 @@ class ChatViewModel @Inject constructor(
                 type = MessageType.IMAGE,
                 sticker = true,
                 compression = MediaCompressionPolicy.ORIGINAL,
+                deferProcessing = true,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Success) relayPendingNearbyMediaAndStartUpload(result.data)
         }
     }
 
@@ -1071,10 +1082,6 @@ class ChatViewModel @Inject constructor(
         if (!beginMediaSend()) return
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
-            // Resolve every selected item before compression. The old mapNotNull
-            // path silently sent a partial album when one provider URI was stale
-            // or one photo exceeded the limit, which changed the user's reviewed
-            // selection without telling them.
             val baseItems = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 uris.map { uri -> resolveUri(uri) }
             }
@@ -1082,10 +1089,7 @@ class ChatViewModel @Inject constructor(
                 error.value = "One or more selected photos couldn't be read. Review the album and try again."
                 return@launch
             }
-            // Compression and the size cap both happen inside the repository, so
-            // the reviewed selection is never silently dropped here.
-            val resolved = baseItems.filterNotNull()
-            val items = resolved.map { AlbumUploadItem(it.first, it.second, it.third) }
+            val items = baseItems.filterNotNull().map { AlbumUploadItem(it.first, it.second, it.third) }
             val result = mediaRepository.enqueueAlbumUpload(
                 conversationId = conversationId,
                 senderId = currentUserId,
@@ -1093,13 +1097,62 @@ class ChatViewModel @Inject constructor(
                 senderAvatar = myAvatar.value,
                 items = items,
                 caption = caption,
-                compression = if (originalQuality) {
-                    MediaCompressionPolicy.ORIGINAL
-                } else {
-                    MediaCompressionPolicy.HIGH
-                },
+                compression = if (originalQuality) MediaCompressionPolicy.ORIGINAL else MediaCompressionPolicy.HIGH,
+                deferProcessing = true,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            when (result) {
+                is AppResult.Failure -> error.value = result.error.toUserMessage()
+                is AppResult.Success -> {
+                    try {
+                        val message = result.data
+                        val nearbyState = nearbyMessageTransport.state.value
+                        if (nearbyState is NearbyTransportSessionState.Connected &&
+                            nearbyState.conversationId == conversationId) {
+                            val sources = message.mediaUrls.mapIndexed { index, path ->
+                                NearbyMediaAlbumSource(path, nearbyAlbumMime(path, items[index].mime))
+                            }
+                            val nearbyResult = nearbyMessageTransport.sendPendingMediaAlbum(message, sources)
+                            if (nearbyResult.isSuccess) {
+                                notice.value = "Photo album relayed to the nearby phone. Cloud synchronization is still pending."
+                            }
+                        }
+                    } finally {
+                        mediaRepository.startQueuedUploads()
+                    }
+                }
+                AppResult.Loading -> {
+                    mediaRepository.startQueuedUploads()
+                    error.value = "The photo album could not be queued. Please try again."
+                }
+            }
+        }
+    }
+
+    private fun nearbyAlbumMime(path: String, originalMime: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "png" -> "image/png"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        else -> originalMime.lowercase().substringBefore(';').trim()
+    }
+
+    /** Attempts nearby delivery first, then always releases the durable cloud upload queue. */
+    private suspend fun relayPendingNearbyMediaAndStartUpload(message: Message) {
+        try {
+            relayPendingNearbyMedia(message)
+        } finally {
+            mediaRepository.startQueuedUploads()
+        }
+    }
+
+    /** Best-effort nearby delivery reuses the durable media message ID and local upload queue. */
+    private suspend fun relayPendingNearbyMedia(message: Message) {
+        if (message.status != MessageStatus.PENDING ||
+            message.type !in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.AUDIO, MessageType.FILE)
+        ) return
+        val nearby = nearbyMessageTransport.sendPendingMedia(message)
+        if (nearby.isSuccess) {
+            notice.value = "Media relayed to the nearby phone. Cloud synchronization is still pending."
         }
     }
 
@@ -1178,8 +1231,10 @@ class ChatViewModel @Inject constructor(
                 size = size,
                 type = MessageType.AUDIO,
                 durationMs = durationMs,
+                deferProcessing = true,
             )
             if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Success) relayPendingNearbyMediaAndStartUpload(result.data)
         }
     }
 
@@ -1339,7 +1394,7 @@ class ChatViewModel @Inject constructor(
             if (session.userId == currentUserId) when (result) {
                 is AppResult.Success -> notice.value = "Contact card added to the send queue"
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Contact card status couldn't be confirmed. Check the chat before retrying."
             }
         }
     }
@@ -1368,7 +1423,7 @@ class ChatViewModel @Inject constructor(
                 else when (val result = friendsRepository.sendRequest(id)) {
                     is AppResult.Success -> SharedContactActionState(accountId = id, requestSent = true)
                     is AppResult.Failure -> SharedContactActionState(accountId = id, message = result.error.toUserMessage())
-                    AppResult.Loading -> SharedContactActionState(accountId = id)
+                    AppResult.Loading -> SharedContactActionState(accountId = id, message = "Friend request status couldn't be confirmed. Refresh contacts before retrying.")
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e
             } catch (_: Exception) {
@@ -1395,7 +1450,7 @@ class ChatViewModel @Inject constructor(
             when (val result = blockRepository.block(target)) {
                 is AppResult.Success -> notice.value = "This user has been blocked."
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Block status couldn't be confirmed. Refresh this chat before retrying."
             }
         }
     }
@@ -1411,7 +1466,7 @@ class ChatViewModel @Inject constructor(
             when (val result = friendsRepository.removeFriend(target)) {
                 is AppResult.Success -> notice.value = "Removed from your friends."
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Friend removal status couldn't be confirmed. Refresh contacts before retrying."
             }
         }
     }
@@ -1645,7 +1700,7 @@ class ChatViewModel @Inject constructor(
                     }
                 }
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
-                AppResult.Loading -> Unit
+                AppResult.Loading -> error.value = "Live location status couldn't be confirmed. Check the chat before retrying."
             }
         }
     }
@@ -1864,7 +1919,7 @@ class ChatViewModel @Inject constructor(
                         if (result.data.size < Constants.MESSAGE_PAGE_SIZE) hasMoreOlder.value = false
                     }
                     is AppResult.Failure -> error.value = result.error.toUserMessage()
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> error.value = "Older messages are still loading. Pull up again to retry."
                 }
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t

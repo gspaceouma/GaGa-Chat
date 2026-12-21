@@ -278,8 +278,8 @@ class SeoSourceChecks(unittest.TestCase):
         self.assertEqual(manifest["channels"]["apk"]["sizeBytes"], 52539788)
         self.assertEqual(
             manifest["channels"]["apk"]["url"],
-            "https://github.com/gspaceouma/GaGa-Chat/releases/download/"
-            "android-2.11.0-build91/GaGa-2.11.0-release.apk",
+            "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/"
+            "gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk",
         )
         self.assertIn(manifest["channels"]["apk"]["sha256"], html)
         self.assertIn("Version 2.11.0 (build 91)", html)
@@ -294,7 +294,9 @@ class SeoSourceChecks(unittest.TestCase):
                          for row in document["hosting"]["redirects"]}
             self.assertEqual(redirects["/downloads/SHA256SUMS.txt"],
                              "/downloads/releases/2.11.0/SHA256SUMS.txt")
-            self.assertIn("android-2.11.0-build91", redirects["/downloads/gaga-latest.apk"])
+            self.assertIn("/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk",
+                          redirects["/downloads/gaga-latest.apk"])
+            self.assertEqual(set(redirects), {"/downloads/gaga-latest.apk", "/downloads/SHA256SUMS.txt"})
 
     def test_manifest_and_robots_advertise_only_official_domain(self) -> None:
         robots = (PUBLIC / "robots.txt").read_text(encoding="utf-8")

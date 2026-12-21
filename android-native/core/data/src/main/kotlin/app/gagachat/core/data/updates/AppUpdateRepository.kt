@@ -345,7 +345,6 @@ class AppUpdateRepository @Inject constructor(
             "https://play.google.com/",
             "https://gagachat.app/",
             "https://oumaga-chat-app.web.app/",
-            "https://github.com/gspaceouma/GaGa-Chat/releases/",
         )
 
         /** True when [url] is a first-party destination the UI may hand to a browser. */

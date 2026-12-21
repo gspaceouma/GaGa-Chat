@@ -9,14 +9,14 @@
   "channels": {
     "apk": {
       "versionCode": 91,
-      "url": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
+      "url": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk",
       "sha256": "9b4bad4e36263efbd202a534a56d544468576b6bfd70bf836961837e7320758f",
       "signingCertSha256": "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
       "sizeBytes": 52539788
     },
     "play": {
       "versionCode": 0,
-      "url": "https://gagachat.app/download"
+      "url": "https://play.google.com/store/apps/details?id=gagachat.app"
     }
   }
 }

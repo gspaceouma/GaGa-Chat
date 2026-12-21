@@ -183,8 +183,7 @@ class AppUpdateDownloader @Inject constructor(
         private val HEX = "0123456789abcdef".toCharArray()
 
         /**
-         * First-party origins plus the GitHub Releases asset hosts our
-         * `.../downloads/<asset>` endpoints redirect to. Kept explicit so a
+         * First-party origins only. Kept explicit so a
          * redirect can never land on an arbitrary third-party origin.
          *
          * `gagachat.app` is the official primary origin. The Firebase web.app
@@ -197,12 +196,8 @@ class AppUpdateDownloader @Inject constructor(
             "oumaga-chat-app.firebaseapp.com",
             "oumagachat.web.app",
             "fcjgbbmfqdkucfpqjxae.supabase.co",
-            "github.com",
-            "objects.githubusercontent.com",
-            "release-assets.githubusercontent.com",
-            "github-releases.githubusercontent.com",
         )
-        private val ALLOWED_SUFFIXES = setOf("githubusercontent.com")
+        private val ALLOWED_SUFFIXES = emptySet<String>()
 
         /**
          * Validates a redirect hop's host against the first-party allow-list.

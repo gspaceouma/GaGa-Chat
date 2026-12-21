@@ -77,7 +77,7 @@ class AppUpdateVersionTest {
     @Test fun apkChannelOverHttpsIsInAppInstallable() {
         val update = update(
             channel = GaGaUpdate.CHANNEL_APK,
-            url = "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+            url = "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk",
         )
         assertTrue(update.isInAppInstallable)
     }
@@ -95,7 +95,7 @@ class AppUpdateVersionTest {
     @Test fun immutableReleaseUrlIsNotAMutableAlias() {
         assertFalse(
             GaGaUpdate.isMutableDownloadAlias(
-                "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+                "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk",
             ),
         )
         assertFalse(GaGaUpdate.isMutableDownloadAlias("https://github.com/gspaceouma/GaGa-Chat/releases/latest"))
@@ -109,7 +109,7 @@ class AppUpdateVersionTest {
     @Test fun apkUrlWithQueryStringIsStillInstallable() {
         val update = update(
             channel = GaGaUpdate.CHANNEL_APK,
-            url = "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk?download=1",
+            url = "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk?download=1",
         )
         assertTrue(update.isInAppInstallable)
     }
@@ -167,10 +167,9 @@ class AppUpdateVersionTest {
     @Test fun officialGaGaChatReleasePageIsAnAllowedDestination() {
         // Regression: the update screen used to accept only play.google.com and
         // the old web.app host, so the APK fallback button did nothing at all.
-        assertTrue(AppUpdateRepository.isAllowedDestination("https://github.com/gspaceouma/GaGa-Chat/releases/latest"))
         assertTrue(
             AppUpdateRepository.isAllowedDestination(
-                "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+                "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk",
             ),
         )
     }
@@ -229,10 +228,10 @@ class AppUpdateVersionTest {
     }
 
     @Test fun githubReleaseHostsAreAllowed() {
-        assertTrue(AppUpdateDownloader.isAllowedHost("github.com"))
-        assertTrue(AppUpdateDownloader.isAllowedHost("objects.githubusercontent.com"))
-        assertTrue(AppUpdateDownloader.isAllowedHost("release-assets.githubusercontent.com"))
-        assertTrue(AppUpdateDownloader.isAllowedHost("github-releases.githubusercontent.com"))
+        assertFalse(AppUpdateDownloader.isAllowedHost("github.com"))
+        assertFalse(AppUpdateDownloader.isAllowedHost("objects.githubusercontent.com"))
+        assertFalse(AppUpdateDownloader.isAllowedHost("release-assets.githubusercontent.com"))
+        assertFalse(AppUpdateDownloader.isAllowedHost("github-releases.githubusercontent.com"))
     }
 
     @Test fun thirdPartyHostsAreRejected() {
@@ -258,7 +257,7 @@ class AppUpdateVersionTest {
 
     private companion object {
         const val APK_URL =
-            "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk"
+            "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.11.0/GaGa-2.11.0-release.apk"
     }
 
     private fun update(channel: String, url: String) = GaGaUpdate(

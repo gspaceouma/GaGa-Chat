@@ -3,7 +3,7 @@ import { sendBatch, supportedTypes, validateConfiguration, type Push } from "./p
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const webhookSecret = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
-const project = Deno.env.get("FCM_PROJECT_ID") ?? "";
+const project = Deno.env.get("FCM_PROJECT_ID") ?? "oumaga-chat-app";
 const email = Deno.env.get("FCM_CLIENT_EMAIL") ?? "";
 const enc = new TextEncoder();
 let cachedToken: { value: string; expires: number } | null = null;
@@ -65,9 +65,6 @@ Deno.serve(async req => {
     return json({ error: "INVALID_PUSH_REQUEST" }, 400);
   }
   try {
-    // Regional policy is authoritative for provider routing. Unassigned legacy
-    // accounts remain FCM-compatible; assigned accounts fail closed unless an
-    // active, signature-verified policy explicitly permits FCM.
     const regionalPushAllowed = await (await rest("rpc/gaga_regional_push_allowed", {
       method: "POST", body: JSON.stringify({ p_user_id: body.user_id, p_provider: "FCM" }),
     })).json();
@@ -77,7 +74,6 @@ Deno.serve(async req => {
     const devices = await (await rest(`user_devices?select=push_token&user_id=eq.${body.user_id}&revoked_at=is.null&push_token=not.is.null`)).json();
     const tokens: string[] = devices.map((d: { push_token: string }) => d.push_token).filter(Boolean);
     const dryRun = body.dry_run === true;
-    // Dry run validates credentials even when this account has no device token.
     const bearer = tokens.length || dryRun ? await accessToken() : "";
     if (!tokens.length) return json({ success: true, sent: 0, validated: 0, reason: "no_tokens", dry_run: dryRun, project_id: project });
     const result = await sendBatch({ body, tokens, project, bearer, dryRun, fetcher: fetch,

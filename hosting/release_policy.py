@@ -12,18 +12,10 @@ def validate_artifact_url(url, version, extension):
     if extension not in ("apk", "aab"):
         raise ValueError("Invalid artifact type")
     parsed = urlparse(url)
-    tag = "android" if extension == "apk" else "bundle"
     filename = f"GaGa-{version}-release.{extension}"
-    # GitHub release tags may carry the build number, e.g. `android-2.9.1-build83`.
-    # The suffix is still immutable: a tag is a fixed ref, unlike a download alias.
-    tag_pattern = rf"{tag}-{re.escape(version)}(?:-build[0-9]+)?"
     allowed = {
-        ("github.com", rf"/{repository}/releases/download/{tag_pattern}/{re.escape(filename)}")
-        for repository in REPOSITORIES
-    }
-    allowed.add(
         (RELEASE_HOST, rf"/storage/v1/object/public/gaga-app-releases/{re.escape(version)}/{re.escape(filename)}")
-    )
+    }
     if (parsed.scheme != "https" or parsed.netloc != parsed.hostname
             or parsed.query or parsed.fragment
             or not any(parsed.hostname == host and re.fullmatch(pattern, parsed.path)

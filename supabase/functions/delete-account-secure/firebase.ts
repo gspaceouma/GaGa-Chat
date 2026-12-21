@@ -1,13 +1,4 @@
 // @ts-nocheck - Supabase Edge Functions run on the Deno runtime.
-//
-// Firebase Admin REST cleanup used by delete-account-secure.
-//
-// The app mirrors its authoritative Supabase identity into Firebase
-// (`firebase-token` mints a custom token whose uid equals the Supabase user
-// id), so removing a Supabase account must also remove the Firebase identity
-// and its mirrored presence/typing state. Every operation here is idempotent:
-// a missing user, missing presence node or missing Firestore document is
-// treated as success so a retry after a partial failure is always safe.
 
 export type FirebaseEnv = {
   projectId: string;
@@ -25,7 +16,7 @@ const SCOPES = [
 
 export function firebaseEnv(): FirebaseEnv {
   return {
-    projectId: Deno.env.get('FIREBASE_PROJECT_ID') ?? '',
+    projectId: Deno.env.get('FIREBASE_PROJECT_ID') ?? 'oumaga-chat-app',
     clientEmail: Deno.env.get('FIREBASE_CLIENT_EMAIL') ?? '',
     privateKey: (Deno.env.get('FIREBASE_PRIVATE_KEY') ?? '').replace(/\\n/g, '\n'),
   };
@@ -54,22 +45,17 @@ function pemToArrayBuffer(pem: string): ArrayBuffer {
 
 let cached: { token: string; expires: number } | null = null;
 
-/** Mints a Google OAuth access token from the Firebase service account. */
 export async function accessToken(env: FirebaseEnv): Promise<string> {
   if (cached && cached.expires > Date.now()) return cached.token;
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
-  const claims = base64UrlEncode(
-    new TextEncoder().encode(
-      JSON.stringify({
-        iss: env.clientEmail,
-        scope: SCOPES,
-        aud: OAUTH_URL,
-        iat: now,
-        exp: now + 3600,
-      }),
-    ),
-  );
+  const claims = base64UrlEncode(new TextEncoder().encode(JSON.stringify({
+    iss: env.clientEmail,
+    scope: SCOPES,
+    aud: OAUTH_URL,
+    iat: now,
+    exp: now + 3600,
+  })));
   const signingInput = `${header}.${claims}`;
   const key = await crypto.subtle.importKey(
     'pkcs8',
@@ -100,7 +86,6 @@ export async function accessToken(env: FirebaseEnv): Promise<string> {
   return cached.token;
 }
 
-/** Deletes the Firebase Auth user. A missing user is success. */
 export async function deleteFirebaseUser(uid: string, env: FirebaseEnv): Promise<void> {
   const token = await accessToken(env);
   const response = await fetch(
@@ -118,7 +103,6 @@ export async function deleteFirebaseUser(uid: string, env: FirebaseEnv): Promise
   throw new Error(`FIREBASE_AUTH_DELETE_FAILED:${response.status}`);
 }
 
-/** Removes the RTDB presence node. A missing node is success. */
 export async function deletePresence(uid: string, env: FirebaseEnv): Promise<void> {
   const token = await accessToken(env);
   const response = await fetch(
@@ -129,12 +113,6 @@ export async function deletePresence(uid: string, env: FirebaseEnv): Promise<voi
   throw new Error(`FIREBASE_PRESENCE_DELETE_FAILED:${response.status}`);
 }
 
-/**
- * Removes the user's ephemeral `chats/{id}/typing/{uid}` documents. Firestore
- * holds no durable per-user document, so this is the only user-owned Firestore
- * state. A collection-group query is used because the set of conversations is
- * not enumerable from the repository schema; the scan is bounded.
- */
 export async function deleteTypingIndicators(uid: string, env: FirebaseEnv): Promise<void> {
   const token = await accessToken(env);
   const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.projectId)}/databases/(default)/documents`;
@@ -166,11 +144,6 @@ export async function deleteTypingIndicators(uid: string, env: FirebaseEnv): Pro
   }
 }
 
-/**
- * Best-effort cross-provider cleanup. Returns the individual failures rather
- * than throwing so the caller can record a retry tombstone while still
- * confirming that the authoritative Supabase account is gone.
- */
 export async function cleanupFirebase(
   uid: string,
   env: FirebaseEnv,

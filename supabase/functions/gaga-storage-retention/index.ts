@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { retentionChunkCount } from "./retention_result.ts";
 import { storageObject } from "./storage_object.ts";
 
 type QueueRow = {
@@ -89,19 +90,34 @@ Deno.serve(async (request: Request) => {
 
       for (const [, ids] of chunk) {
         if (removeError) {
-          failedObjects++;
-          // Increment attempts using the current persisted value; PostgREST
-          // does not support an atomic arithmetic expression in update payloads.
           await client.rpc("gaga_record_expired_media_failure", {
             p_ids: ids,
             p_error: String(removeError.message).slice(0, 500),
           });
+          const count = retentionChunkCount({
+            objectCount: ids.length,
+            removed: false,
+            markedDeleted: false,
+          });
+          deletedObjects += count.deletedObjects;
+          failedObjects += count.failedObjects;
         } else {
           const { error: markError } = await client.rpc("gaga_mark_expired_media_deleted", {
             p_ids: ids,
           });
-          if (markError) failedObjects++;
-          else deletedObjects++;
+          const count = retentionChunkCount({
+            objectCount: ids.length,
+            removed: true,
+            markedDeleted: !markError,
+          });
+          deletedObjects += count.deletedObjects;
+          failedObjects += count.failedObjects;
+          if (markError) {
+            await client.rpc("gaga_record_expired_media_failure", {
+              p_ids: ids,
+              p_error: "Queue deletion was not confirmed",
+            });
+          }
         }
       }
     }

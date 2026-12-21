@@ -32,12 +32,19 @@ test('permits long connected call and issues room-scoped token',async()=>{
  assert.equal(response.status,200);
  const payload=JSON.parse(Buffer.from(body.token.split('.')[1],'base64url'));
  assert.equal(payload.sub,user); assert.equal(payload.video.room,'call_'+callId); assert.equal(payload.video.roomJoin,true);
- assert.equal(requests.length,4); // user, active session, call row and admission check
+ assert.equal(requests.length,4);
  const crypto=await import('node:crypto');
  assert.equal(body.token.split('.')[2],crypto.createHmac('sha256',config.LIVEKIT_API_SECRET).update(body.token.split('.').slice(0,2).join('.')).digest('base64url'));
 });
 test('rejects abandoned connected calls after 24 hours',async()=>assert.equal((await request({...call,status:'connected',created_at:new Date(now-25*3600000).toISOString()})).response.status,409));
-test('permits compact Android identity',async()=>assert.equal((await request(call,user.replaceAll('-',''))).response.status,200));
+test('permits compact Android identity and returns the canonical UUID',async()=>{
+ const compact=user.replaceAll('-','');
+ const {response,body}=await request(call,compact);
+ assert.equal(response.status,200);
+ assert.equal(body.identity,user);
+ const payload=JSON.parse(Buffer.from(body.token.split('.')[1],'base64url'));
+ assert.equal(payload.sub,user);
+});
 
 test('rejects caller restrictions or blocking on token refresh', async()=>assert.equal((await request(call,user,true,false)).response.status,403));
 test('legacy and service room aliases receive the same canonical room',async()=>{

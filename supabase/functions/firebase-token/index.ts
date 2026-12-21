@@ -1,25 +1,10 @@
 // @ts-nocheck - Supabase Edge Functions run on the Deno runtime.
 // Supabase Edge Function: firebase-token
-//
-// Mints a Firebase *custom token* whose `uid` equals the caller's Supabase user
-// id, so the Android client can `signInWithCustomToken` and end up with
-// `FirebaseAuth.currentUser.uid == Supabase userId`. That identity alignment is
-// what lets the Firestore/RTDB security rules authorise the mirrored writes
-// (`request.auth.uid == senderId`).
-//
-// The service-account private key never leaves the server. Deploy with:
-//   supabase functions deploy firebase-token --no-verify-jwt
-// and set the secrets:
-//   supabase secrets set \
-//     FIREBASE_PROJECT_ID=oumagachat \
-//     FIREBASE_CLIENT_EMAIL=firebase-adminsdk-...@oumagachat.iam.gserviceaccount.com \
-//     FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-const FIREBASE_PROJECT_ID = Deno.env.get('FIREBASE_PROJECT_ID') ?? 'oumagachat';
+const FIREBASE_PROJECT_ID = Deno.env.get('FIREBASE_PROJECT_ID') ?? 'oumaga-chat-app';
 const FIREBASE_CLIENT_EMAIL = Deno.env.get('FIREBASE_CLIENT_EMAIL') ?? '';
-// Secret env vars store the PEM with literal "\n"; normalise to real newlines.
 const FIREBASE_PRIVATE_KEY = (Deno.env.get('FIREBASE_PRIVATE_KEY') ?? '').replace(/\\n/g, '\n');
 
 const CUSTOM_TOKEN_AUD =
@@ -65,13 +50,9 @@ async function authenticate(req: Request): Promise<string | null> {
     if (!response.ok) return null;
     const user = await response.json() as { id?: string };
     if (typeof user.id !== 'string' || !user.id) return null;
-    // A signed access token can outlive logout/remote session revocation.
-    // Check the session_id against auth.sessions using the caller's token,
-    // never a service-role token or a caller-supplied user/session identifier.
     const session = await fetch(`${SUPABASE_URL}/rest/v1/rpc/gaga_session_active`, {
       method: 'POST',
-      headers: { Authorization: authorization, apikey: SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json' },
+      headers: { Authorization: authorization, apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
       body: '{}',
       signal: AbortSignal.timeout(8000),
     });
@@ -92,7 +73,6 @@ function base64UrlEncodeString(text: string): string {
   return base64UrlEncode(new TextEncoder().encode(text));
 }
 
-/** Decodes a PEM PKCS#8 private key into an ArrayBuffer for Web Crypto. */
 function pemToArrayBuffer(pem: string): ArrayBuffer {
   const base64 = pem
     .replace(/-----BEGIN PRIVATE KEY-----/, '')
@@ -115,11 +95,9 @@ async function mintCustomToken(uid: string): Promise<string> {
     exp: now + TOKEN_TTL_SECONDS,
     uid,
   };
-
   const signingInput = `${base64UrlEncodeString(JSON.stringify(header))}.${base64UrlEncodeString(
     JSON.stringify(payload),
   )}`;
-
   const key = await crypto.subtle.importKey(
     'pkcs8',
     pemToArrayBuffer(FIREBASE_PRIVATE_KEY),
@@ -132,7 +110,6 @@ async function mintCustomToken(uid: string): Promise<string> {
     key,
     new TextEncoder().encode(signingInput),
   );
-
   return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
 }
 
@@ -146,12 +123,10 @@ Deno.serve(async (req: Request) => {
   if (!callerId) {
     return json(req, { error: 'UNAUTHORIZED', message: 'A valid Supabase session is required.' }, 401);
   }
-
   if (!FIREBASE_CLIENT_EMAIL || !FIREBASE_PRIVATE_KEY) {
     return json(req, { error: 'FIREBASE_NOT_CONFIGURED' }, 500);
   }
 
-  // The Firebase uid MUST equal the Supabase uid so the security rules line up.
   const uid = callerId;
   try {
     const customToken = await mintCustomToken(uid);

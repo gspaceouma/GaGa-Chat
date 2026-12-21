@@ -12,8 +12,8 @@ import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
 interface NearbyMessageAttachmentDao {
     /**
      * Atomically inserts the one timeline message and its ordered local album.
-     * A retry is accepted only if both the parent row and full attachment
-     * manifest exactly match the previously committed operation.
+     * A retry is accepted when the stable parent identity matches, even if realtime
+     * sync advanced mutable fields while the nearby transfer was in flight.
      */
     @Transaction
     suspend fun insertMessageAlbum(
@@ -24,15 +24,22 @@ interface NearbyMessageAttachmentDao {
         val inserted = insertMessageIfAbsent(message) != -1L
         val storedMessage = getMessage(message.clientMessageId)
             ?: error("Nearby album parent message was not persisted.")
-        check(storedMessage == message) {
+        check(hasMatchingAlbumParent(storedMessage, message)) {
             "Nearby album retry conflicts with the existing parent message."
         }
 
         val expected = attachments.sortedBy { it.position }
         val existing = getForMessage(message.clientMessageId)
         if (!inserted) {
-            check(existing == expected) {
-                "Nearby album retry does not match the previously persisted attachment manifest."
+            if (existing.isEmpty()) {
+                insertAll(expected)
+            } else {
+                check(existing == expected) {
+                    "Nearby album retry does not match the previously persisted attachment manifest."
+                }
+            }
+            check(getForMessage(message.clientMessageId) == expected) {
+                "Nearby album was only partially persisted or conflicts with existing attachment IDs."
             }
             return false
         }
@@ -43,6 +50,18 @@ interface NearbyMessageAttachmentDao {
         }
         return true
     }
+
+    /** Stable fields that must remain identical across an idempotent nearby retry. */
+    private fun hasMatchingAlbumParent(
+        stored: MessageEntity,
+        incoming: MessageEntity,
+    ): Boolean =
+        stored.clientMessageId == incoming.clientMessageId &&
+            stored.localId == incoming.localId &&
+            stored.conversationId == incoming.conversationId &&
+            stored.senderId == incoming.senderId &&
+            stored.type == incoming.type &&
+            stored.createdAtClient == incoming.createdAtClient
 
     /** Inserts a parent only when its local ID or stable client ID is unused. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

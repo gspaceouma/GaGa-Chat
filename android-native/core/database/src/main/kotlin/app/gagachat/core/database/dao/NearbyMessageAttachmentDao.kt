@@ -8,6 +8,17 @@ import androidx.room.Transaction
 import app.gagachat.core.database.entity.MessageEntity
 import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
 
+internal fun nearbyAlbumParentsMatch(
+    stored: MessageEntity,
+    incoming: MessageEntity,
+): Boolean =
+    stored.clientMessageId == incoming.clientMessageId &&
+        stored.localId == incoming.localId &&
+        stored.conversationId == incoming.conversationId &&
+        stored.senderId == incoming.senderId &&
+        stored.type == incoming.type &&
+        stored.createdAtClient == incoming.createdAtClient
+
 @Dao
 interface NearbyMessageAttachmentDao {
     /**
@@ -24,7 +35,7 @@ interface NearbyMessageAttachmentDao {
         val inserted = insertMessageIfAbsent(message) != -1L
         val storedMessage = getMessage(message.clientMessageId)
             ?: error("Nearby album parent message was not persisted.")
-        check(hasMatchingAlbumParent(storedMessage, message)) {
+        check(nearbyAlbumParentsMatch(storedMessage, message)) {
             "Nearby album retry conflicts with the existing parent message."
         }
 
@@ -50,18 +61,6 @@ interface NearbyMessageAttachmentDao {
         }
         return true
     }
-
-    /** Stable fields that must remain identical across an idempotent nearby retry. */
-    private fun hasMatchingAlbumParent(
-        stored: MessageEntity,
-        incoming: MessageEntity,
-    ): Boolean =
-        stored.clientMessageId == incoming.clientMessageId &&
-            stored.localId == incoming.localId &&
-            stored.conversationId == incoming.conversationId &&
-            stored.senderId == incoming.senderId &&
-            stored.type == incoming.type &&
-            stored.createdAtClient == incoming.createdAtClient
 
     /** Inserts a parent only when its local ID or stable client ID is unused. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

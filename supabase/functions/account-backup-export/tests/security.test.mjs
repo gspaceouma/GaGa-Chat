@@ -36,7 +36,7 @@ test("messages exclude destroyed, expired, and disappearing content", () => {
 });
 
 test("sensitive server-authoritative and transport data are not exported", () => {
-  assert.match(source, /Wallet balances, ledgers, payment intents/);
+  assert.match(source, /Wallet balances, ledgers, payment state/);
   assert.match(source, /OAuth tokens, OTPs, device\/FCM tokens/);
   assert.doesNotMatch(source, /sections\.wallets\s*=/);
   assert.doesNotMatch(source, /sections\.call_signaling\s*=/);

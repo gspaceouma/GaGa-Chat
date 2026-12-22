@@ -115,17 +115,6 @@ fun RegisterRoute(
             )
             Spacer(Modifier.height(GagaDimens.space8))
             GagaTextField(
-                value = state.displayName,
-                onValueChange = viewModel::onDisplayNameChange,
-                label = "Display name",
-                leadingIcon = Icons.Outlined.Person,
-                isError = state.displayNameError != null,
-                errorText = state.displayNameError,
-                imeAction = ImeAction.Next,
-                enabled = !state.isSubmitting,
-            )
-            Spacer(Modifier.height(GagaDimens.space12))
-            GagaTextField(
                 value = state.phoneNumber,
                 onValueChange = viewModel::onPhoneNumberChange,
                 label = "Phone number with country code",
@@ -139,7 +128,7 @@ fun RegisterRoute(
                 text = "Create account with SMS OTP",
                 onClick = { viewModel.continueWithPhoneOtp { onNavigateToOtp(it, "phone") } },
                 loading = state.isSubmitting,
-                enabled = state.phoneNumber.isNotBlank() && state.displayName.isNotBlank(),
+                enabled = state.phoneNumber.isNotBlank(),
             )
             Spacer(Modifier.height(GagaDimens.space24))
             Text(

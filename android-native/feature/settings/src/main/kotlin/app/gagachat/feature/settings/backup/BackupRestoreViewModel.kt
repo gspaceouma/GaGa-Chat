@@ -180,7 +180,7 @@ class BackupRestoreViewModel @Inject constructor(
                         launchResolution(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
                     }
                 } else {
-                    verifyDriveAccount(activity, result.accessToken)
+                    verifyDriveAccount(result.accessToken)
                 }
             }
             .addOnFailureListener {
@@ -214,7 +214,7 @@ class BackupRestoreViewModel @Inject constructor(
         try {
             val result = Identity.getAuthorizationClient(activity)
                 .getAuthorizationResultFromIntent(resultIntent)
-            verifyDriveAccount(activity, result.accessToken)
+            verifyDriveAccount(result.accessToken)
         } catch (_: Throwable) {
             _state.value = _state.value.copy(
                 isAuthorizingDrive = false,
@@ -223,7 +223,7 @@ class BackupRestoreViewModel @Inject constructor(
         }
     }
 
-    private fun verifyDriveAccount(activity: Activity, accessToken: String?) {
+    private fun verifyDriveAccount(accessToken: String?) {
         if (accessToken.isNullOrBlank()) {
             _state.value = _state.value.copy(
                 isAuthorizingDrive = false,
@@ -271,7 +271,7 @@ class BackupRestoreViewModel @Inject constructor(
     }
 
     private suspend fun findOrCreateBackupFolder(accessToken: String): GoogleDriveFile {
-        val query = "name = '$BACKUP_FOLDER_NAME' and mimeType = '$FOLDER_MIME_TYPE' and trashed = false"
+        val query = "appProperties has { key='gagaBackupFolder' and value='v1' } and mimeType = '$FOLDER_MIME_TYPE' and trashed = false"
         val existing = httpClient.get(DRIVE_FILES_URL) {
             header("Authorization", "Bearer $accessToken")
             parameter("q", query)
@@ -289,6 +289,7 @@ class BackupRestoreViewModel @Inject constructor(
                     put("name", BACKUP_FOLDER_NAME)
                     put("mimeType", FOLDER_MIME_TYPE)
                     put("parents", JsonArray(listOf(JsonPrimitive("root"))))
+                    put("appProperties", buildJsonObject { put("gagaBackupFolder", "v1") })
                 },
             )
         }.body()

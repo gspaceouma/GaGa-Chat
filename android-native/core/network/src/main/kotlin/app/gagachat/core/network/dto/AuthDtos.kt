@@ -21,7 +21,7 @@ data class SignInRequest(
 
 @Serializable
 data class RefreshRequest(
-    @SerialName("refresh_token") val refreshToken: String = "",
+    @SerialName("refresh_token") val refreshToken: String,
 )
 
 @Serializable
@@ -64,7 +64,7 @@ data class TokenResponse(
     @SerialName("token_type") val tokenType: String = "bearer",
     @SerialName("expires_in") val expiresIn: Long = 3600,
     @SerialName("expires_at") val expiresAt: Long? = null,
-    @SerialName("refresh_token") val refreshToken: String,
+    @SerialName("refresh_token") val refreshToken: String = "",
     val user: AuthUser? = null,
 )
 

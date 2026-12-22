@@ -335,15 +335,14 @@ fun BackupRestoreSettingsScreen(
                     "Backup will remain disabled until account linking, encryption and restore checks are complete.",
             )
             SettingsGroup("GOOGLE ACCOUNT") {
-                InfoRow(
-                    "Google account",
-                    when {
-                        backupState.isLoading -> "Checking linked account…"
-                        backupState.googleAccount == null -> "Not linked"
-                        backupState.googleAccount.email.isNullOrBlank() -> "Linked and verified"
-                        else -> "Verified: ${backupState.googleAccount.email}",
-                    },
-                )
+                val googleAccountLabel = if (backupState.isLoading) {
+                    "Checking linked account…"
+                } else {
+                    backupState.googleAccount?.email?.takeIf { it.isNotBlank() }
+                        ?.let { "Verified: $it" }
+                        ?: if (backupState.googleAccount != null) "Linked and verified" else "Not linked"
+                }
+                InfoRow("Google account", googleAccountLabel)
                 InfoRow("Backup destination", "Google Drive — GaGa Chat Backups folder")
                 InfoRow(
                     "Connection status",

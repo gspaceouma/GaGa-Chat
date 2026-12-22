@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.LinkedGoogleAccount
+import app.gagachat.core.network.config.SupabaseConfig
 import app.gagachat.feature.auth.presentation.login.GoogleCredentialSignIn
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -21,8 +22,10 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +43,9 @@ data class BackupRestoreUiState(
     val isLoading: Boolean = true,
     val isLinking: Boolean = false,
     val isAuthorizingDrive: Boolean = false,
+    val isCreatingBackup: Boolean = false,
+    val lastBackupName: String? = null,
+    val lastBackupBytes: Int? = null,
     val googleAccount: LinkedGoogleAccount? = null,
     val driveAuthorized: Boolean = false,
     val driveEmail: String? = null,
@@ -69,6 +75,7 @@ private data class GoogleDriveFileList(
 class BackupRestoreViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val httpClient: HttpClient,
+    private val supabaseConfig: SupabaseConfig,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupRestoreUiState())
@@ -295,6 +302,102 @@ class BackupRestoreViewModel @Inject constructor(
         }.body()
     }
 
+    /**
+     * Creates a caller-scoped export, encrypts it in memory, and uploads only the
+     * ciphertext to the already-verified Drive folder. The passphrase is never
+     * persisted and both plaintext and ciphertext buffers are cleared afterward.
+     */
+    fun createEncryptedBackup(passphrase: CharArray, confirmation: CharArray) {
+        if (_state.value.isCreatingBackup) {
+            passphrase.fill('\\u0000')
+            confirmation.fill('\\u0000')
+            return
+        }
+        if (!passphrase.contentEquals(confirmation)) {
+            passphrase.fill('\\u0000')
+            confirmation.fill('\\u0000')
+            _state.value = _state.value.copy(message = "The recovery passphrases do not match.")
+            return
+        }
+        confirmation.fill('\\u0000')
+        if (passphrase.size < 12) {
+            passphrase.fill('\\u0000')
+            _state.value = _state.value.copy(message = "Use a recovery passphrase with at least 12 characters.")
+            return
+        }
+        val driveToken = driveAccessToken
+        val folderId = driveFolderId
+        if (!_state.value.driveAuthorized || driveToken.isNullOrBlank() || folderId.isNullOrBlank()) {
+            passphrase.fill('\\u0000')
+            _state.value = _state.value.copy(message = "Connect the verified Google Drive account before creating a backup.")
+            return
+        }
+
+        viewModelScope.launch {
+            var exportBytes: ByteArray? = null
+            var encryptedArchive: ByteArray? = null
+            _state.value = _state.value.copy(isCreatingBackup = true, message = null)
+            try {
+                val session = authRepository.sessionFlow.value
+                    ?: error("Sign in to GaGa again before creating a backup.")
+                require(session.userId.isNotBlank() && session.accessToken.isNotBlank()) {
+                    "The GaGa session is not valid. Sign in again."
+                }
+
+                exportBytes = httpClient.post("${supabaseConfig.functionsUrl}/account-backup-export") {
+                    header("apikey", supabaseConfig.anonKey)
+                    header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
+                    contentType(ContentType.Application.Json)
+                    setBody(buildJsonObject { put("request", "account-backup-export-v1") })
+                }.body()
+
+                encryptedArchive = BackupArchiveCodec.encode(exportBytes, passphrase)
+                val fileName = "GaGa-Backup-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())}.gagabackup"
+
+                val uploadSession = httpClient.post(DRIVE_UPLOAD_URL) {
+                    header(HttpHeaders.Authorization, "Bearer $driveToken")
+                    header("X-Upload-Content-Type", BACKUP_MIME_TYPE)
+                    header("X-Upload-Content-Length", encryptedArchive.size.toString())
+                    contentType(ContentType.Application.Json)
+                    parameter("uploadType", "resumable")
+                    parameter("fields", "id,name,mimeType,size")
+                    setBody(
+                        buildJsonObject {
+                            put("name", fileName)
+                            put("mimeType", BACKUP_MIME_TYPE)
+                            put("parents", JsonArray(listOf(JsonPrimitive(folderId))))
+                        },
+                    )
+                }
+                val uploadUrl = uploadSession.headers[HttpHeaders.Location]
+                    ?: error("Google Drive did not return a resumable upload session.")
+                val savedFile = httpClient.put(uploadUrl) {
+                    header(HttpHeaders.Authorization, "Bearer $driveToken")
+                    header(HttpHeaders.ContentLength, encryptedArchive.size.toString())
+                    contentType(ContentType.Application.OctetStream)
+                    setBody(encryptedArchive)
+                }.body<GoogleDriveFile>()
+
+                _state.value = _state.value.copy(
+                    lastBackupName = savedFile.name ?: fileName,
+                    lastBackupBytes = encryptedArchive.size,
+                    message = "Encrypted backup uploaded to Google Drive. Keep your recovery passphrase safe; Google sign-in alone cannot decrypt it.",
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                _state.value = _state.value.copy(
+                    message = "Backup could not be completed. No plaintext backup was saved. Check your connection and Drive authorization, then try again.",
+                )
+            } finally {
+                passphrase.fill('\\u0000')
+                exportBytes?.fill(0)
+                encryptedArchive?.fill(0)
+                _state.value = _state.value.copy(isCreatingBackup = false)
+            }
+        }
+    }
+
     private fun Context.findActivity(): Activity? =
         generateSequence(this) { current -> (current as? ContextWrapper)?.baseContext }
             .filterIsInstance<Activity>()
@@ -304,6 +407,8 @@ class BackupRestoreViewModel @Inject constructor(
         const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
         const val USER_INFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
         const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
+        const val DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
+        const val BACKUP_MIME_TYPE = "application/vnd.gagachat.backup"
         const val BACKUP_FOLDER_NAME = "GaGa Chat Backups"
         const val FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
     }

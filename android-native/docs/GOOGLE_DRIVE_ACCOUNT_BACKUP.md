@@ -106,7 +106,7 @@ Settings → Backup & Restore:
 - The production Supabase project still requires Google Auth provider configuration and manual identity linking to be enabled and verified. No production auth settings were changed by this code work.
 
 - Added a Google Drive authorization flow using the narrow `drive.file` scope plus OIDC email/subject verification. It checks that the selected Drive account has the same stable Google subject as the identity linked to the GaGa account, then finds or creates a visible `GaGa Chat Backups` folder. This path still requires physical-device verification.
-- The encryption primitive is not yet connected to archive serialization, Room export, Supabase export, upload scheduling, or restore. Drive authorization currently prepares the destination only; it does not upload account data. The feature remains disabled.
+- The Android archive codec now wraps the caller-scoped JSON export in a versioned binary archive and encrypts each chunk with AES-256-GCM. The Backup & Restore flow now has recovery-passphrase and confirmation inputs, and the ViewModel contains the in-memory export → encrypt → Google Drive resumable-session upload path. The current uploader sends the archive as one final upload request; it does not yet persist session offsets or resume after process death. Plaintext and ciphertext byte buffers are cleared after the operation, and the filename contains no account identifier. The upload path is guarded by BACKUP_UPLOAD_ENABLED = false, so users cannot create backups yet.
 
 ## Live production schema audit (2026-12-22)
 
@@ -127,3 +127,13 @@ No production schema, RLS policy, storage object, or user data was changed by th
 ## Export endpoint progress
 
 A draft caller-JWT-only export endpoint now exists in the branch. It uses fixed table and column allowlists, derives the account ID from the verified Supabase JWT, applies caller RLS, and fails closed on a section error. It is not deployed. Media bytes, resumable export, Android encryption integration, and restore remain incomplete. See `android-native/docs/GOOGLE_DRIVE_BACKUP_EXPORT_V1.md`.
+
+
+## Encrypted export and Drive transfer implementation (2026-12-22)
+
+- The Android client calls only the fixed account-backup-export function using the current GaGa session JWT and public anon key; the function derives account identity from the verified JWT.
+- The export response is held in memory, encoded with the versioned GAGABKP1 archive envelope, and encrypted client-side using AES-256-GCM chunk encryption and PBKDF2-HMAC-SHA256.
+- Google Drive upload creates a resumable-upload session in the app-created GaGa Chat Backups folder, then sends the encrypted archive as a single final request. Persisted session recovery, chunk-offset continuation after process death, and backup history management are not implemented yet.
+- The UI asks for a recovery passphrase and confirmation, explains that Google sign-in cannot decrypt the archive, and discloses that media bytes/documents are not included.
+- The implementation is deliberately gated by BACKUP_UPLOAD_ENABLED = false. Do not enable this flag until production endpoint deployment, two-account isolation tests, Android build/tests, and physical-device Google/Drive tests pass.
+- The archive limit remains 12 MiB of plaintext. Large-account export needs a paginated/streamed export design before production use.

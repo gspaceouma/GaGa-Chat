@@ -1,14 +1,14 @@
 package app.gagachat.feature.settings.backup
 
-import android.util.Base64
+import java.util.Base64
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.nio.ByteBuffer
 import java.util.UUID
 
 /**
@@ -74,7 +74,7 @@ internal object BackupArchiveCodec {
                     val result = cipher.encryptChunk(index, chunk)
                     encrypted += result
                     descriptors += ChunkHeader(
-                        nonce = Base64.encodeToString(result.nonce, Base64.NO_WRAP),
+                        nonce = Base64.getEncoder().withoutPadding().encodeToString(result.nonce),
                         plaintextBytes = chunk.size,
                         ciphertextBytes = result.ciphertext.size,
                     )
@@ -92,7 +92,7 @@ internal object BackupArchiveCodec {
             format = FORMAT,
             version = VERSION,
             archiveId = archiveId,
-            salt = Base64.encodeToString(salt, Base64.NO_WRAP),
+            salt = Base64.getEncoder().withoutPadding().encodeToString(salt),
             cipher = CIPHER_NAME,
             kdf = KDF_NAME,
             iterations = BackupChunkCipher.PBKDF2_ITERATIONS,
@@ -150,7 +150,7 @@ internal object BackupArchiveCodec {
         require(header.chunks.isNotEmpty() && header.chunks.size <= MAX_CHUNKS) { "Invalid backup chunk manifest." }
         require(header.chunks.sumOf { it.plaintextBytes } == header.plaintextBytes) { "Backup chunk sizes do not match the manifest." }
 
-        val salt = Base64.decode(header.salt, Base64.NO_WRAP)
+        val salt = Base64.getDecoder().decode(header.salt)
         require(salt.size == BackupChunkCipher.SALT_BYTES) { "Invalid backup encryption salt." }
         val output = ByteArray(header.plaintextBytes)
         var outputOffset = 0
@@ -167,7 +167,7 @@ internal object BackupArchiveCodec {
                     "Backup chunk is truncated or malformed."
                 }
                 val ciphertext = ByteArray(actualLength).also(input::readFully)
-                val nonce = Base64.decode(descriptor.nonce, Base64.NO_WRAP)
+                val nonce = Base64.getDecoder().decode(descriptor.nonce)
                 val decrypted = try {
                     cipher.decryptChunk(index, BackupChunkCipher.EncryptedChunk(nonce, ciphertext))
                 } finally {

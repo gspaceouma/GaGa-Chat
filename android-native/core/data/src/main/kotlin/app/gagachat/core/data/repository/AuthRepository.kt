@@ -68,6 +68,12 @@ interface AuthRepository {
      */
     suspend fun verifyEmailOtp(email: String?, proof: String): AppResult<AuthSession>
 
+    /** Verifies the confirmation proof for a pending new account. */
+    suspend fun verifySignupOtp(email: String, proof: String): AppResult<AuthSession>
+
+    /** Resends the signup confirmation message without invoking passwordless sign-in. */
+    suspend fun resendSignupConfirmation(email: String): AppResult<Unit>
+
     /**
      * Establishes a session from tokens delivered by an emailed deep link
      * (`https://gagachat.app/auth-callback#access_token=...`), fetching the user
@@ -300,6 +306,22 @@ class DefaultAuthRepository @Inject constructor(
         // unresolved so the gate decides from the account's real profile.
         runAuth(newAccount = null) { authApi.verifyEmailOtp(email, proof).toSession() }
     }
+
+    override suspend fun verifySignupOtp(email: String, proof: String): AppResult<AuthSession> =
+        withContext(dispatchers.io) {
+            runAuth(newAccount = true) { authApi.verifySignupOtp(email, proof).toSession() }
+        }
+
+    override suspend fun resendSignupConfirmation(email: String): AppResult<Unit> =
+        withContext(dispatchers.io) {
+            try {
+                authApi.resendSignupConfirmation(email)
+                AppResult.Success(Unit)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
 
     override suspend fun adoptSession(
         accessToken: String,

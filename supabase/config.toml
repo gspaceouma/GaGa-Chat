@@ -430,6 +430,9 @@ enabled = true
 [functions.account-backup-export]
 verify_jwt = true
 
+[functions.account-backup-export-page]
+verify_jwt = true
+
 [functions.chain-wallet]
 verify_jwt = true
 

@@ -74,3 +74,8 @@ The branch declares `[functions.account-backup-export] verify_jwt = true` in `su
 ## Media reference parser progress (2026-12-22)
 
 The Android branch now includes a strict `BackupMediaReferencePolicy` parser and unit tests. It validates the configured Supabase Storage origin, private chat bucket allowlist, sender/owner path segment, and rejects signed URL query strings, foreign origins, public buckets, and path traversal. It is not yet called by the export or Drive transfer pipeline; media bytes remain excluded. Live production currently contains zero users/messages/storage objects, so object ownership and download authorization still require tests with disposable accounts and representative uploads.
+
+
+## Streaming archive v2 implementation (2026-12-23)
+
+A separate Android `StreamingBackupArchiveCodec` now implements bounded-memory AES-256-GCM archive framing in 1 MiB chunks, with an authenticated footer that validates total chunk count and plaintext bytes. Limits are 10 GiB and 10,240 chunks. Tests cover multi-chunk round trip, wrong passphrase, tampering, truncation, and empty input. This is not yet connected to the v1 JSON export or Drive uploader; v1 remains capped at 12 MiB and media bytes remain excluded. Decryption writes into a caller-owned staging sink; the caller must discard it unless the full decode including authenticated footer returns successfully.

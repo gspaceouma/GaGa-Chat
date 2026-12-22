@@ -25,7 +25,7 @@ test("export is explicit, bounded, and fails closed", () => {
   assert.match(source, /MAX_RESPONSE_BYTES = 12 \* 1024 \* 1024/);
   assert.match(source, /if \(!response\?\.ok\)/);
   assert.match(source, /throw new Error\("One or more account-data sections could not be read safely\."/);
-  assert.match(source, /Cache-Control':?\s*["']private, no-store/);
+  assert.match(source, /"Cache-Control":\s*"private, no-store/);
 });
 
 test("messages exclude destroyed, expired, and disappearing content", () => {

@@ -2,6 +2,7 @@ package app.gagachat.core.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class SignUpRequest(
@@ -54,7 +55,7 @@ data class AuthUser(
 data class AuthIdentity(
     @SerialName("identity_id") val identityId: String? = null,
     val provider: String? = null,
-    @SerialName("identity_data") val identityData: Map<String, String>? = null,
+    @SerialName("identity_data") val identityData: JsonObject? = null,
 )
 
 @Serializable

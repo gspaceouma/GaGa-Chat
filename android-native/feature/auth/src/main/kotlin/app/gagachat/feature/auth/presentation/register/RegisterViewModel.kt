@@ -26,6 +26,7 @@ data class RegisterUiState(
     val errorMessage: String? = null,
     val isAuthenticated: Boolean = false,
     val needsOtp: Boolean = false,
+    val needsEmailConfirmation: Boolean = false,
 )
 
 @HiltViewModel
@@ -73,12 +74,7 @@ class RegisterViewModel @Inject constructor(
                     if (session.userId.isNotBlank() && session.accessToken.isNotBlank() && session.refreshToken.isNotBlank()) {
                         _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
                     } else {
-                        _state.update {
-                            it.copy(
-                                isSubmitting = false,
-                                errorMessage = "Your account was created. Check your email and confirm the verification link, then sign in. GaGa has not signed you in yet.",
-                            )
-                        }
+                        _state.update { it.copy(isSubmitting = false, needsEmailConfirmation = true) }
                     }
                 }
                 is AppResult.Failure -> _state.update {
@@ -90,6 +86,9 @@ class RegisterViewModel @Inject constructor(
     }
 
     fun consumeError() = _state.update { it.copy(errorMessage = null) }
+
+    fun consumeEmailConfirmationNavigation() =
+        _state.update { it.copy(needsEmailConfirmation = false) }
 
     private fun validateIdentifier(value: String): String? {
         val trimmed = value.trim()

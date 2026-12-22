@@ -14,7 +14,7 @@ test("paginated export derives account identity only from the verified caller JW
 test("pagination accepts only a bounded cursor, never caller-selected tables or filters", () => {
   assert.match(source, /Object\.keys\(body\)\.some\(key => key !== "cursor"\)/);
   assert.match(source, /byteLength > 512/);
-  assert.match(source, /const SECTIONS = \[/);
+  assert.match(source, /const SECTIONS: ExportSection\\[\\] = \\[/);
   assert.doesNotMatch(source, /body\.(table|columns|filters|user_id|account_id)/);
   assert.doesNotMatch(source, /rest\/v1\/\$\{body\./);
 });

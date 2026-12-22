@@ -308,32 +308,62 @@ fun MultiDeviceSettingsScreen(
 @Composable
 fun BackupRestoreSettingsScreen(
     onBack: () -> Unit,
-    vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
-    val s by vm.state.collectAsStateWithLifecycle()
     GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
         ) {
-            SettingsBanner("Backups are not end-to-end encrypted unless explicitly stated. We never claim protection that is not implemented.")
+            SettingsBanner(
+                "Google Drive backup is being prepared. No account data is uploaded from this screen yet. " +
+                    "Backup will remain disabled until account linking, encryption and restore checks are complete.",
+            )
+            SettingsGroup("GOOGLE ACCOUNT") {
+                InfoRow("Google account", "Not linked")
+                InfoRow("Backup destination", "Google Drive — private GaGa app data")
+                InfoRow("Connection status", "Not connected")
+            }
             SettingsGroup("BACKUP STATUS") {
-                InfoRow("Backup support", "Account backup is available", icon = Icons.Outlined.Backup)
-                InfoRow("Last successful backup", "Not yet backed up")
-                InfoRow("Destinations", "Your GaGa account")
-                InfoRow("Encryption", "Not end-to-end encrypted")
-                InfoRow("Size & categories", "Chats, People, Today, preferences")
+                InfoRow("Last successful backup", "No backup created")
+                InfoRow("Encryption", "Not configured — no backup data is uploaded")
+                InfoRow(
+                    "Planned coverage",
+                    "Chats, eligible media and documents, groups, profile, preferences and supported history. " +
+                        "Deleted or expired content and Today features are excluded.",
+                    icon = Icons.Outlined.Backup,
+                )
             }
-            SettingsGroup("SCHEDULE & ACTIONS") {
-                ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) }, key = "backup.schedule")
-                ComingSoonRow("Back up now", "Account backup is not implemented yet")
-                ComingSoonRow("Preview restore", "Restore is not implemented yet")
-                ComingSoonRow("Delete backup", "No backup exists to delete yet")
+            SettingsGroup("BACKUP & RESTORE") {
+                ComingSoonRow(
+                    "Link Google account",
+                    "Secure linking to your existing GaGa account is not implemented yet",
+                )
+                ComingSoonRow(
+                    "Back up now",
+                    "Unavailable until encrypted export and Google Drive authorization are implemented",
+                )
+                ComingSoonRow(
+                    "Restore backup",
+                    "Unavailable until verified, non-destructive restore is implemented",
+                )
+                ComingSoonRow(
+                    "Manage or delete backups",
+                    "No GaGa backup exists in Google Drive yet",
+                )
             }
-            SettingsGroup("RECOVERY") {
-                InfoRow("Restore progress", "No restore in progress")
-                InfoRow("Failed restore recovery", "Retry safely without data loss")
-                InfoRow("Migrate to a new phone", "Move your account to a replacement device")
+            SettingsGroup("RECOVERY & SECURITY") {
+                InfoRow(
+                    "Recovery secret",
+                    "A separate recovery secret will be required to decrypt a backup on a new device",
+                )
+                InfoRow(
+                    "Account identity",
+                    "Restore will reconnect to the same GaGa account; it will not create a second account",
+                )
+                InfoRow(
+                    "Financial records",
+                    "Wallet balances, payment state and subscription entitlements will always sync from GaGa servers",
+                )
             }
         }
     }

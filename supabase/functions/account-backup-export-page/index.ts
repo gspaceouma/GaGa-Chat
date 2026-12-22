@@ -69,6 +69,12 @@ async function authenticatedUser(authorization: string): Promise<{ id: string } 
 }
 
 type Filter = readonly [string, string];
+type ExportSection = {
+  name: string;
+  table: string;
+  columns: string;
+  filters: (userId: string, authorization: string) => Filter[] | Promise<Filter[]>;
+};
 
 function inFilter(values: string[]): string {
   return `in.(${values.map(value => `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`).join(",")})`;
@@ -117,7 +123,7 @@ async function selectDependency(
   return rows;
 }
 
-const SECTIONS = [
+const SECTIONS: ExportSection[] = [
   { name: "profile", table: "profiles", columns: "id,privacy_settings,notification_settings,created_at,updated_at", filters: (id: string) => [["id", `eq.${id}`] as Filter] },
   { name: "user_profile", table: "users", columns: "id,email,name,display_name,username,avatar,cover_image,bio,status,status_message,phone,location,website,pronouns,social_links,created_at,updated_at", filters: (id: string) => [["id", `eq.${id}`] as Filter] },
   { name: "privacy_settings", table: "privacy_settings", columns: "owner_id,last_seen,profile_photo,read_receipts,message_permission,call_permission,discovery,updated_at", filters: (id: string) => [["owner_id", `eq.${id}`] as Filter] },
@@ -206,9 +212,7 @@ Deno.serve(async (request: Request) => {
     }
     const cursor = decodeCursor(body.cursor);
     const section = SECTIONS[cursor.section];
-    const filters = "filters" in section && typeof section.filters === "function"
-      ? await section.filters(user.id, authorization)
-      : section.filters(user.id);
+    const filters = await section.filters(user.id, authorization);
     const remaining = MAX_ROWS_PER_SECTION - cursor.offset;
     const limit = Math.min(PAGE_SIZE, remaining || 1);
     const rows = await selectRows(

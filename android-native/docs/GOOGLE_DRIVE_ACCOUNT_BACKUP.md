@@ -51,7 +51,7 @@ Deleted, expired, view-once, or disappearing content must remain deleted/expired
 ## Backend and Android architecture
 
 - Android: dedicated `:feature:backup` module or settings-owned feature with a repository contract, Google Drive authorization, WorkManager scheduling, resumable upload/download, archive streaming, encryption, checksums, and restore staging.
-- Google account linking: reuse the existing Credential Manager proof helper only after implementing Supabase Auth identity linking and account-collision checks. The current helper is explicitly disabled; do not simply flip its flag.
+- Google account linking: this branch now reuses the native Credential Manager proof helper and calls Supabase GoTrue's authenticated native-ID-token linking flow with an explicit `link_identity` flag. The repository verifies the returned Supabase user ID matches the current GaGa account. The normal Google sign-in button remains disabled; production provider/manual-linking configuration and physical-device account-collision tests are still required.
 - Backend: authenticated export endpoint / Edge Function that uses the caller's JWT and explicit allowlisted per-table queries. Never expose service-role credentials to Android. Generate a manifest from verified table definitions and apply user ownership / membership filters to every row.
 - Storage: inspect bucket policies and object ownership before copying. Existing private `chat-media` and `voice-messages` buckets require authenticated downloads; public buckets still need user-ownership filtering. Do not assume every object referenced by a URL belongs to the requesting user.
 - Schema: production has legacy/unversioned tables. Capture and reconcile the actual live schema before adding backup metadata migrations; do not infer a production schema from stale migration files.
@@ -83,7 +83,7 @@ Settings → Backup & Restore:
 ## Current repository / backend findings
 
 - A Backup & Restore settings screen exists, but its action rows are explicitly marked Coming Soon; the text saying backup is available is inconsistent and must be corrected when implementation begins.
-- Google Credential Manager proof generation and Supabase Google ID-token sign-in code exist, but Google sign-in is intentionally disabled. Existing-account identity linking is not implemented.
+- Google Credential Manager proof generation and Supabase Google ID-token sign-in code exist. This branch adds existing-account identity linking for backup, while the normal Google sign-in button remains intentionally disabled. The production Supabase Google provider and manual identity-linking settings have not yet been verified.
 - Supabase Storage currently has private `chat-media` and `voice-messages` buckets, plus public media-related buckets. Their policies and per-object ownership need review before export.
 - The production schema includes `chats`, `messages`, `profiles`, `groups`, `group_members`, `friendships`, `friend_requests`, `saved_messages`, `notifications`, `call_history`, `subscriptions`, and `wallets`. This list is a starting inventory, not the complete allowlist.
 - The app architecture is local-first with Supabase as backend authority and Room as offline cache/outbox. Reinstall recovery should first restore the same GaGa identity and re-sync canonical server data, then restore device-local data from the archive.
@@ -105,7 +105,8 @@ Settings → Backup & Restore:
 - Added linked Google identity status and an explicit account-link action to Settings → Backup & Restore. This is separate from Google Drive permission; Drive authorization and same-Google-subject verification are still pending.
 - The production Supabase project still requires Google Auth provider configuration and manual identity linking to be enabled and verified. No production auth settings were changed by this code work.
 
-- The encryption primitive is not yet connected to archive serialization, Room export, Supabase export, Google Drive authorization, upload scheduling, or restore. The feature remains disabled.
+- Added a Google Drive authorization flow using the narrow `drive.file` scope plus OIDC email/subject verification. It checks that the selected Drive account has the same stable Google subject as the identity linked to the GaGa account, then finds or creates a visible `GaGa Chat Backups` folder. This path still requires physical-device verification.
+- The encryption primitive is not yet connected to archive serialization, Room export, Supabase export, upload scheduling, or restore. Drive authorization currently prepares the destination only; it does not upload account data. The feature remains disabled.
 
 ## Live production schema audit (2026-12-22)
 

@@ -33,7 +33,7 @@ export function parseOwnedPrivateMediaReference(value, expectedOrigin, senderId)
   try {
     for (const encoded of encodedSegments) {
       const decoded = decodeURIComponent(encoded);
-      if (!decoded || decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\\\") || decoded.includes("\\0")) return null;
+      if (!decoded || decoded === "." || decoded === ".." || decoded.includes("/") || decoded.includes("\\") || decoded.includes("\0")) return null;
       segments.push(decoded);
     }
   } catch {

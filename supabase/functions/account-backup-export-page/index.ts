@@ -209,9 +209,36 @@ Deno.serve(async (request: Request) => {
   if (!user) return response({ error: "Sign in to GaGa again before creating an account backup." }, 401);
 
   try {
-    const bodyText = await request.text();
-    if (new TextEncoder().encode(bodyText).byteLength > 512) {
+    const declaredBodyLength = Number(request.headers.get("Content-Length") ?? "0");
+    if (Number.isFinite(declaredBodyLength) && declaredBodyLength > 512) {
       return response({ error: "Pagination request is too large." }, 413);
+    }
+    let bodyText = "";
+    if (request.body) {
+      const reader = request.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > 512) {
+            await reader.cancel();
+            return response({ error: "Pagination request is too large." }, 413);
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const bodyBytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bodyBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      bodyText = new TextDecoder("utf-8", { fatal: true }).decode(bodyBytes);
     }
     const body = bodyText ? JSON.parse(bodyText) : {};
     if (!body || typeof body !== "object" || Array.isArray(body) ||

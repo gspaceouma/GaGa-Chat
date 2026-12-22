@@ -62,7 +62,7 @@ class OtpViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSending = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSending = false) }
             }
         }
     }
@@ -92,7 +92,7 @@ class OtpViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isVerifying = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isVerifying = false) }
             }
         }
     }
@@ -114,7 +114,7 @@ class OtpViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isResending = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isResending = false) }
             }
         }
     }

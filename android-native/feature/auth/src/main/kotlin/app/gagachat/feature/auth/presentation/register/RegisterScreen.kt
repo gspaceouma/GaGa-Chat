@@ -101,7 +101,7 @@ fun RegisterRoute(
             )
             Spacer(Modifier.height(GagaDimens.space4))
             Text(
-                text = "Use an email you can access. Your profile can be completed after sign-up.",
+                text = "Verify your phone with an SMS code, or use email as an alternative. Your profile can be completed after sign-up.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),

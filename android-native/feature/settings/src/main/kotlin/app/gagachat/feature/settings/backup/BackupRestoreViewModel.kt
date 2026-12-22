@@ -20,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.client.request.delete
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
@@ -27,6 +28,7 @@ import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +45,8 @@ import kotlinx.serialization.json.put
 import javax.inject.Inject
 import java.io.File
 
+data class DriveBackupItem(val id: String, val name: String, val sizeBytes: Long?, val modifiedTime: String?)
+
 data class BackupRestoreUiState(
     val isLoading: Boolean = true,
     val isLinking: Boolean = false,
@@ -50,6 +54,9 @@ data class BackupRestoreUiState(
     val isCreatingBackup: Boolean = false,
     val lastBackupName: String? = null,
     val lastBackupBytes: Long? = null,
+    val backups: List<DriveBackupItem> = emptyList(),
+    val isLoadingBackups: Boolean = false,
+    val deletingBackupId: String? = null,
     val googleAccount: LinkedGoogleAccount? = null,
     val driveAuthorized: Boolean = false,
     val driveEmail: String? = null,
@@ -68,11 +75,14 @@ private data class GoogleDriveFile(
     val id: String,
     val name: String? = null,
     val mimeType: String? = null,
+    val size: String? = null,
+    val modifiedTime: String? = null,
 )
 
 @Serializable
 private data class GoogleDriveFileList(
     val files: List<GoogleDriveFile> = emptyList(),
+    val nextPageToken: String? = null,
 )
 
 @HiltViewModel
@@ -259,6 +269,7 @@ class BackupRestoreViewModel @Inject constructor(
                 val folder = findOrCreateBackupFolder(accessToken)
                 driveAccessToken = accessToken
                 driveFolderId = folder.id
+                refreshDriveBackups()
                 _state.value = _state.value.copy(
                     isAuthorizingDrive = false,
                     driveAuthorized = true,
@@ -305,6 +316,90 @@ class BackupRestoreViewModel @Inject constructor(
                 },
             )
         }.body()
+    }
+
+    /** Load only GaGa backup archives in the app-created Drive folder. */
+    fun refreshDriveBackups() {
+        val token = driveAccessToken
+        val folderId = driveFolderId
+        if (token.isNullOrBlank() || folderId.isNullOrBlank()) return
+        if (_state.value.isLoadingBackups) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isLoadingBackups = true)
+            try {
+                val found = mutableListOf<DriveBackupItem>()
+                var pageToken: String? = null
+                var pageCount = 0
+                do {
+                    require(pageCount++ < MAX_DRIVE_LIST_PAGES) { "Google Drive returned too many backup pages." }
+                    val response = httpClient.get(DRIVE_FILES_URL) {
+                        header(HttpHeaders.Authorization, "Bearer $token")
+                        parameter("q", "'$folderId' in parents and mimeType = '$BACKUP_MIME_TYPE' and trashed = false")
+                        parameter("spaces", "drive")
+                        parameter("pageSize", 100)
+                        parameter("orderBy", "modifiedTime desc")
+                        parameter("fields", "nextPageToken,files(id,name,mimeType,size,modifiedTime)")
+                        pageToken?.let { parameter("pageToken", it) }
+                    }.body<GoogleDriveFileList>()
+                    response.files.forEach { file ->
+                        if (file.id.isNotBlank() && file.mimeType == BACKUP_MIME_TYPE &&
+                            file.name?.endsWith(".gagabackup") == true
+                        ) {
+                            found += DriveBackupItem(
+                                id = file.id,
+                                name = file.name,
+                                sizeBytes = file.size?.toLongOrNull(),
+                                modifiedTime = file.modifiedTime,
+                            )
+                        }
+                    }
+                    pageToken = response.nextPageToken
+                } while (!pageToken.isNullOrBlank())
+                _state.value = _state.value.copy(backups = found)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                _state.value = _state.value.copy(
+                    message = "GaGa could not load the backup list from Google Drive. Reconnect Drive and try again.",
+                )
+            } finally {
+                _state.value = _state.value.copy(isLoadingBackups = false)
+            }
+        }
+    }
+
+    /** Delete only a listed GaGa archive after the user confirms in the UI. */
+    fun deleteDriveBackup(fileId: String) {
+        val token = driveAccessToken
+        val folderId = driveFolderId
+        val listed = _state.value.backups.any { it.id == fileId }
+        if (token.isNullOrBlank() || folderId.isNullOrBlank() || !listed ||
+            !fileId.matches(Regex("[A-Za-z0-9_-]{10,}")) ||
+            _state.value.deletingBackupId != null
+        ) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(deletingBackupId = fileId, message = null)
+            try {
+                val response = httpClient.delete("$DRIVE_FILES_URL/$fileId") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                }
+                require(response.status == HttpStatusCode.NoContent || response.status == HttpStatusCode.OK) {
+                    "Google Drive did not confirm deletion."
+                }
+                _state.value = _state.value.copy(
+                    backups = _state.value.backups.filterNot { it.id == fileId },
+                    message = "The selected GaGa backup was deleted from Google Drive.",
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                _state.value = _state.value.copy(
+                    message = "GaGa could not delete that backup. Refresh the list and try again.",
+                )
+            } finally {
+                _state.value = _state.value.copy(deletingBackupId = null)
+            }
+        }
     }
 
     /**
@@ -422,6 +517,7 @@ class BackupRestoreViewModel @Inject constructor(
                     lastBackupBytes = archiveBytes,
                     message = "Encrypted backup uploaded to Google Drive. Keep your recovery passphrase safe; Google sign-in alone cannot decrypt it.",
                 )
+                refreshDriveBackups()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Throwable) {
@@ -450,5 +546,6 @@ class BackupRestoreViewModel @Inject constructor(
         const val BACKUP_UPLOAD_ENABLED = false
         const val BACKUP_FOLDER_NAME = "GaGa Chat Backups"
         const val FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
+        const val MAX_DRIVE_LIST_PAGES = 10
     }
 }

@@ -84,8 +84,13 @@ internal class PaginatedBackupExportClient(
                 "GaGa could not safely retrieve the next account backup page."
             }
 
-            val root = runCatching { Json.parseToJsonElement(request.bodyAsText()).jsonObject }
+            val responseText = request.bodyAsText()
+            val root = runCatching { Json.parseToJsonElement(responseText).jsonObject }
                 .getOrElse { throw IllegalStateException("The account backup page was not valid JSON.") }
+            require(root.string("format") == "gaga-account-backup-page" && root.int("schema_version") == 1) {
+                "The account backup page format is unsupported."
+            }
+            require(root.int("page_size") == PAGE_SIZE) { "The account backup page size changed unexpectedly." }
             val accountId = root.string("account_id")
             require(accountId == expectedAccountId) { "The export account identity changed during pagination." }
 
@@ -101,10 +106,13 @@ internal class PaginatedBackupExportClient(
             val sectionComplete = root.boolean("section_complete")
             val exportComplete = root.boolean("complete")
             val nextCursor = root["next_cursor"]?.let { element ->
-                if (element is kotlinx.serialization.json.JsonNull) null else element.jsonPrimitive.content
+                if (element == kotlinx.serialization.json.JsonNull) null else element.jsonPrimitive.content
             }
 
             require(rows.size <= PAGE_SIZE) { "The account export page exceeded its row limit." }
+            require(section == "messages" || mediaManifest.isEmpty()) {
+                "A non-message section unexpectedly included media references."
+            }
             if (!sectionComplete) {
                 require(rows.size == PAGE_SIZE && !nextCursor.isNullOrBlank()) {
                     "The account export page ended before the section was complete."

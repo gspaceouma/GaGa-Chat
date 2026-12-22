@@ -94,3 +94,25 @@ Settings → Backup & Restore:
 - Do not store backups in a public Supabase bucket.
 - Do not treat Google login as a replacement for the existing GaGa account ID.
 - Do not promise "entire account backup" until every in-scope table, object bucket, and local-only data source is inventoried and tested.
+
+## Implementation progress (2026-12-22)
+
+- Corrected the Android Backup & Restore screen so it no longer claims backup is available, does not offer a nonfunctional schedule toggle, and explicitly excludes the deferred Today feature set.
+- Added an Android AES-256-GCM chunk-encryption primitive using a fresh 96-bit nonce per chunk, archive-and-index authenticated associated data, and PBKDF2-HMAC-SHA256 (600,000 iterations) for the current portable recovery-key derivation.
+- Added unit tests for round-trip decryption, wrong recovery passphrase, ciphertext tampering, and archive/chunk binding. These tests still require CI execution before the primitive is considered validated.
+- The encryption primitive is not yet connected to archive serialization, Room export, Supabase export, Google Drive authorization, upload scheduling, or restore. The feature remains disabled.
+
+## Live production schema audit (2026-12-22)
+
+A read-only inspection of the connected production database found 97 public tables, all with Row Level Security enabled. RLS being enabled is not, by itself, approval to export a table: the backup implementation must still use explicit per-table allowlists, explicit columns, caller-scoped filters, and tests proving that another user's rows cannot enter the archive.
+
+High-risk schema details discovered:
+- `messages` contains `destroyed`, `expires_at`, and disappearing-message fields. Expired, destroyed, view-once, or disappearing content must never be restored.
+- `chats` contains `lock_value`; this field must not be included in an archive. Chat drafts require an explicit `draft_user_id = auth.uid()` ownership check.
+- `call_history` contains signaling/room/diagnostic fields. Export only a reviewed, user-visible call-history projection; exclude signaling, room identifiers, heartbeat and diagnostic payloads.
+- `call_signaling`, `presence`, `typing`, `qr_sessions`, `user_devices`, idempotency records, and Play Integrity challenge/verdict records are operational/security data, not backup content.
+- Wallet and payment tables remain server-authoritative and must not be restored from an archive.
+- Today-related tables and features are excluded from this launch scope, including `today_preferences`, `gaga_daily_records`, `gaga_daily_contributions`, `daily_challenges`, `challenge_participations`, and action-related preferences.
+- Storage bucket policies and object-level ownership are not yet fully audited; media export remains blocked until that audit is complete.
+
+No production schema, RLS policy, storage object, or user data was changed by this audit.

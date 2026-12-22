@@ -68,7 +68,19 @@ class RegisterViewModel @Inject constructor(
                 displayName = current.displayName.trim(),
             )
             when (result) {
-                is AppResult.Success -> _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                is AppResult.Success -> {
+                    val session = result.data
+                    if (session.userId.isNotBlank() && session.accessToken.isNotBlank() && session.refreshToken.isNotBlank()) {
+                        _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                    } else {
+                        _state.update {
+                            it.copy(
+                                isSubmitting = false,
+                                errorMessage = "Your account was created. Check your email and confirm the verification link, then sign in. GaGa has not signed you in yet.",
+                            )
+                        }
+                    }
+                }
                 is AppResult.Failure -> _state.update {
                     it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
                 }

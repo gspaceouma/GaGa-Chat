@@ -57,20 +57,23 @@ internal class BackupMediaDownloader(
         val channel = response.bodyAsChannel()
         val buffer = ByteArray(COPY_BUFFER_BYTES)
         var total = 0L
-        while (true) {
-            val read = channel.readAvailable(buffer, 0, buffer.size)
-            if (read < 0) break
-            if (read == 0) continue
-            total += read
-            require(total <= maxBytes) { "The media object exceeds the backup size limit." }
-            destination.write(buffer, 0, read)
+        try {
+            while (true) {
+                val read = channel.readAvailable(buffer, 0, buffer.size)
+                if (read < 0) break
+                if (read == 0) continue
+                total += read
+                require(total <= maxBytes) { "The media object exceeds the backup size limit." }
+                destination.write(buffer, 0, read)
+            }
+            require(declaredLength == null || declaredLength == total) {
+                "The media object transfer was incomplete."
+            }
+            destination.flush()
+            total
+        } finally {
+            buffer.fill(0)
         }
-        buffer.fill(0)
-        require(declaredLength == null || declaredLength == total) {
-            "The media object transfer was incomplete."
-        }
-        destination.flush()
-        total
     }
 
     private fun buildObjectUrl(storageUrl: String, bucket: String, objectPath: String): String {

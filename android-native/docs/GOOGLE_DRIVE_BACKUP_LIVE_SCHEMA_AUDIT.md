@@ -52,3 +52,27 @@ A candidate is not automatically included. Each table must have an explicit colu
 ## Status
 
 This is a read-only audit snapshot, not a final export allowlist. No production schema, RLS policy, storage object or user data was changed.
+
+## Storage audit snapshot
+
+The connected project currently has these ten buckets:
+
+| Bucket | Visibility | Backup treatment |
+| --- | --- | --- |
+| `avatars` | Public | Candidate only when the object is the user's current profile image or explicitly referenced by an authorized account record. |
+| `chat-media` | Private | Candidate for accessible chat attachments after message expiry/deletion and membership checks. |
+| `voice-messages` | Private | Same chat authorization and expiry checks as chat media. |
+| `gaga-view-once` | Private | Exclude entirely; view-once content must never be archived or restored. |
+| `media`, `posts`, `stories`, `reels` | Public | Public readability is not proof of account ownership. Include only when the owning record and user permissions are established. |
+| `gaga-app-releases`, `gaga-private-builds` | Public / private | GaGa distribution artifacts, not user account data; exclude. |
+
+The `storage.objects` RLS policy set includes:
+- Public read for `avatars`, `posts`, `stories`, `reels`, and `media`.
+- Chat-media read for private `chat-media` and `voice-messages` objects through `gaga_private.can_read_chat_media(bucket_id, name)`.
+- An active-session guard and a regional-policy guard.
+
+The inspected `can_read_chat_media` helper permits access when the current user owns the object path or when the object is referenced by a non-destroyed message in a chat the user can read. The helper does not itself enforce message `expires_at` or all disappearing-message expiry semantics. The backup exporter must independently exclude expired/disappearing content even when Storage would still authorize a download.
+
+For public buckets, a public URL or successful download is not enough to establish that an object belongs in this user's backup. Resolve ownership from the corresponding account record and include only explicitly authorized references. Never enumerate a public bucket and copy its contents wholesale.
+
+This is an initial policy/metadata audit. It does not yet prove every object path convention or every owner-record relationship, so media export remains disabled.

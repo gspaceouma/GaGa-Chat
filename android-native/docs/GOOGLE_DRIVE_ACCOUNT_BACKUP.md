@@ -122,3 +122,8 @@ High-risk schema details discovered:
 - Storage bucket policies and object-level ownership are not yet fully audited; media export remains blocked until that audit is complete.
 
 No production schema, RLS policy, storage object, or user data was changed by this audit.
+
+
+## Export endpoint progress
+
+A draft caller-JWT-only export endpoint now exists in the branch. It uses fixed table and column allowlists, derives the account ID from the verified Supabase JWT, applies caller RLS, and fails closed on a section error. It is not deployed. Media bytes, resumable export, Android encryption integration, and restore remain incomplete. See `android-native/docs/GOOGLE_DRIVE_BACKUP_EXPORT_V1.md`.

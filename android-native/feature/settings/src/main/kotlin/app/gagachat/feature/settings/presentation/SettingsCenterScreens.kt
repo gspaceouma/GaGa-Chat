@@ -370,8 +370,8 @@ fun BackupRestoreSettingsScreen(
                 backupState.lastBackupBytes?.let { InfoRow("Latest archive size", "${it / 1024} KB") }
                 InfoRow(
                     "Planned coverage",
-                    "Account records, eligible message text, groups, profile, preferences and supported history. " +
-                        "Media bytes, deleted or expired content and Today features are excluded.",
+                    "Account records, groups, profile, preferences, supported history and eligible private chat/voice media. " +
+                        "Deleted, expired and unsupported public media are excluded.",
                     icon = Icons.Outlined.Backup,
                 )
             }

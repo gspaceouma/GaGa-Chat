@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,6 +44,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.feature.settings.backup.BackupRestoreViewModel
+import app.gagachat.feature.settings.backup.DriveBackupItem
 import app.gagachat.core.ui.theme.GagaDimens
 
 /*
@@ -324,6 +327,7 @@ fun BackupRestoreSettingsScreen(
     val context = LocalContext.current
     var recoveryPassphrase by remember { mutableStateOf("") }
     var recoveryPassphraseConfirmation by remember { mutableStateOf("") }
+    var backupPendingDeletion by remember { mutableStateOf<DriveBackupItem?>(null) }
     val driveAuthorizationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
@@ -340,7 +344,7 @@ fun BackupRestoreSettingsScreen(
         ) {
             SettingsBanner(
                 "Backups are encrypted on this device before upload. Google sign-in alone cannot decrypt them. " +
-                    "Media files are not included yet, and restore is not available.",
+                    "Eligible private chat and voice media are included; restore is not available yet.",
             )
             SettingsGroup("GOOGLE ACCOUNT") {
                 val googleAccountLabel = if (backupState.isLoading) {
@@ -443,10 +447,36 @@ fun BackupRestoreSettingsScreen(
                     "Restore backup",
                     "Unavailable until verified, non-destructive restore is implemented",
                 )
-                ComingSoonRow(
-                    "Manage or delete backups",
-                    "No GaGa backup exists in Google Drive yet",
-                )
+                if (backupState.driveAuthorized) {
+                    Button(
+                        onClick = { vm.refreshDriveBackups() },
+                        enabled = !backupState.isLoadingBackups && backupState.deletingBackupId == null,
+                    ) {
+                        Text(if (backupState.isLoadingBackups) "Refreshing backups…" else "Refresh backup list")
+                    }
+                    if (backupState.backups.isEmpty() && !backupState.isLoadingBackups) {
+                        Text("No GaGa backup archives were found in this Drive folder.")
+                    }
+                    backupState.backups.forEach { backup ->
+                        Column(Modifier.padding(vertical = GagaDimens.space8)) {
+                            Text(backup.name)
+                            Text(
+                                backup.sizeBytes?.let { "${it / (1024 * 1024)} MB" } ?: "Size unavailable",
+                            )
+                            Button(
+                                onClick = { backupPendingDeletion = backup },
+                                enabled = backupState.deletingBackupId == null,
+                            ) {
+                                Text(if (backupState.deletingBackupId == backup.id) "Deleting…" else "Delete backup")
+                            }
+                        }
+                    }
+                } else {
+                    ComingSoonRow(
+                        "Manage or delete backups",
+                        "Connect the verified Google Drive account to view its GaGa backup archives",
+                    )
+                }
             }
             SettingsGroup("RECOVERY & SECURITY") {
                 InfoRow(
@@ -455,7 +485,7 @@ fun BackupRestoreSettingsScreen(
                 )
                 InfoRow(
                     "Backup coverage",
-                    "Account records and eligible message text are included. Media bytes and documents are not included yet.",
+                    "Eligible account records, message history and private chat/voice media are included. Unsupported public media is excluded.",
                 )
                 InfoRow(
                     "Account identity",
@@ -464,6 +494,26 @@ fun BackupRestoreSettingsScreen(
                 InfoRow(
                     "Financial records",
                     "Wallet balances, payment state and subscription entitlements will always sync from GaGa servers",
+                )
+            }
+            backupPendingDeletion?.let { backup ->
+                AlertDialog(
+                    onDismissRequest = { backupPendingDeletion = null },
+                    title = { Text("Delete this GaGa backup?") },
+                    text = {
+                        Text("This permanently deletes ${backup.name} from your Google Drive. It cannot be restored from GaGa after deletion.")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                vm.deleteDriveBackup(backup.id)
+                                backupPendingDeletion = null
+                            },
+                        ) { Text("Delete") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { backupPendingDeletion = null }) { Text("Cancel") }
+                    },
                 )
             }
         }

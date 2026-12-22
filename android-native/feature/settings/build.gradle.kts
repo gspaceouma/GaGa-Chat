@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":feature:auth"))
     implementation(project(":feature:calls")) // Preview real GaGa ringtone/ringback in Notifications settings.
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.ktor.client.core)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.play.services.auth)

@@ -332,7 +332,7 @@ fun BackupRestoreSettingsScreen(
                         else -> "Verified: ${backupState.googleAccount.email}",
                     },
                 )
-                InfoRow("Backup destination", "Google Drive — private GaGa app data")
+                InfoRow("Backup destination", "Google Drive — GaGa Chat Backups folder")
                 InfoRow("Connection status", "Not connected")
             }
             SettingsGroup("BACKUP STATUS") {

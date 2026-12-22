@@ -216,6 +216,40 @@ class SupabaseAuthApi @Inject constructor(
         }.body()
     }
 
+    /** Verifies the email proof issued specifically for a new account. */
+    suspend fun verifySignupOtp(email: String, proof: String): TokenResponse {
+        val parsed = parseEmailLinkProof(proof)
+        if (parsed.tokenHash != null) {
+            require(parsed.host == java.net.URI(config.authUrl).host && parsed.type == "signup") {
+                "Use the account confirmation link sent by GaGa"
+            }
+        }
+        return client.post("${config.authUrl}/verify") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("type", "signup")
+                if (parsed.tokenHash != null) put("token_hash", parsed.tokenHash)
+                else {
+                    put("email", email.trim())
+                    put("token", proof.trim())
+                }
+            })
+        }.body()
+    }
+
+    /** Resends Supabase's account-confirmation email, not a passwordless login email. */
+    suspend fun resendSignupConfirmation(email: String) {
+        client.post("${config.authUrl}/resend") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("type", "signup")
+                put("email", email.trim())
+            })
+        }
+    }
+
     suspend fun updatePassword(accessToken: String, password: String) {
         client.put("${config.authUrl}/user") {
             header("apikey", config.anonKey)

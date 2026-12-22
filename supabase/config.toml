@@ -427,6 +427,9 @@ enabled = true
 # JWT would never be presented, so gateway verification would block it.
 # `supabase/tests/test_function_auth_posture.py` enforces this list.
 
+[functions.account-backup-export]
+verify_jwt = true
+
 [functions.chain-wallet]
 verify_jwt = true
 

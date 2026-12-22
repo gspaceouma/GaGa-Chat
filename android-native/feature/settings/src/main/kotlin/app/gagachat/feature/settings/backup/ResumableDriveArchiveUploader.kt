@@ -97,6 +97,6 @@ internal class ResumableDriveArchiveUploader(
         const val DEFAULT_CHUNK_BYTES = 8 * 1024 * 1024
         const val BACKUP_MIME_TYPE = "application/vnd.gagachat.backup"
         val ALLOWED_UPLOAD_HOSTS = setOf("www.googleapis.com", "content.googleapis.com")
-        val FILE_ID_REGEX = Regex("\\"id\\"\\s*:\\s*\\"([^\\"]+)\\"")
+        val FILE_ID_REGEX = Regex(""""id"\s*:\s*"([^"]+)"""")
     }
 }

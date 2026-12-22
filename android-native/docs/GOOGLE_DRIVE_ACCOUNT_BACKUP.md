@@ -211,3 +211,18 @@ No Storage bucket, object, policy, database row, or production setting was modif
 - A regression test now protects the reviewed projections: chat lock secrets (`lock_value`, `lock_type`, `chat_locked`, invite codes) and call transport/diagnostic fields (`signaling`, `room_id`, `diagnostics`, heartbeat timestamps) must remain excluded.
 - This schema check does not prove row-level isolation. The production tables currently contain no account/chat/message fixtures, so cross-account export behavior and real Storage object downloads still require controlled test accounts and sample media objects.
 - PR #63's latest Android validation workflow passed, including compilation, matching-key artifact signing, checksums, and its configured development release gate. The workflow ran with `GAGA_PRODUCTION_RELEASE=false`; its own report says Play Store/App Signing account validation remains required. This is not a Play-ready release certification.
+
+
+## Paginated export endpoint (implementation draft)
+
+A separate `account-backup-export-page` Edge Function now provides bounded account export pages:
+
+- Fixed server-side section order and explicit table/column projections; the client can submit only the opaque pagination cursor, never a table name, account ID, filter, or projection.
+- Page size is 250 rows, with a 5,000-row per-section safety ceiling. Stable per-table ordering is declared. A one-row overflow probe prevents silently treating a section over the ceiling as complete.
+- Every page re-verifies the caller through Supabase Auth and uses the same caller JWT for PostgREST reads, preserving RLS. Group and message sections derive their parent IDs from caller-visible memberships/chats, and message exclusions for destroyed, expired, disappearing, and view-once content remain in force.
+- The message page includes only a reference manifest for eligible private chat media. It does not download media bytes or authorize access to an object.
+- Request bodies are limited to 512 bytes and accept only the cursor field. Cursor values control pagination, not identity or authorization; the Android client must consume only the returned cursor, enforce exact section/offset order, reject repeats/gaps, and discard the staged export if a page is missing.
+- The endpoint is explicitly configured with `verify_jwt = true`, but it has **not been deployed** and is not yet called by Android. The existing connected Android export still calls the legacy single-response endpoint and remains capped at 12 MiB.
+- Pagination is not a transactional database snapshot. A later integration must surface the export window and handle concurrent changes conservatively; this endpoint must not be used to claim a perfectly consistent point-in-time snapshot.
+
+Validation added: static security tests cover caller-JWT identity, bounded cursor input, fixed projections/order, dependent parent lookup, message exclusions, and overflow behavior. CI results for these new commits are pending.

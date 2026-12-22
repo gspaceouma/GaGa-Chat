@@ -40,6 +40,8 @@ test("rejects malformed paths and encoded path traversal", () => {
   assert.equal(parseOwnedPrivateMediaReference(origin + "/storage/v1/object/public/chat-media/../other.jpg", origin, sender), null);
   assert.equal(parseOwnedPrivateMediaReference(origin + "/storage/v1/object/public/chat-media/" + sender + "/%2e%2e/secret", origin, sender), null);
   assert.equal(parseOwnedPrivateMediaReference(origin + "/storage/v1/object/public/chat-media/" + sender + "/%2Fetc", origin, sender), null);
+  assert.equal(parseOwnedPrivateMediaReference(origin + "/storage/v1/object/public/chat-media/" + sender + "/%5Cetc", origin, sender), null);
+  assert.equal(parseOwnedPrivateMediaReference(origin + "/storage/v1/object/public/chat-media/" + sender + "/%00secret", origin, sender), null);
 });
 
 test("manifest deduplicates objects and retains each eligible message reference", () => {

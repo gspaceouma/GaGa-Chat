@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Devices
@@ -316,6 +322,8 @@ fun BackupRestoreSettingsScreen(
 ) {
     val backupState by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var recoveryPassphrase by remember { mutableStateOf("") }
+    var recoveryPassphraseConfirmation by remember { mutableStateOf("") }
     val driveAuthorizationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
     ) { result ->
@@ -331,8 +339,8 @@ fun BackupRestoreSettingsScreen(
                 .padding(bottom = GagaDimens.space32),
         ) {
             SettingsBanner(
-                "Google Drive backup is being prepared. No account data is uploaded from this screen yet. " +
-                    "Backup will remain disabled until account linking, encryption and restore checks are complete.",
+                "Backups are encrypted on this device before upload. Google sign-in alone cannot decrypt them. " +
+                    "Media files are not included yet, and restore is not available.",
             )
             SettingsGroup("GOOGLE ACCOUNT") {
                 val googleAccountLabel = if (backupState.isLoading) {
@@ -350,8 +358,12 @@ fun BackupRestoreSettingsScreen(
                 )
             }
             SettingsGroup("BACKUP STATUS") {
-                InfoRow("Last successful backup", "No backup created")
-                InfoRow("Encryption", "Not configured — no backup data is uploaded")
+                InfoRow("Last successful backup", backupState.lastBackupName ?: "No backup created")
+                InfoRow(
+                    "Encryption",
+                    if (backupState.lastBackupName != null) "AES-256-GCM encrypted before upload" else "AES-256-GCM · recovery passphrase required",
+                )
+                backupState.lastBackupBytes?.let { InfoRow("Latest archive size", "${it / 1024} KB") }
                 InfoRow(
                     "Planned coverage",
                     "Chats, eligible media and documents, groups, profile, preferences and supported history. " +
@@ -385,10 +397,48 @@ fun BackupRestoreSettingsScreen(
                 if (backupState.message != null) {
                     SettingsNote(backupState.message!!)
                 }
-                ComingSoonRow(
-                    "Back up now",
-                    "Unavailable until encrypted export and Google Drive authorization are implemented",
-                )
+                if (backupState.driveAuthorized) {
+                    Text(
+                        "Create a recovery passphrase of at least 12 characters. Store it somewhere safe outside this device. If you lose it, GaGa cannot decrypt your backup.",
+                    )
+                    OutlinedTextField(
+                        value = recoveryPassphrase,
+                        onValueChange = { recoveryPassphrase = it.take(256) },
+                        label = { Text("Recovery passphrase") },
+                        singleLine = true,
+                        enabled = !backupState.isCreatingBackup,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    OutlinedTextField(
+                        value = recoveryPassphraseConfirmation,
+                        onValueChange = { recoveryPassphraseConfirmation = it.take(256) },
+                        label = { Text("Confirm recovery passphrase") },
+                        singleLine = true,
+                        enabled = !backupState.isCreatingBackup,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    Button(
+                        onClick = {
+                            val first = recoveryPassphrase.toCharArray()
+                            val second = recoveryPassphraseConfirmation.toCharArray()
+                            recoveryPassphrase = ""
+                            recoveryPassphraseConfirmation = ""
+                            vm.createEncryptedBackup(first, second)
+                        },
+                        enabled = !backupState.isCreatingBackup &&
+                            recoveryPassphrase.length >= 12 &&
+                            recoveryPassphrase == recoveryPassphraseConfirmation,
+                    ) {
+                        Text(if (backupState.isCreatingBackup) "Creating encrypted backup…" else "Back up now")
+                    }
+                } else {
+                    ComingSoonRow(
+                        "Back up now",
+                        "Connect the verified Google Drive account to enable encrypted export",
+                    )
+                }
                 ComingSoonRow(
                     "Restore backup",
                     "Unavailable until verified, non-destructive restore is implemented",
@@ -401,7 +451,11 @@ fun BackupRestoreSettingsScreen(
             SettingsGroup("RECOVERY & SECURITY") {
                 InfoRow(
                     "Recovery secret",
-                    "A separate recovery secret will be required to decrypt a backup on a new device",
+                    "Your recovery passphrase is never uploaded or stored by GaGa. You must keep it to restore on another device.",
+                )
+                InfoRow(
+                    "Backup coverage",
+                    "Account records and eligible message text are included. Media bytes and documents are not included yet.",
                 )
                 InfoRow(
                     "Account identity",

@@ -32,7 +32,7 @@ class ResumableDriveArchiveUploaderTest {
                     headersOf(HttpHeaders.ContentType, "application/json"),
                 )
             }
-        })
+        }) { expectSuccess = true }
         try {
             val result = ResumableDriveArchiveUploader(client, 256 * 1024)
                 .upload("https://www.googleapis.com/upload/drive/v3/files?upload_id=test", "drive-token", archive)

@@ -1,40 +1,90 @@
 package app.gagachat.feature.settings.backup
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.LinkedGoogleAccount
 import app.gagachat.feature.auth.presentation.login.GoogleCredentialSignIn
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 
 data class BackupRestoreUiState(
     val isLoading: Boolean = true,
     val isLinking: Boolean = false,
+    val isAuthorizingDrive: Boolean = false,
     val googleAccount: LinkedGoogleAccount? = null,
+    val driveAuthorized: Boolean = false,
+    val driveEmail: String? = null,
     val message: String? = null,
+)
+
+@Serializable
+private data class GoogleDriveUserInfo(
+    val sub: String,
+    val email: String? = null,
+    @SerialName("email_verified") val emailVerified: Boolean? = null,
+)
+
+@Serializable
+private data class GoogleDriveFile(
+    val id: String,
+    val name: String? = null,
+    val mimeType: String? = null,
+)
+
+@Serializable
+private data class GoogleDriveFileList(
+    val files: List<GoogleDriveFile> = emptyList(),
 )
 
 @HiltViewModel
 class BackupRestoreViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val httpClient: HttpClient,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupRestoreUiState())
     val state = _state.asStateFlow()
+
+    // OAuth access tokens are intentionally memory-only. They are never written
+    // to DataStore, Room, logs, or the GaGa backend.
+    private var driveAccessToken: String? = null
+    private var driveFolderId: String? = null
 
     init {
         refreshGoogleAccount()
     }
 
     fun refreshGoogleAccount() {
-        if (_state.value.isLinking) return
+        if (_state.value.isLinking || _state.value.isAuthorizingDrive) return
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, message = null)
             when (val result = authRepository.getLinkedGoogleAccount()) {
@@ -91,5 +141,169 @@ class BackupRestoreViewModel @Inject constructor(
                 _state.value = _state.value.copy(isLinking = false, isLoading = false)
             }
         }
+    }
+
+    /**
+     * Requests only drive.file plus OIDC identity scopes. The user must explicitly
+     * start this action; GaGa never asks for general Drive access.
+     */
+    fun requestDriveAuthorization(
+        context: Context,
+        launchResolution: (IntentSenderRequest) -> Unit,
+    ) {
+        if (_state.value.googleAccount == null || _state.value.isAuthorizingDrive) return
+        val activity = context.findActivity()
+        if (activity == null) {
+            _state.value = _state.value.copy(message = "Open Backup & Restore from an active GaGa screen to connect Drive.")
+            return
+        }
+        val request = AuthorizationRequest.builder()
+            .setRequestedScopes(
+                listOf(
+                    Scope(DRIVE_FILE_SCOPE),
+                    Scope("openid"),
+                    Scope("email"),
+                ),
+            )
+            .build()
+        _state.value = _state.value.copy(isAuthorizingDrive = true, message = null)
+        Identity.getAuthorizationClient(activity).authorize(request)
+            .addOnSuccessListener { result ->
+                if (result.hasResolution()) {
+                    val pendingIntent = result.pendingIntent
+                    if (pendingIntent == null) {
+                        _state.value = _state.value.copy(
+                            isAuthorizingDrive = false,
+                            message = "Google did not return a Drive permission request. Try again.",
+                        )
+                    } else {
+                        launchResolution(IntentSenderRequest.Builder(pendingIntent.intentSender).build())
+                    }
+                } else {
+                    verifyDriveAccount(activity, result.accessToken)
+                }
+            }
+            .addOnFailureListener {
+                _state.value = _state.value.copy(
+                    isAuthorizingDrive = false,
+                    message = "Google Drive permission was not granted. No GaGa data was uploaded.",
+                )
+            }
+    }
+
+    fun handleDriveAuthorizationResult(
+        context: Context,
+        resultIntent: Intent?,
+        resultOk: Boolean,
+    ) {
+        val activity = context.findActivity()
+        if (!resultOk || resultIntent == null) {
+            _state.value = _state.value.copy(
+                isAuthorizingDrive = false,
+                message = "Google Drive permission was cancelled. No GaGa data was uploaded.",
+            )
+            return
+        }
+        if (activity == null) {
+            _state.value = _state.value.copy(
+                isAuthorizingDrive = false,
+                message = "GaGa could not complete Google Drive authorization.",
+            )
+            return
+        }
+        try {
+            val result = Identity.getAuthorizationClient(activity)
+                .getAuthorizationResultFromIntent(resultIntent)
+            verifyDriveAccount(activity, result.accessToken)
+        } catch (_: Throwable) {
+            _state.value = _state.value.copy(
+                isAuthorizingDrive = false,
+                message = "Google Drive authorization could not be verified.",
+            )
+        }
+    }
+
+    private fun verifyDriveAccount(activity: Activity, accessToken: String?) {
+        if (accessToken.isNullOrBlank()) {
+            _state.value = _state.value.copy(
+                isAuthorizingDrive = false,
+                message = "Google did not provide a Drive access token. Try again.",
+            )
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val linked = _state.value.googleAccount
+                    ?: error("Link a Google identity to GaGa before connecting Drive.")
+                val expectedSubject = linked.subject
+                    ?: error("The linked Google identity has no stable subject. Relink Google before continuing.")
+                val info = httpClient.get(USER_INFO_URL) {
+                    header("Authorization", "Bearer $accessToken")
+                }.body<GoogleDriveUserInfo>()
+                require(info.emailVerified == true) { "The selected Google email is not verified." }
+                require(info.sub == expectedSubject) {
+                    "The selected Drive account does not match the Google account linked to GaGa."
+                }
+                val folder = findOrCreateBackupFolder(accessToken)
+                driveAccessToken = accessToken
+                driveFolderId = folder.id
+                _state.value = _state.value.copy(
+                    isAuthorizingDrive = false,
+                    driveAuthorized = true,
+                    driveEmail = info.email,
+                    message = "Google Drive connected. The GaGa Chat Backups folder is ready.",
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                _state.value = _state.value.copy(
+                    isAuthorizingDrive = false,
+                    driveAuthorized = false,
+                    driveEmail = null,
+                    message = when {
+                        failure.message?.contains("does not match") == true ->
+                            "This is a different Google account. Connect the same verified Google account you linked to GaGa."
+                        else -> "Google Drive could not be verified or the GaGa Chat Backups folder could not be created. Check Drive API access and try again."
+                    },
+                )
+            }
+        }
+    }
+
+    private suspend fun findOrCreateBackupFolder(accessToken: String): GoogleDriveFile {
+        val query = "name = '$BACKUP_FOLDER_NAME' and mimeType = '$FOLDER_MIME_TYPE' and trashed = false"
+        val existing = httpClient.get(DRIVE_FILES_URL) {
+            header("Authorization", "Bearer $accessToken")
+            parameter("q", query)
+            parameter("spaces", "drive")
+            parameter("pageSize", 10)
+            parameter("fields", "files(id,name,mimeType)")
+        }.body<GoogleDriveFileList>().files.firstOrNull()
+        if (existing != null) return existing
+
+        return httpClient.post("$DRIVE_FILES_URL?fields=id,name,mimeType") {
+            header("Authorization", "Bearer $accessToken")
+            contentType(ContentType.Application.Json)
+            setBody(
+                buildJsonObject {
+                    put("name", BACKUP_FOLDER_NAME)
+                    put("mimeType", FOLDER_MIME_TYPE)
+                    put("parents", JsonArray(listOf(JsonPrimitive("root"))))
+                },
+            )
+        }.body()
+    }
+
+    private fun Context.findActivity(): Activity? =
+        generateSequence(this) { current -> (current as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>()
+            .firstOrNull()
+
+    private companion object {
+        const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+        const val USER_INFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
+        const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
+        const val BACKUP_FOLDER_NAME = "GaGa Chat Backups"
+        const val FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
     }
 }

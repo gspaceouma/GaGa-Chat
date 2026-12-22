@@ -47,6 +47,8 @@ interface AuthRepository {
     suspend fun signIn(email: String?, phone: String?, password: String): AppResult<AuthSession>
     /** Native Google Credential Manager token exchanged by Supabase Auth. */
     suspend fun signInWithGoogle(idToken: String, nonce: String): AppResult<AuthSession>
+    /** Links Google to the current GaGa user without changing that user's ID. */
+    suspend fun linkGoogleIdentity(idToken: String, nonce: String): AppResult<AuthSession>
     suspend fun signUp(
         email: String?,
         phone: String?,
@@ -170,6 +172,46 @@ class DefaultAuthRepository @Inject constructor(
                 authApi.signInWithGoogleIdToken(idToken, nonce).toSession()
             }
         }
+
+    /**
+     * Adds a Google identity to the currently authenticated GaGa user. The
+     * current user ID is checked before the refreshed session is persisted, so
+     * a provider response can never silently switch the account on this device.
+     */
+    override suspend fun linkGoogleIdentity(
+        idToken: String,
+        nonce: String,
+    ): AppResult<AuthSession> = withContext(dispatchers.io) {
+        val beforeRefresh = sessionStore.load()
+            ?: return@withContext AppResult.Failure(AppError.Unauthorized("Sign in before linking Google."))
+        when (val refreshed = validateAndRefresh()) {
+            is AppResult.Failure -> return@withContext refreshed
+            is AppResult.Success -> Unit
+        }
+        val current = sessionStore.load()
+            ?: return@withContext AppResult.Failure(AppError.Unauthorized("Your GaGa session has ended."))
+        if (current.userId != beforeRefresh.userId) {
+            return@withContext AppResult.Failure(AppError.Unauthorized("GaGa account changed. Sign in again."))
+        }
+        try {
+            val linked = authApi.linkGoogleIdentityWithIdToken(
+                idToken = idToken,
+                nonce = nonce,
+                currentAccessToken = current.accessToken,
+            ).toSession()
+            if (linked.userId.isBlank() || linked.userId != current.userId) {
+                return@withContext AppResult.Failure(
+                    AppError.Unauthorized("Google could not be linked to this GaGa account."),
+                )
+            }
+            sessionStore.save(linked)
+            _sessionFlow.value = linked
+            AppResult.Success(linked)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
 
     override suspend fun signUp(
         email: String?,

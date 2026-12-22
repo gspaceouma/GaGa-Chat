@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -107,6 +108,46 @@ fun RegisterRoute(
             )
             Spacer(Modifier.height(GagaDimens.space24))
 
+            Text(
+                text = "Create your account with phone",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(GagaDimens.space8))
+            GagaTextField(
+                value = state.displayName,
+                onValueChange = viewModel::onDisplayNameChange,
+                label = "Display name",
+                leadingIcon = Icons.Outlined.Person,
+                isError = state.displayNameError != null,
+                errorText = state.displayNameError,
+                imeAction = ImeAction.Next,
+                enabled = !state.isSubmitting,
+            )
+            Spacer(Modifier.height(GagaDimens.space12))
+            GagaTextField(
+                value = state.phoneNumber,
+                onValueChange = viewModel::onPhoneNumberChange,
+                label = "Phone number with country code",
+                leadingIcon = Icons.Outlined.Phone,
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Done,
+                enabled = !state.isSubmitting,
+            )
+            Spacer(Modifier.height(GagaDimens.space8))
+            GagaPrimaryButton(
+                text = "Create account with SMS OTP",
+                onClick = { viewModel.continueWithPhoneOtp { onNavigateToOtp(it, "phone") } },
+                loading = state.isSubmitting,
+                enabled = state.phoneNumber.isNotBlank() && state.displayName.isNotBlank(),
+            )
+            Spacer(Modifier.height(GagaDimens.space24))
+            Text(
+                text = "Or create an account with email",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(GagaDimens.space8))
             GagaTextField(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,

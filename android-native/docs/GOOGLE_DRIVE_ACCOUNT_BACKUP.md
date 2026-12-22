@@ -173,3 +173,12 @@ Backup media inclusion rules:
 
 No Storage bucket, object, policy, database row, or production setting was modified during this audit. Media bytes remain excluded from the current export and the Android upload gate remains disabled. The next implementation stage must extend the archive format and transfer pipeline to support encrypted media entries and large-account streaming; the current 12 MiB JSON export limit and JSON-only archive payload are insufficient for this purpose.
 
+
+
+## Media reference validation implementation (2026-12-22)
+
+- Added `BackupMediaReferencePolicy`, a strict Android-side parser for durable Supabase Storage references. It accepts only HTTPS URLs from the configured Storage origin, the private `chat-media` / `voice-messages` buckets, and owner-first or legacy `messages/<owner-id>/...` paths whose owner matches the source message sender.
+- It rejects foreign origins, public buckets, query strings/fragments (including signed URL tokens), malformed owner IDs, encoded/traversal path segments, and unsupported bucket names.
+- Added unit tests for valid owner paths, legacy paths, foreign origins, public buckets, owner mismatch, signed URL query rejection, and traversal attempts.
+- This parser is a validation primitive only; it does not download media and is not yet wired into the export/upload flow. Each object must still be fetched with the caller JWT so Storage RLS and regional/session checks run at transfer time. Media bytes remain excluded and the Drive upload gate remains disabled.
+- The connected production project currently has zero users, chats, messages, and objects in `chat-media`, `voice-messages`, `avatars`, and `gaga-view-once`. Consequently, no real object sample or two-account media-access test can be performed against this empty project; use dedicated disposable test accounts and objects before enabling media transfer.

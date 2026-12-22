@@ -100,7 +100,7 @@ internal class ResumableDriveArchiveUploader(
                             if (attempt >= MAX_RETRIES) {
                                 error("Google Drive temporarily rejected the resumable upload after retries.")
                             }
-                            delay(RETRY_BASE_DELAY_MS shl attempt)
+                            delay(RETRY_BASE_DELAY_MS * (1 shl attempt))
                             attempt++
                         } else {
                             accepted = candidate

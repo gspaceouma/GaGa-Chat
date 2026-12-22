@@ -137,3 +137,39 @@ A draft caller-JWT-only export endpoint now exists in the branch. It uses fixed 
 - The UI asks for a recovery passphrase and confirmation, explains that Google sign-in cannot decrypt the archive, and discloses that media bytes/documents are not included.
 - The implementation is deliberately gated by BACKUP_UPLOAD_ENABLED = false. Do not enable this flag until production endpoint deployment, two-account isolation tests, Android build/tests, and physical-device Google/Drive tests pass.
 - The archive limit remains 12 MiB of plaintext. Large-account export needs a paginated/streamed export design before production use.
+
+## Live media and Storage ownership audit (2026-12-22)
+
+The live project was identified from the checked-in Android CI backend configuration and confirmed through the connected Supabase project listing: `zgahmufhyiioewsxotjr` (GaGa Chat Production, `ACTIVE_HEALTHY`, Seoul region). The audit was read-only.
+
+Live Storage inventory:
+- `chat-media`: private; 100 MiB object limit; image, video, audio, and document MIME allow-list.
+- `voice-messages`: private; 25 MiB object limit; audio MIME allow-list.
+- `avatars`, `media`, `posts`, `stories`, and `reels`: public buckets. Their public status does not establish that every object belongs to the requesting account.
+- `gaga-app-releases` and `gaga-private-builds`: application distribution/build storage, not account backup data.
+- `gaga-view-once`: private ephemeral media; explicitly excluded from backup.
+
+The live `storage.objects` policy set includes:
+- Public SELECT only for `avatars`, `posts`, `stories`, `reels`, and `media`.
+- Authenticated SELECT for `chat-media` and `voice-messages` through `gaga_private.can_read_chat_media(bucket_id,name)`.
+- Restrictive active-session and regional-policy guards. Chat-media reads additionally pass the conversation-membership / object-owner check.
+- No broad public SELECT policy remains for the two private chat buckets.
+
+The live chat-media authorization function recognizes the current owner-first path shape and a legacy `messages/<sender-id>/...` shape. The Android Storage client generates deterministic object paths as `<userId>/<uploadId>.<extension>`; upload policies require the first path segment to equal the authenticated user's ID. Message-linked reads require the stored object path to match the message sender and the requester to be a participant in a non-destroyed message's chat, subject to regional authorization. The Android client stores durable `/object/public/...` URL strings for compatibility, then resolves private-bucket URLs to short-lived signed URLs; the URL prefix is not evidence that the bucket is public.
+
+Live inventory counts at audit time:
+- `storage.objects`: 0 objects across all buckets.
+- `public.messages`: 0 rows.
+- No live media references were available to validate actual object naming, MIME metadata, original filenames, or message-to-object joins. Therefore, the path and authorization rules above are code/policy-derived, not validated against a populated production sample.
+
+Backup media inclusion rules:
+1. Only consider `chat-media` and `voice-messages` objects referenced by an eligible exported message (or another explicitly reviewed account-owned record).
+2. Parse only exact URLs from the configured production Supabase Storage origin and the two allowlisted private bucket names. Reject foreign origins, public bucket names, malformed paths, query-string tricks, and unsupported URL forms.
+3. Re-authorize each object at export time with the caller's JWT through the existing Storage policy; do not use a service-role bypass or trust the path prefix alone.
+4. Require the message row to pass the export's existing eligibility rules (not destroyed, expired, disappearing, or view-once) and ensure the object path's owner matches the referenced message sender.
+5. Keep object metadata and source record IDs in a manifest, but never persist signed URLs or bearer tokens in the archive. Mint short-lived signed URLs only for the immediate download, and discard them afterward.
+6. Do not enumerate or copy all objects from public buckets. Avatar/feed media requires a separate owner-reference audit before it can be included.
+7. Treat missing objects, authorization failures, expired references, and ambiguous ownership as explicit exclusions; do not silently substitute a URL or broaden access.
+
+No Storage bucket, object, policy, database row, or production setting was modified during this audit. Media bytes remain excluded from the current export and the Android upload gate remains disabled. The next implementation stage must extend the archive format and transfer pipeline to support encrypted media entries and large-account streaming; the current 12 MiB JSON export limit and JSON-only archive payload are insufficient for this purpose.
+

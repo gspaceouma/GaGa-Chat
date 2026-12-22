@@ -1,0 +1,96 @@
+# GaGa Google Account Backup & Restore
+
+Status: implementation specification / staged feature branch. This document is not a claim that backup is already live.
+
+## Product outcome
+
+A user can link and verify a Google account from GaGa, create a private full-account backup in that user's Google Drive, see backup status/history, and restore supported data on a replacement device. Google identity linking is separate from GaGa phone/email authentication: the existing Supabase Auth user ID remains the permanent GaGa identity.
+
+## Storage decision
+
+Use the user's Google Drive `appDataFolder` as the initial destination. It is private to GaGa, does not clutter the user's visible Drive, and uses the user's own Drive quota. Request the narrow `drive.appdata` OAuth scope only after the user explicitly enables backup. Do not request broad Drive file access.
+
+The Google account must be verified and linked to the existing GaGa account before a backup is created. Never create a second GaGa identity simply because the user selected another Google account. If the Google email is already attached to a different GaGa user, stop and require explicit account recovery/linking; never merge accounts silently.
+
+## Security model
+
+- Google sign-in/linking proves control of the selected Google identity. It is not itself encryption.
+- Encrypt backup contents on-device before upload using authenticated encryption (AES-256-GCM), unique random nonce per encrypted chunk, and a versioned manifest.
+- A portable recovery secret / backup passphrase is required to decrypt on a new device. Derive the wrapping key with a reviewed memory-hard KDF (Argon2id where supported; otherwise a documented, calibrated PBKDF2-HMAC-SHA256 fallback). Never upload the raw recovery secret or encryption key.
+- Store only KDF parameters, salt, nonce, ciphertext, checksum, schema version, and non-sensitive manifest metadata in Drive.
+- Use Android Keystore to protect local cached key material; do not assume Keystore keys can move to another phone.
+- Exclude passwords, Supabase access/refresh tokens, OTPs, Google tokens, service-role keys, FCM/device tokens, wallet PIN hashes, call signaling, ephemeral presence/typing, and other credentials/secrets.
+- Require explicit confirmation before restore. Restore must be staged, validated, idempotent, and non-destructive. Never overwrite server-authoritative financial state or merge a second person's identity into the current account.
+
+## Data coverage
+
+The export inventory must be generated from the live production schema and the client data model, not guessed from old migrations. Expected categories include:
+
+1. GaGa account/profile fields and user-owned profile preferences.
+2. Chats, accessible message history, saved messages, reactions, replies, pinned/archived/muted state, and user-owned chat preferences.
+3. Groups/circles the user belongs to, membership metadata, and group settings visible to that user.
+4. Friendships, pending requests, blocks, and user-managed contact metadata, respecting privacy and current permissions.
+5. User-visible notification history and call history.
+6. User settings, appearance, privacy, notification, accessibility, language, and storage preferences.
+7. User-owned media and documents, plus media referenced by accessible conversations when the current user is authorized to read it. Preserve MIME type, original name, timestamps, and hashes.
+8. Offline-only drafts and unsent outbox items only when they are safe to export; mark pending sends clearly and never replay automatically without user confirmation.
+9. A read-only wallet/subscription history export for reference only. Live balances, entitlements, payment state, PIN hashes, and financial ledgers remain server-authoritative and are never restored from a client backup.
+
+Deleted, expired, view-once, or disappearing content must remain deleted/expired and must not be resurrected by restore. Ephemeral and security-sensitive records are excluded.
+
+## Restore behavior
+
+- Re-authenticate to the same GaGa account first (phone/email/linked Google).
+- Verify the selected Google identity matches the identity linked to that GaGa user.
+- Decrypt and validate the manifest, signature/checksum, schema version, owner ID, and archive bounds before importing anything.
+- Default to restoring local preferences, offline-only drafts, and local cache metadata; server records re-sync from Supabase using the same immutable GaGa user ID.
+- Offer a separate export/import pathway for account portability only if backend policy and RLS permit it. Do not replay historical messages, wallet transactions, subscriptions, or group membership as new writes.
+- Show a preview (backup date, size, categories, media count) and progress; support pause/resume, retry, and rollback of the local restore staging area.
+- After restore, run normal delta sync and reconcile with server timestamps/tombstones.
+
+## Backend and Android architecture
+
+- Android: dedicated `:feature:backup` module or settings-owned feature with a repository contract, Google Drive authorization, WorkManager scheduling, resumable upload/download, archive streaming, encryption, checksums, and restore staging.
+- Google account linking: reuse the existing Credential Manager proof helper only after implementing Supabase Auth identity linking and account-collision checks. The current helper is explicitly disabled; do not simply flip its flag.
+- Backend: authenticated export endpoint / Edge Function that uses the caller's JWT and explicit allowlisted per-table queries. Never expose service-role credentials to Android. Generate a manifest from verified table definitions and apply user ownership / membership filters to every row.
+- Storage: inspect bucket policies and object ownership before copying. Existing private `chat-media` and `voice-messages` buckets require authenticated downloads; public buckets still need user-ownership filtering. Do not assume every object referenced by a URL belongs to the requesting user.
+- Schema: production has legacy/unversioned tables. Capture and reconcile the actual live schema before adding backup metadata migrations; do not infer a production schema from stale migration files.
+- Observability: record backup start/completion/failure, size, duration, item counts and schema version without logging message content, media URLs, tokens, or secrets.
+
+## UX
+
+Settings → Backup & Restore:
+- Google account: Not linked / Verified [masked email] / Reconnect.
+- Backup destination: Google Drive (GaGa private app data).
+- Last backup, size, included categories, and status.
+- Back up now; automatic backup (off/daily/weekly; Wi-Fi only default); pause/resume.
+- Restore backup with preview and explicit confirmation.
+- Manage backups / delete backup.
+- Recovery secret setup and confirmation, with a clear warning that Google account access alone cannot decrypt a protected archive.
+- Clear distinction between cloud-synced GaGa data and the encrypted portable backup.
+
+## Release gates
+
+1. Verify Google OAuth configuration for debug, release, and Play App Signing certificates; verify consent screen and privacy disclosures.
+2. Implement and test Supabase identity linking without changing the existing GaGa user ID.
+3. Audit all production tables, RLS policies, and storage bucket policies; produce a reviewed allowlist and data classification.
+4. Implement export manifest and ownership tests before enabling any backup button.
+5. Implement chunked encrypted archive and resumable Drive transfer; test large accounts, low storage, network loss, and app process death.
+6. Test restore to a clean device, wrong Google account, wrong recovery secret, corrupted archive, old schema version, duplicate restore, deleted/expired messages, and account switching.
+7. Complete privacy policy, Google OAuth disclosures, data deletion behavior, and Play Data Safety updates.
+8. Keep feature visibly disabled until the complete end-to-end test suite passes on physical devices.
+
+## Current repository / backend findings
+
+- A Backup & Restore settings screen exists, but its action rows are explicitly marked Coming Soon; the text saying backup is available is inconsistent and must be corrected when implementation begins.
+- Google Credential Manager proof generation and Supabase Google ID-token sign-in code exist, but Google sign-in is intentionally disabled. Existing-account identity linking is not implemented.
+- Supabase Storage currently has private `chat-media` and `voice-messages` buckets, plus public media-related buckets. Their policies and per-object ownership need review before export.
+- The production schema includes `chats`, `messages`, `profiles`, `groups`, `group_members`, `friendships`, `friend_requests`, `saved_messages`, `notifications`, `call_history`, `subscriptions`, and `wallets`. This list is a starting inventory, not the complete allowlist.
+- The app architecture is local-first with Supabase as backend authority and Room as offline cache/outbox. Reinstall recovery should first restore the same GaGa identity and re-sync canonical server data, then restore device-local data from the archive.
+
+## Important non-goals
+
+- Do not use Gmail inbox or email attachments as backup storage.
+- Do not store backups in a public Supabase bucket.
+- Do not treat Google login as a replacement for the existing GaGa account ID.
+- Do not promise "entire account backup" until every in-scope table, object bucket, and local-only data source is inventoried and tested.

@@ -252,8 +252,22 @@ class DefaultAuthRepository @Inject constructor(
         password: String,
         displayName: String?,
     ): AppResult<AuthSession> = withContext(dispatchers.io) {
-        // Fresh sign-up ⇒ a brand-new account that must complete profile setup once.
-        runAuth(newAccount = true) { authApi.signUpWithPassword(email, phone, password, displayName).toSession() }
+        // Supabase email confirmation may return a user without issuing a session.
+        // Never persist an empty-token "session" or mark that account authenticated.
+        try {
+            val session = authApi.signUpWithPassword(email, phone, password, displayName).toSession()
+            if (session.userId.isBlank() || session.accessToken.isBlank() || session.refreshToken.isBlank()) {
+                return@withContext AppResult.Success(session)
+            }
+            sessionStore.save(session)
+            onboardingPreferences.markPending(session.userId)
+            _sessionEndedReason.value = null
+            _sessionFlow.value = session
+            AppResult.Success(session)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
     }
 
     override suspend fun sendOtp(email: String?, phone: String?, redirectTo: String?): AppResult<Unit> =

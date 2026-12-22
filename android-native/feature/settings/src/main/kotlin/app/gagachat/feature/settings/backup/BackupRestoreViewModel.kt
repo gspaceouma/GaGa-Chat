@@ -344,20 +344,22 @@ class BackupRestoreViewModel @Inject constructor(
                     "The GaGa session is not valid. Sign in again."
                 }
 
-                exportBytes = httpClient.post("${supabaseConfig.functionsUrl}/account-backup-export") {
+                val plaintextBytes = httpClient.post("${supabaseConfig.functionsUrl}/account-backup-export") {
                     header("apikey", supabaseConfig.anonKey)
                     header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
                     contentType(ContentType.Application.Json)
                     setBody(buildJsonObject { put("request", "account-backup-export-v1") })
-                }.body()
+                }.body<ByteArray>()
+                exportBytes = plaintextBytes
 
-                encryptedArchive = BackupArchiveCodec.encode(exportBytes, passphrase)
+                val archiveBytes = BackupArchiveCodec.encode(plaintextBytes, passphrase)
+                encryptedArchive = archiveBytes
                 val fileName = "GaGa-Backup-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())}.gagabackup"
 
                 val uploadSession = httpClient.post(DRIVE_UPLOAD_URL) {
                     header(HttpHeaders.Authorization, "Bearer $driveToken")
                     header("X-Upload-Content-Type", BACKUP_MIME_TYPE)
-                    header("X-Upload-Content-Length", encryptedArchive.size.toString())
+                    header("X-Upload-Content-Length", archiveBytes.size.toString())
                     contentType(ContentType.Application.Json)
                     parameter("uploadType", "resumable")
                     parameter("fields", "id,name,mimeType,size")
@@ -373,14 +375,14 @@ class BackupRestoreViewModel @Inject constructor(
                     ?: error("Google Drive did not return a resumable upload session.")
                 val savedFile = httpClient.put(uploadUrl) {
                     header(HttpHeaders.Authorization, "Bearer $driveToken")
-                    header(HttpHeaders.ContentLength, encryptedArchive.size.toString())
-                    contentType(ContentType.Application.OctetStream)
-                    setBody(encryptedArchive)
+                    header(HttpHeaders.ContentLength, archiveBytes.size.toString())
+                    contentType(ContentType.parse(BACKUP_MIME_TYPE))
+                    setBody(archiveBytes)
                 }.body<GoogleDriveFile>()
 
                 _state.value = _state.value.copy(
                     lastBackupName = savedFile.name ?: fileName,
-                    lastBackupBytes = encryptedArchive.size,
+                    lastBackupBytes = archiveBytes.size,
                     message = "Encrypted backup uploaded to Google Drive. Keep your recovery passphrase safe; Google sign-in alone cannot decrypt it.",
                 )
             } catch (cancelled: CancellationException) {

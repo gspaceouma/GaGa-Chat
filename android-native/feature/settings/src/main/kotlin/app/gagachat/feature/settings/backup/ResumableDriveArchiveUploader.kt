@@ -52,6 +52,7 @@ internal class ResumableDriveArchiveUploader(
         // 308 and retryable HTTP responses back into response values for handling.
         val totalBytes = encryptedArchive.length()
         var offset = 0L
+        var noProgressCount = 0
         RandomAccessFile(encryptedArchive, "r").use { file ->
             while (offset < totalBytes) {
                 val count = minOf(chunkBytes.toLong(), totalBytes - offset).toInt()
@@ -122,6 +123,15 @@ internal class ResumableDriveArchiveUploader(
                         }
                         require(confirmedOffset >= offset) {
                             "Google Drive reported an upload offset behind the current chunk."
+                        }
+                        if (confirmedOffset == offset) {
+                            if (noProgressCount >= MAX_RETRIES) {
+                                error("Google Drive did not accept any bytes after repeated resumable upload attempts.")
+                            }
+                            delay(RETRY_BASE_DELAY_MS * (1 shl noProgressCount))
+                            noProgressCount++
+                        } else {
+                            noProgressCount = 0
                         }
                         offset = confirmedOffset
                     }

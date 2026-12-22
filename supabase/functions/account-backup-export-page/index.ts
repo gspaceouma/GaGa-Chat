@@ -7,6 +7,7 @@ const PAGE_SIZE = 250;
 const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS_PER_SECTION = 5000;
 const MAX_DEPENDENCY_ROWS = 5000;
+const MAX_FILTER_IDS = 100;
 const TIMEOUT_MS = 12_000;
 const ORDER_BY_TABLE: Record<string, string> = {
   profiles: "id.asc",
@@ -154,6 +155,7 @@ const SECTIONS: ExportSection[] = [
   { name: "groups", table: "groups", columns: "id,name,description,avatar,created_by,is_public,created_at,updated_at,circle_type,announcements_only", filters: async (id: string, auth: string) => {
     const memberships = await selectDependency(auth, "group_members", "group_id", [["user_id", `eq.${id}`]]);
     const ids = [...new Set(memberships.map(row => row.group_id).filter((value): value is string => typeof value === "string"))];
+    if (ids.length > MAX_FILTER_IDS) throw new Error("Group membership index exceeds the safe filter window.");
     return ids.length ? [["id", inFilter(ids)] as Filter] : [["id", "eq.00000000-0000-4000-8000-000000000000"] as Filter];
   } },
   { name: "messages", table: "messages", columns: "id,chat_id,sender_id,content,type,media_url,media_urls,read,edited,reply_to,reactions,forwarded_from,disappearing_timer,created_at,updated_at,expires_at", filters: async (id: string, auth: string) => {
@@ -164,6 +166,7 @@ const SECTIONS: ExportSection[] = [
     const settingsByChat = new Map(settings.map(row => [String(row.chat_id), Number(row.disappearing_seconds ?? 0)]));
     const ids = chats.filter(row => Number(row.disappearing_messages ?? 0) === 0 && Number(settingsByChat.get(String(row.id)) ?? 0) === 0)
       .map(row => row.id).filter((value): value is string => typeof value === "string");
+    if (ids.length > MAX_FILTER_IDS) throw new Error("Chat membership index exceeds the safe filter window.");
     if (!ids.length) return [["chat_id", "eq.__no_eligible_chat__"] as Filter];
     const now = new Date().toISOString();
     return [

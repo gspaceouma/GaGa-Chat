@@ -1,9 +1,14 @@
 # GaGa Chat — Backend Setup & Completion
 
-This document records the full end-to-end audit of the live Supabase backend
-(`https://fcjgbbmfqdkucfpqjxae.supabase.co`) performed against every REST,
-Auth, Storage and Realtime operation the native Android app performs, the bugs
-that were found, and exactly how to finish the backend setup.
+This document contains a historical end-to-end audit of the legacy Supabase
+project (`fcjgbbmfqdkucfpqjxae`) and the setup checklist for the current
+designated production project (`zgahmufhyiioewsxotjr`).
+
+**Important:** the historical REST/Auth/Storage/Realtime test results below do
+not certify the new production project. Re-run `backend_probe.sh` only after
+the production project has been reconciled and disposable test accounts are
+approved. The Android source of truth is
+`android-native/ci/backend-public.json`.
 
 The audit is reproducible: run `backend_probe.sh` from the repository root. It
 signs up two throwaway users and exercises every endpoint the app uses, printing
@@ -11,7 +16,7 @@ signs up two throwaway users and exercises every endpoint the app uses, printing
 
 ---
 
-## 1. What the audit found
+## 1. Historical audit findings — legacy project only
 
 ### 1.1 Working correctly (no action needed)
 
@@ -38,7 +43,7 @@ signs up two throwaway users and exercises every endpoint the app uses, printing
 
 ---
 
-## 2. Applying the database migration
+## 2. Legacy migration history (reference only)
 
 > **STATUS: ✅ ALREADY APPLIED.** The migration in
 > `supabase/migrations/20260925000100_backend_completion.sql` has been applied to
@@ -60,7 +65,7 @@ The migration is **idempotent** — it is safe to run repeatedly.
 ### Option B — Supabase CLI
 
 ```bash
-supabase link --project-ref fcjgbbmfqdkucfpqjxae
+supabase link --project-ref zgahmufhyiioewsxotjr
 supabase db push
 ```
 
@@ -95,7 +100,7 @@ order (see `core/network/build.gradle.kts`):
 
 ```properties
 sdk.dir=/path/to/android-sdk
-SUPABASE_URL=https://fcjgbbmfqdkucfpqjxae.supabase.co
+SUPABASE_URL=https://zgahmufhyiioewsxotjr.supabase.co
 SUPABASE_ANON_KEY=<anon key>
 SUPABASE_STORAGE_BUCKET=chat-media
 ```

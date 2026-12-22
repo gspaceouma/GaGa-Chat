@@ -33,7 +33,7 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
     sums = ''.join(f'{digest}  {name}\n' for name, digest in hashes.items())
     (directory / 'SHA256SUMS.txt').write_text(sums)
     (directory / 'signature-verification.txt').write_text(report)
-    public_base = f'https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/{version}/'
+    public_base = f'https://zgahmufhyiioewsxotjr.supabase.co/storage/v1/object/public/gaga-app-releases/{version}/'
     manifest = json.loads((ROOT / 'hosting/public/app-updates/android.json').read_text())
     assert code >= manifest['latestVersionCode'], 'Refusing version rollback'
     manifest.update(latestVersionName=version, latestVersionCode=code,

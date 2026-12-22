@@ -15,7 +15,7 @@ removed; the Android app is the single app publish target.
 | **Version** | 2.11.2 (versionCode 93) |
 | **Min / target SDK** | 26 / 36 |
 | **Language / UI** | Kotlin 2.0, Jetpack Compose (Material 3) |
-| **Backend** | Supabase (`fcjgbbmfqdkucfpqjxae`) + Firebase (Messaging / Analytics / Crashlytics) |
+| **Backend** | Supabase (`zgahmufhyiioewsxotjr`) + Firebase (Messaging / Analytics / Crashlytics) |
 | **Calling** | LiveKit (WebRTC SFU); signalling over Supabase Realtime; server-issued tokens |
 
 ## Layout
@@ -76,7 +76,8 @@ bump them together with the app version on every release.
 ## Backend
 
 The Android app talks directly to Supabase (PostgREST + Realtime + Storage +
-GoTrue) and to Firebase Cloud Messaging. The only custom server component is the
-`livekit-token` edge function, which authenticates the caller, verifies call
-membership, and mints a short-lived room-scoped LiveKit JWT so the LiveKit API
-secret never ships inside the APK.
+GoTrue) and to Firebase Cloud Messaging. Supabase Edge Functions provide server-side workflows including LiveKit token issuance,
+Firebase push dispatch, call lifecycle support, account deletion, media retention,
+view-once media, translation, transcription, link previews, and wallet/card integrations.
+The `livekit-token` function authenticates the caller, verifies call membership, and
+mints a short-lived room-scoped LiveKit JWT so the LiveKit API secret never ships inside the APK.

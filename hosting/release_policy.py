@@ -3,7 +3,7 @@ import re
 from urllib.parse import urlparse
 
 REPOSITORIES = {"gspaceouma/GaGa", "omarouma/GaGa", "gspaceouma/GaGa-Chat"}
-RELEASE_HOST = "fcjgbbmfqdkucfpqjxae.supabase.co"
+RELEASE_HOST = "zgahmufhyiioewsxotjr.supabase.co"
 
 
 def validate_artifact_url(url, version, extension):

@@ -44,7 +44,7 @@ class PrivateRepositoryReleaseTest(unittest.TestCase):
             manifest = json.loads(path.read_text())
             validate_manifest(manifest)
             self.assertEqual(manifest['channels']['play'], play)
-            self.assertEqual(manifest['channels']['apk']['url'], 'https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.21/GaGa-2.8.21-release.apk')
+            self.assertEqual(manifest['channels']['apk']['url'], 'https://zgahmufhyiioewsxotjr.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.21/GaGa-2.8.21-release.apk')
             self.assertNotIn('artifacts', manifest)
             # The client needs the signing certificate to detect a key rotation.
             # It must be written from the digest verified against the APK, never

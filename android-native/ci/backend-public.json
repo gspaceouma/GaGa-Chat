@@ -1,6 +1,6 @@
 {
-  "SUPABASE_URL": "https://fcjgbbmfqdkucfpqjxae.supabase.co",
-  "SUPABASE_ANON_KEY": "sb_publishable__A7rrB7-EmNnt9b_GSDaNQ_SAhSrJmv",
+  "SUPABASE_URL": "https://zgahmufhyiioewsxotjr.supabase.co",
+  "SUPABASE_ANON_KEY": "sb_publishable_DlNzMLT1jTJCblQPuNEepw_VEvxn8p6",
   "firebase": {
     "google_app_id": "1:685284450078:android:5c09355b760faa9fa5730f",
     "google_api_key": "AIzaSyAUiTgnC9jP4hNUwOzvWB5iGa6SyAlSoVI",
@@ -48,7 +48,7 @@
     "app_name": "GaGa",
     "platform": "Android"
   },
-  "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjamdiYm1mcWRrdWNmcHFqeGFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNTYyOTAsImV4cCI6MjEwMjgzMjI5MH0.aB0eNNa9O8Kzg6dXJoF-ccJhXzz0t0bRchO6j6rupMs",
+  "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpnYWhtdWZoeWlpb2V3c3hvdGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MjU4NDcsImV4cCI6MjExMzMwMTg0N30.tgqRV8UDhwXVuhOOwA5H6UuASc28n7GR3HtVx5tOam0",
   "firebase_capabilities": {
     "plan": "spark",
     "fcm": true,

@@ -15,7 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.Icons
@@ -366,8 +366,8 @@ fun BackupRestoreSettingsScreen(
                 backupState.lastBackupBytes?.let { InfoRow("Latest archive size", "${it / 1024} KB") }
                 InfoRow(
                     "Planned coverage",
-                    "Chats, eligible media and documents, groups, profile, preferences and supported history. " +
-                        "Deleted or expired content and Today features are excluded.",
+                    "Account records, eligible message text, groups, profile, preferences and supported history. " +
+                        "Media bytes, deleted or expired content and Today features are excluded.",
                     icon = Icons.Outlined.Backup,
                 )
             }

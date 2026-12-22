@@ -146,7 +146,7 @@ Deno.serve(async (request: Request) => {
       selectOwnedRows(authorization, "saved_messages", "id,user_id,message_id,chat_id,sender_id,content,type,media_url,saved_at", [["user_id", `eq.${userId}`]]),
       selectOwnedRows(authorization, "message_drafts", "id,chat_id,user_id,draft_text,reply_to,created_at,updated_at", [["user_id", `eq.${userId}`]]),
       selectOwnedRows(authorization, "notifications", "id,user_id,type,title,body,read,actor_id,created_at,from_id", [["user_id", `eq.${userId}`]]),
-      selectOwnedRows(authorization, "call_history", "id,chat_id,caller_id,callee_id,type,status,duration,started_at,ended_at,created_at,end_reason,call_quality", [["or", `(caller_id.eq.${userId},callee_id.eq.${userId})`]]),
+      selectOwnedRows(authorization, "call_history", "id,chat_id,caller_id,callee_id,type,status,duration,started_at,ended_at,created_at,end_reason,call_quality", [["or", `(caller_id.eq.${userId},callee_id.eq.${userId},participant_ids.cs.{${userId}})`]]),
       selectOwnedRows(authorization, "scheduled_messages", "id,chat_id,sender_id,content,type,media_url,media_urls,reply_to,scheduled_for,status,sent_message_id,created_at,updated_at", [["sender_id", `eq.${userId}`]]),
     ]);
 

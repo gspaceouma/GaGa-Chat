@@ -8,7 +8,7 @@ A user can link and verify a Google account from GaGa, create a private full-acc
 
 ## Storage decision
 
-Use the user's Google Drive `appDataFolder` as the initial destination. It is private to GaGa, does not clutter the user's visible Drive, and uses the user's own Drive quota. Request the narrow `drive.appdata` OAuth scope only after the user explicitly enables backup. Do not request broad Drive file access.
+Use a user-visible `GaGa Chat Backups` folder in the user's My Drive. GaGa creates and manages only its own folder and archive files, and the user can see, copy, or delete those encrypted backups. Request the narrow, non-sensitive `drive.file` OAuth scope only when the user explicitly connects Drive or starts a backup; this scope is limited to files the app creates or the user explicitly opens with the app. Do not request broad `drive` or `drive.readonly` access. This avoids relying on the hidden `appDataFolder`, which is not visible in Drive and may be deleted when the app is uninstalled from the user's Drive.
 
 The Google account must be verified and linked to the existing GaGa account before a backup is created. Never create a second GaGa identity simply because the user selected another Google account. If the Google email is already attached to a different GaGa user, stop and require explicit account recovery/linking; never merge accounts silently.
 
@@ -61,7 +61,7 @@ Deleted, expired, view-once, or disappearing content must remain deleted/expired
 
 Settings → Backup & Restore:
 - Google account: Not linked / Verified [masked email] / Reconnect.
-- Backup destination: Google Drive (GaGa private app data).
+- Backup destination: Google Drive → `GaGa Chat Backups` (visible folder; encrypted archive files).
 - Last backup, size, included categories, and status.
 - Back up now; automatic backup (off/daily/weekly; Wi-Fi only default); pause/resume.
 - Restore backup with preview and explicit confirmation.

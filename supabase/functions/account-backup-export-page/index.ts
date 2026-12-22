@@ -7,6 +7,32 @@ const PAGE_SIZE = 250;
 const MAX_ROWS_PER_SECTION = 5000;
 const MAX_DEPENDENCY_ROWS = 5000;
 const TIMEOUT_MS = 12_000;
+const ORDER_BY_TABLE: Record<string, string> = {
+  profiles: "id.asc",
+  users: "id.asc",
+  privacy_settings: "owner_id.asc",
+  notification_preferences: "owner_id.asc",
+  user_settings: "user_id.asc",
+  chats: "created_at.asc,id.asc",
+  chat_user_settings: "chat_id.asc",
+  chat_preferences: "owner_id.asc",
+  chat_reads: "created_at.asc,id.asc",
+  chat_hidden_users: "hidden_at.asc,chat_id.asc",
+  chat_pinned_messages: "pinned_at.asc,message_id.asc",
+  friendships: "created_at.asc,id.asc",
+  friend_requests: "created_at.asc,id.asc",
+  blocked_users: "created_at.asc,id.asc",
+  favorite_friends: "created_at.asc,friend_id.asc",
+  group_members: "joined_at.asc,id.asc",
+  group_join_requests: "requested_at.asc,id.asc",
+  saved_messages: "saved_at.asc,id.asc",
+  message_drafts: "created_at.asc,id.asc",
+  notifications: "created_at.asc,id.asc",
+  call_history: "created_at.asc,id.asc",
+  scheduled_messages: "created_at.asc,id.asc",
+  groups: "created_at.asc,id.asc",
+  messages: "created_at.asc,id.asc",
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,7 +86,7 @@ async function selectRows(
     select: columns,
     limit: String(limit),
     offset: String(offset),
-    order: "created_at.asc",
+    order: ORDER_BY_TABLE[table] ?? "id.asc",
   });
   for (const [key, value] of filters) params.set(key, value);
   const result = await timedFetch(`${SUPABASE_URL}/rest/v1/${table}?${params.toString()}`, {
@@ -196,7 +222,7 @@ Deno.serve(async (request: Request) => {
       return response({ error: "This account section exceeds its safe export limit." }, 413);
     }
 
-    const sectionComplete = rows.length < PAGE_SIZE || cursor.offset + rows.length >= MAX_ROWS_PER_SECTION;
+    const sectionComplete = rows.length < PAGE_SIZE;
     const next = sectionComplete
       ? cursor.section + 1 < SECTIONS.length ? { v: 1 as const, section: cursor.section + 1, offset: 0 } : null
       : { v: 1 as const, section: cursor.section, offset: cursor.offset + rows.length };

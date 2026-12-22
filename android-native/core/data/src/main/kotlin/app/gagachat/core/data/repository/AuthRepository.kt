@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -92,7 +94,7 @@ interface AuthRepository {
     fun isLoggedIn(): Boolean
 }
 
-data class LinkedGoogleAccount(val email: String?)
+data class LinkedGoogleAccount(val email: String?, val subject: String?)
 
 @Singleton
 class DefaultAuthRepository @Inject constructor(
@@ -217,6 +219,11 @@ class DefaultAuthRepository @Inject constructor(
     }
 
     override suspend fun getLinkedGoogleAccount(): AppResult<LinkedGoogleAccount?> = withContext(dispatchers.io) {
+        when (val refreshed = validateAndRefresh()) {
+            is AppResult.Failure -> return@withContext refreshed
+            is AppResult.Success -> Unit
+            AppResult.Loading -> Unit
+        }
         val current = sessionStore.load()
             ?: return@withContext AppResult.Failure(AppError.Unauthorized("Sign in to check linked accounts."))
         try {
@@ -226,7 +233,12 @@ class DefaultAuthRepository @Inject constructor(
             }
             val identity = user.identities
                 ?.firstOrNull { it.provider.equals("google", ignoreCase = true) }
-            AppResult.Success(identity?.let { LinkedGoogleAccount(it.identityData?.get("email")) })
+            AppResult.Success(identity?.let {
+                LinkedGoogleAccount(
+                    email = it.identityData?.get("email")?.jsonPrimitive?.contentOrNull,
+                    subject = it.identityData?.get("sub")?.jsonPrimitive?.contentOrNull,
+                )
+            })
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
             AppResult.Failure(ErrorMapper.map(t))

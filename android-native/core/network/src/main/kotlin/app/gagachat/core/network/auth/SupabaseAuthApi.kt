@@ -91,6 +91,33 @@ class SupabaseAuthApi @Inject constructor(
     }
 
     /**
+     * Links a native Google identity to the already-authenticated GaGa account.
+     * Unlike sign-in, this request carries the current GaGa access token and
+     * GoTrue's explicit link_identity flag. It must never be used to create a
+     * second GaGa account.
+     */
+    suspend fun linkGoogleIdentityWithIdToken(
+        idToken: String,
+        nonce: String,
+        currentAccessToken: String,
+    ): TokenResponse {
+        require(idToken.isNotBlank() && nonce.isNotBlank() && currentAccessToken.isNotBlank()) {
+            "Google identity proof or GaGa session is missing."
+        }
+        return client.post("${config.authUrl}/token?grant_type=id_token") {
+            header("apikey", config.anonKey)
+            header("Authorization", "Bearer $currentAccessToken")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("provider", "google")
+                put("id_token", idToken)
+                put("nonce", nonce)
+                put("link_identity", true)
+            })
+        }.body()
+    }
+
+    /**
      * Sends a passwordless sign-in email. When [redirectTo] is supplied the
      * emailed link returns to the app (deep link) instead of the website, so a
      * tap on the link can sign the user straight in.

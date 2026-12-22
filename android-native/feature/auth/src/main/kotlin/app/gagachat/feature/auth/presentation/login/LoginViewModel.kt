@@ -68,17 +68,7 @@ class LoginViewModel @Inject constructor(
             _state.update { it.copy(errorMessage = "Enter a valid international number, including country code (for example +8801XXXXXXXXX).") }
             return
         }
-        _state.update { it.copy(isSubmitting = true, errorMessage = null) }
-        viewModelScope.launch {
-            when (val result = authRepository.sendOtp(email = null, phone = phone)) {
-                is AppResult.Success -> {
-                    _state.update { it.copy(isSubmitting = false) }
-                    onContinue(phone)
-                }
-                is AppResult.Failure -> _state.update { it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage()) }
-                AppResult.Loading -> Unit
-            }
-        }
+        onContinue(phone)
     }
 
     fun onPasswordChange(value: String) {

@@ -4,6 +4,7 @@ import { buildPrivateChatMediaManifest } from "../account-backup-export/media_ma
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const PAGE_SIZE = 250;
+const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const MAX_ROWS_PER_SECTION = 5000;
 const MAX_DEPENDENCY_ROWS = 5000;
 const TIMEOUT_MS = 12_000;
@@ -41,7 +42,11 @@ const corsHeaders = {
 };
 
 function response(payload: unknown, status = 200): Response {
-  return new Response(JSON.stringify(payload), {
+  const encoded = JSON.stringify(payload);
+  if (status === 200 && new TextEncoder().encode(encoded).byteLength > MAX_PAGE_BYTES) {
+    return response({ error: "This export page exceeds the safe transfer size. Reduce page size before retrying." }, 413);
+  }
+  return new Response(encoded, {
     status,
     headers: {
       ...corsHeaders,

@@ -244,3 +244,10 @@ A strict Android `PaginatedBackupExportClient` now consumes the page protocol se
 The Edge Function also caps each JSON page at 2 MiB. Parent-derived `IN` filters are limited to 100 chat/group IDs per dependent section to avoid oversized HTTP request URLs; if an account exceeds that limit, the endpoint fails closed rather than silently omitting conversations. This is a temporary conservative ceiling, not a claim that very large accounts are fully supported.
 
 The Android page client is not yet wired into `BackupRestoreViewModel` or the Drive uploader. The existing connected flow remains on the legacy 12 MiB export path until encrypted streaming, page-to-archive assembly, and resumable Drive transfer are integrated and validated.
+
+
+## CI validation checkpoint (2026-12-23)
+
+The latest PR head `435c91ffcf9cc7ab4fdade10739d0e1db90dfb1a` passed the configured GaGa Android repair validation workflow and native redesign visual checks. The Android workflow completed compilation, backup/export security tests, packaging, matching-key signing, checksums, and its configured development release gate. Release privacy checks also passed. The workflow ran with `GAGA_PRODUCTION_RELEASE=false`; this is not Play Store release certification and does not establish Play App Signing account validation.
+
+The next engineering stage is integration, not activation: connect the paginated export and authenticated media downloader to a framed streaming payload, encrypt it with `StreamingBackupArchiveCodec`, then transfer the encrypted stream through a genuinely resumable Drive session. This integration must preserve bounded memory, discard all partial staging on any page/media/archive failure, and retain the upload-disabled gate. The live production project currently has no user/message/media fixtures, so populated disposable-account and two-account Storage authorization tests remain mandatory before enabling uploads.

@@ -182,3 +182,13 @@ No Storage bucket, object, policy, database row, or production setting was modif
 - Added unit tests for valid owner paths, legacy paths, foreign origins, public buckets, owner mismatch, signed URL query rejection, and traversal attempts.
 - This parser is a validation primitive only; it does not download media and is not yet wired into the export/upload flow. Each object must still be fetched with the caller JWT so Storage RLS and regional/session checks run at transfer time. Media bytes remain excluded and the Drive upload gate remains disabled.
 - The connected production project currently has zero users, chats, messages, and objects in `chat-media`, `voice-messages`, `avatars`, and `gaga-view-once`. Consequently, no real object sample or two-account media-access test can be performed against this empty project; use dedicated disposable test accounts and objects before enabling media transfer.
+
+## Media reference manifest implementation (2026-12-22)
+
+- Added a pure media-reference parser used by the caller-JWT export endpoint. It accepts only HTTPS URLs from the configured Supabase origin, only the private `chat-media` / `voice-messages` buckets, and only paths whose owner segment matches the sender ID of the eligible message.
+- It rejects foreign origins, public buckets, mismatched sender IDs, signed URLs/query tokens, fragments, malformed paths, encoded path separators, traversal segments, and null bytes.
+- The export now includes a deduplicated `media_manifest` containing bucket, object path, and message/chat/sender reference metadata. It does not contain signed URLs or access tokens.
+- This is a reference inventory only. It does not prove that the object still exists, fetch its MIME/size/hash metadata, or authorize a later download. The Android client must request a fresh signed URL with its current GaGa JWT for each object, allowing the live Storage RLS, membership and regional guards to decide access again.
+- Node tests cover accepted current/legacy path shapes, URL-origin and bucket restrictions, sender ownership, query-token rejection, path traversal and duplicate references. The full workflow must pass on the updated PR head before this stage is considered validated.
+- Media bytes remain excluded. The archive format still needs a streamed multi-entry design, metadata/hash verification, encrypted attachment chunks, and resumable Drive transfer before the backup can claim media coverage.
+

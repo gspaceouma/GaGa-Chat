@@ -54,12 +54,7 @@ class OtpViewModel @Inject constructor(
         initialSendStarted = true
         _state.update { it.copy(isSending = true, errorMessage = null) }
         viewModelScope.launch {
-            when (val result = if (isSignupConfirmation) {
-                pendingEmail?.let { authRepository.resendSignupConfirmation(it) }
-                    ?: AppResult.Failure(app.gagachat.core.common.result.AppError.Validation("Email address is missing"))
-            } else {
-                authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)
-            }) {
+            when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isSending = false, infoMessage = if (isSignupConfirmation) "We sent an account confirmation link to $identifierLabel" else "We emailed a sign-in link to $identifierLabel") }
                     startCooldown()
@@ -106,7 +101,12 @@ class OtpViewModel @Inject constructor(
         if (_state.value.resendCooldownSeconds > 0 || _state.value.isResending || _state.value.isSending) return
         _state.update { it.copy(isResending = true, errorMessage = null) }
         viewModelScope.launch {
-            when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {
+            when (val result = if (isSignupConfirmation) {
+                pendingEmail?.let { authRepository.resendSignupConfirmation(it) }
+                    ?: AppResult.Failure(app.gagachat.core.common.result.AppError.Validation("Email address is missing"))
+            } else {
+                authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)
+            }) {
                 is AppResult.Success -> {
                     _state.update { it.copy(isResending = false, infoMessage = if (isSignupConfirmation) "A new account confirmation link was sent" else "A new sign-in link was sent") }
                     startCooldown()

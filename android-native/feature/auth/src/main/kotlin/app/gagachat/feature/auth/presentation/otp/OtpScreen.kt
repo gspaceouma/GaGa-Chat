@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -92,7 +93,7 @@ fun OtpRoute(
         ) {
             Spacer(Modifier.height(GagaDimens.space24))
             Icon(
-                imageVector = Icons.Outlined.MarkEmailRead,
+                imageVector = if (isPhoneChannel) Icons.Outlined.Phone else Icons.Outlined.MarkEmailRead,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.height(56.dp),
@@ -125,7 +126,7 @@ fun OtpRoute(
             )
             Spacer(Modifier.height(GagaDimens.space24))
             GagaPrimaryButton(
-                text = if (state.isSending) "Sending link\u2026" else "Verify",
+                text = if (state.isSending) { if (isPhoneChannel) "Sending code…" else "Sending link…" } else "Verify",
                 onClick = { viewModel.verify() },
                 loading = state.isVerifying || state.isSending,
                 enabled = state.code.isNotBlank(),

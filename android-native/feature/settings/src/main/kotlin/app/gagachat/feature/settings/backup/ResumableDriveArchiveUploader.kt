@@ -76,7 +76,7 @@ internal class ResumableDriveArchiveUploader(
                             throw cancelled
                         } catch (failure: Throwable) {
                             if (attempt >= MAX_RETRIES) throw failure
-                            delay(RETRY_BASE_DELAY_MS shl attempt)
+                            delay(RETRY_BASE_DELAY_MS * (1 shl attempt))
                             attempt++
                             continue
                         }
@@ -95,7 +95,7 @@ internal class ResumableDriveArchiveUploader(
                             accepted = candidate
                         }
                     }
-                    accepted
+                    accepted ?: error("Google Drive did not return an upload response.")
                 } finally {
                     chunk.fill(0)
                 }

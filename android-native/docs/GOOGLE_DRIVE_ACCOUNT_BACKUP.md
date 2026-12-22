@@ -235,3 +235,12 @@ The Android backup module now contains a bounded streaming Storage downloader. I
 Unit tests cover the caller Authorization header, exact object path, byte-for-byte streaming, foreign-origin rejection, Storage denial, and declared-size rejection.
 
 **Not yet connected to the archive:** the downloader requires a caller-owned destination that is already encrypted or disposable staging. The page endpoint currently emits media references only. The Android backup flow still does not fetch or include media bytes, and no production Storage objects exist to validate actual path conventions or cross-account RLS behavior. Do not enable backup upload on the strength of these helper tests alone.
+
+
+## Android pagination client and bounded query windows
+
+A strict Android `PaginatedBackupExportClient` now consumes the page protocol sequentially. It verifies the authenticated account ID, protocol version, fixed section order, offsets, page size, section-completion markers, cursor uniqueness, and final completion marker before reporting success. It passes one page at a time to a caller-owned staging callback; any page or callback failure requires discarding the complete staged export. Unit tests cover full section traversal, caller JWT headers, cross-account response rejection, and out-of-order response rejection.
+
+The Edge Function also caps each JSON page at 2 MiB. Parent-derived `IN` filters are limited to 100 chat/group IDs per dependent section to avoid oversized HTTP request URLs; if an account exceeds that limit, the endpoint fails closed rather than silently omitting conversations. This is a temporary conservative ceiling, not a claim that very large accounts are fully supported.
+
+The Android page client is not yet wired into `BackupRestoreViewModel` or the Drive uploader. The existing connected flow remains on the legacy 12 MiB export path until encrypted streaming, page-to-archive assembly, and resumable Drive transfer are integrated and validated.

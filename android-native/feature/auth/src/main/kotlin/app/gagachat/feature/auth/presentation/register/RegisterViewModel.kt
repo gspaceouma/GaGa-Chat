@@ -16,6 +16,7 @@ import javax.inject.Inject
 data class RegisterUiState(
     val displayName: String = "",
     val identifier: String = "",
+    val phoneNumber: String = "",
     val password: String = "",
     val confirmPassword: String = "",
     val displayNameError: String? = null,
@@ -38,6 +39,29 @@ class RegisterViewModel @Inject constructor(
 
     fun onDisplayNameChange(value: String) = _state.update { it.copy(displayName = value, displayNameError = null) }
     fun onIdentifierChange(value: String) = _state.update { it.copy(identifier = value, identifierError = null) }
+    fun onPhoneNumberChange(value: String) = _state.update { it.copy(phoneNumber = value, errorMessage = null) }
+
+    fun continueWithPhoneOtp(onContinue: (String) -> Unit) {
+        val current = _state.value
+        val phone = current.phoneNumber.trim().replace(" ", "")
+        val nameError = if (current.displayName.trim().length < 2) "Enter your name" else null
+        if (current.isSubmitting) return
+        if (nameError != null || !Regex("^\\+[1-9][0-9]{7,14}$").matches(phone)) {
+            _state.update { it.copy(displayNameError = nameError, errorMessage = if (nameError == null) "Enter a valid international phone number, including country code." else null) }
+            return
+        }
+        _state.update { it.copy(isSubmitting = true, errorMessage = null) }
+        viewModelScope.launch {
+            when (val result = authRepository.sendOtp(email = null, phone = phone)) {
+                is AppResult.Success -> {
+                    _state.update { it.copy(isSubmitting = false) }
+                    onContinue(phone)
+                }
+                is AppResult.Failure -> _state.update { it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage()) }
+                AppResult.Loading -> Unit
+            }
+        }
+    }
     fun onPasswordChange(value: String) = _state.update { it.copy(password = value, passwordError = null) }
     fun onConfirmPasswordChange(value: String) = _state.update { it.copy(confirmPassword = value, confirmPasswordError = null) }
 

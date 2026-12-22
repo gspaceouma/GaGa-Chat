@@ -1,6 +1,7 @@
 package app.gagachat.feature.settings.presentation
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,6 +21,8 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Today
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -313,6 +316,15 @@ fun BackupRestoreSettingsScreen(
 ) {
     val backupState by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val driveAuthorizationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        vm.handleDriveAuthorizationResult(
+            context = context,
+            resultIntent = result.data,
+            resultOk = result.resultCode == Activity.RESULT_OK,
+        )
+    }
     GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -333,7 +345,10 @@ fun BackupRestoreSettingsScreen(
                     },
                 )
                 InfoRow("Backup destination", "Google Drive — GaGa Chat Backups folder")
-                InfoRow("Connection status", "Not connected")
+                InfoRow(
+                    "Connection status",
+                    if (backupState.driveAuthorized) "Connected to verified Google account" else "Not connected",
+                )
             }
             SettingsGroup("BACKUP STATUS") {
                 InfoRow("Last successful backup", "No backup created")
@@ -354,6 +369,19 @@ fun BackupRestoreSettingsScreen(
                     )
                 } else {
                     InfoRow("Google identity", "Successfully linked to this GaGa account")
+                    if (backupState.driveAuthorized) {
+                        InfoRow("Google Drive", "Connected: ${backupState.driveEmail ?: "verified account"}")
+                    } else {
+                        ActionRow(
+                            title = if (backupState.isAuthorizingDrive) "Connecting Google Drive…" else "Connect Google Drive",
+                            subtitle = "Authorize the GaGa Chat Backups folder using limited file access",
+                            onClick = {
+                                vm.requestDriveAuthorization(context) { request ->
+                                    driveAuthorizationLauncher.launch(request)
+                                }
+                            },
+                        )
+                    }
                 }
                 if (backupState.message != null) {
                     SettingsNote(backupState.message!!)

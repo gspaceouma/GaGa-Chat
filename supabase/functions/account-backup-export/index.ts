@@ -178,7 +178,7 @@ Deno.serve(async (request: Request) => {
       ? await selectOwnedRows(authorization, "groups", "id,name,description,avatar,created_by,is_public,created_at,updated_at,circle_type,announcements_only", [["id", inFilter(groupIds)]])
       : [];
 
-    const userChatSettings = new Map(chatSettings.map(row => [String(row.chat_id), Number(row.disappearing_seconds ?? 0)]));
+    const userChatSettings = new Map(chatSettings.map(row => [String(row.chat_id), Number(row.disappearing_seconds ?? 0)] as const));
     const safeChatIds = chats
       .filter(row => Number(row.disappearing_messages ?? 0) === 0 && Number(userChatSettings.get(String(row.id)) ?? 0) === 0)
       .map(row => row.id)

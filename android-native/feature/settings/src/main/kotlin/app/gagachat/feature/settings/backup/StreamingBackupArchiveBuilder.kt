@@ -2,7 +2,6 @@ package app.gagachat.feature.settings.backup
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -34,24 +33,25 @@ internal class StreamingBackupArchiveBuilder(
         encryptedStagingFile: File,
     ): Result = coroutineScope {
         require(recoveryPassphrase.size >= 12)
-        require(encryptedStagingFile.parentFile?.exists() == true)
+        require(encryptedStagingFile.parentFile?.isDirectory == true)
         require(!encryptedStagingFile.exists() || encryptedStagingFile.delete()) {
             "Could not prepare encrypted backup staging file."
         }
 
         val pipeInput = PipedInputStream(PIPE_BUFFER_BYTES)
         val pipeOutput = PipedOutputStream(pipeInput)
-        val producer = async(Dispatchers.IO) {
-            pipeOutput.use {
-                payloadWriter.write(
-                    destination = it,
-                    callerAccessToken = callerAccessToken,
-                    expectedAccountId = expectedAccountId,
-                )
-            }
-        }
-
+        var completed = false
         try {
+            val producer = async(Dispatchers.IO) {
+                pipeOutput.use {
+                    payloadWriter.write(
+                        destination = it,
+                        callerAccessToken = callerAccessToken,
+                        expectedAccountId = expectedAccountId,
+                    )
+                }
+            }
+
             val archiveStats = withContext(Dispatchers.IO) {
                 FileOutputStream(encryptedStagingFile).use { destination ->
                     StreamingBackupArchiveCodec.encode(
@@ -63,15 +63,17 @@ internal class StreamingBackupArchiveBuilder(
             }
             val payloadSummary = producer.await()
             require(archiveStats.plaintextBytes > 0L && archiveStats.chunkCount > 0)
+            completed = true
             Result(payloadSummary, archiveStats, encryptedStagingFile)
-        } catch (failure: Throwable) {
-            producer.cancelAndJoin()
-            encryptedStagingFile.delete()
-            throw failure
         } finally {
-            recoveryPassphrase.fill('\u0000')
+            // Close both ends before deleting: on cancellation the encoder may
+            // still be unwinding its FileOutputStream.use block.
+            recoveryPassphrase.fill('\\u0000')
             runCatching { pipeInput.close() }
             runCatching { pipeOutput.close() }
+            if (!completed && encryptedStagingFile.exists()) {
+                encryptedStagingFile.delete()
+            }
         }
     }
 

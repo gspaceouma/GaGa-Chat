@@ -414,6 +414,9 @@ class BackupRestoreViewModel @Inject constructor(
                     )
                 }
 
+                require(uploaded.fileId.isNotBlank() && uploaded.confirmedBytes == archiveBytes) {
+                    "Google Drive did not confirm the complete encrypted backup upload."
+                }
                 _state.value = _state.value.copy(
                     lastBackupName = fileName,
                     lastBackupBytes = archiveBytes,

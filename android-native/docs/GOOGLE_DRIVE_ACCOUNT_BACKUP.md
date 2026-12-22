@@ -202,3 +202,12 @@ No Storage bucket, object, policy, database row, or production setting was modif
 - Added tests for a multi-chunk round trip, wrong recovery passphrase, ciphertext tampering, truncated archive, and empty input.
 - Important restore contract: decode writes plaintext to a caller-owned staging destination before the footer is verified. The caller MUST keep that staging destination private and discard it on any exception; it must not import or expose partial plaintext until decode returns successfully.
 - This codec is not yet wired to the export, media download, or Drive uploader. The existing 12 MiB JSON export and GAGABKP1 upload path remain the only connected path, and uploads remain disabled. This v2 codec is an implementation primitive, not proof of complete media backup or restore.
+
+
+## Additional validation (2026-12-23)
+
+- A read-only production-schema comparison checked every column explicitly selected by the current export function against `information_schema.columns`. No missing table/column references were found.
+- The draft export correctly filters `message_drafts` by its actual `user_id` column. The separate `chats.draft_user_id` field is not used as a substitute owner for draft rows.
+- A regression test now protects the reviewed projections: chat lock secrets (`lock_value`, `lock_type`, `chat_locked`, invite codes) and call transport/diagnostic fields (`signaling`, `room_id`, `diagnostics`, heartbeat timestamps) must remain excluded.
+- This schema check does not prove row-level isolation. The production tables currently contain no account/chat/message fixtures, so cross-account export behavior and real Storage object downloads still require controlled test accounts and sample media objects.
+- PR #63's latest Android validation workflow passed, including compilation, matching-key artifact signing, checksums, and its configured development release gate. The workflow ran with `GAGA_PRODUCTION_RELEASE=false`; its own report says Play Store/App Signing account validation remains required. This is not a Play-ready release certification.

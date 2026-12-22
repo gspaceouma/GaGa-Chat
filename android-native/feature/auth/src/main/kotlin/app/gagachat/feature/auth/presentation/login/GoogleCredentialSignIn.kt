@@ -15,7 +15,7 @@ import java.security.SecureRandom
  * registration, and existing-account linking have passed the release checklist.
  * Never expose a login control backed by an unconfigured provider.
  */
-internal object GoogleCredentialSignIn {
+object GoogleCredentialSignIn {
     const val enabled = false
 
     data class Proof(val idToken: String, val rawNonce: String)

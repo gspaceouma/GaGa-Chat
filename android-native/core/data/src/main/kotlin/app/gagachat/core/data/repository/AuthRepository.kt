@@ -192,6 +192,7 @@ class DefaultAuthRepository @Inject constructor(
         when (val refreshed = validateAndRefresh()) {
             is AppResult.Failure -> return@withContext refreshed
             is AppResult.Success -> Unit
+            AppResult.Loading -> Unit
         }
         val current = sessionStore.load()
             ?: return@withContext AppResult.Failure(AppError.Unauthorized("Your GaGa session has ended."))

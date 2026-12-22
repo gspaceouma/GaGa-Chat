@@ -23,6 +23,8 @@ test("fixed section sequence uses explicit projections and stable table ordering
   assert.match(source, /const ORDER_BY_TABLE/);
   assert.match(source, /order: ORDER_BY_TABLE\[table\]/);
   assert.match(source, /MAX_ROWS_PER_SECTION = 5000/);
+  assert.match(source, /MAX_FILTER_IDS = 100/);
+  assert.match(source, /exceeds the safe filter window/);
   assert.match(source, /PAGE_SIZE = 250/);
   assert.match(source, /section: section\.name/);
   assert.match(source, /next_cursor: next \? encodeCursor\(next\) : null/);

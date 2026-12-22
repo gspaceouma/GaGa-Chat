@@ -47,6 +47,14 @@ data class AuthUser(
     @SerialName("email_confirmed_at") val emailConfirmedAt: String? = null,
     @SerialName("phone_confirmed_at") val phoneConfirmedAt: String? = null,
     @SerialName("user_metadata") val userMetadata: Map<String, String>? = null,
+    val identities: List<AuthIdentity>? = null,
+)
+
+@Serializable
+data class AuthIdentity(
+    @SerialName("identity_id") val identityId: String? = null,
+    val provider: String? = null,
+    @SerialName("identity_data") val identityData: Map<String, String>? = null,
 )
 
 @Serializable

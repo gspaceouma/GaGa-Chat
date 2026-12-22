@@ -308,27 +308,35 @@ class BackupRestoreViewModel @Inject constructor(
      * persisted and both plaintext and ciphertext buffers are cleared afterward.
      */
     fun createEncryptedBackup(passphrase: CharArray, confirmation: CharArray) {
+        if (!BACKUP_UPLOAD_ENABLED) {
+            passphrase.fill(0.toChar())
+            confirmation.fill(0.toChar())
+            _state.value = _state.value.copy(
+                message = "Encrypted backup upload is implemented in this draft but remains disabled until production endpoint, account-isolation and physical-device tests pass.",
+            )
+            return
+        }
         if (_state.value.isCreatingBackup) {
-            passphrase.fill('\\u0000')
-            confirmation.fill('\\u0000')
+            passphrase.fill(0.toChar())
+            confirmation.fill(0.toChar())
             return
         }
         if (!passphrase.contentEquals(confirmation)) {
-            passphrase.fill('\\u0000')
-            confirmation.fill('\\u0000')
+            passphrase.fill(0.toChar())
+            confirmation.fill(0.toChar())
             _state.value = _state.value.copy(message = "The recovery passphrases do not match.")
             return
         }
-        confirmation.fill('\\u0000')
+        confirmation.fill(0.toChar())
         if (passphrase.size < 12) {
-            passphrase.fill('\\u0000')
+            passphrase.fill(0.toChar())
             _state.value = _state.value.copy(message = "Use a recovery passphrase with at least 12 characters.")
             return
         }
         val driveToken = driveAccessToken
         val folderId = driveFolderId
         if (!_state.value.driveAuthorized || driveToken.isNullOrBlank() || folderId.isNullOrBlank()) {
-            passphrase.fill('\\u0000')
+            passphrase.fill(0.toChar())
             _state.value = _state.value.copy(message = "Connect the verified Google Drive account before creating a backup.")
             return
         }
@@ -392,7 +400,7 @@ class BackupRestoreViewModel @Inject constructor(
                     message = "Backup could not be completed. No plaintext backup was saved. Check your connection and Drive authorization, then try again.",
                 )
             } finally {
-                passphrase.fill('\\u0000')
+                passphrase.fill(0.toChar())
                 exportBytes?.fill(0)
                 encryptedArchive?.fill(0)
                 _state.value = _state.value.copy(isCreatingBackup = false)
@@ -411,6 +419,7 @@ class BackupRestoreViewModel @Inject constructor(
         const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
         const val DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
         const val BACKUP_MIME_TYPE = "application/vnd.gagachat.backup"
+        const val BACKUP_UPLOAD_ENABLED = false
         const val BACKUP_FOLDER_NAME = "GaGa Chat Backups"
         const val FOLDER_MIME_TYPE = "application/vnd.google-apps.folder"
     }

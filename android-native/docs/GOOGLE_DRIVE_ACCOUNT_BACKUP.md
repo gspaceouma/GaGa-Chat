@@ -258,3 +258,25 @@ The next engineering stage is integration, not activation: connect the paginated
 Added `StreamingBackupPayloadWriter` as the bounded-memory bridge between the strict paginated export client and the private Storage media downloader. It writes an explicit `GAGAPAY1` frame stream: ordered JSON page frames, deduplicated media metadata frames, 64 KiB media-data frames, per-object terminators, and a final export summary. Media entries are revalidated and downloaded with the current caller JWT; bucket, sender ownership, object count, per-object size, and aggregate media-size limits are enforced. The writer does not close its caller-owned output stream and does not create a plaintext file.
 
 This is a stream-assembly primitive only. It has not yet been connected to the streaming archive encoder or Drive transfer in `BackupRestoreViewModel`; no backup can be created through the UI. The next step is to pipe this producer directly into the v2 authenticated archive encoder, stage only encrypted bytes, and implement Drive's chunk-offset resumable protocol. Any page, media, framing, encryption, or transfer failure must abort the entire backup and discard the encrypted staging artifact.
+
+
+## Streaming export, encrypted Drive transfer, and backup management (2026-12-23 — draft)
+
+The earlier implementation-progress notes above describe historical checkpoints and are superseded where they say media export, pagination, or Drive chunking are not connected. The current branch now contains the following integration:
+
+- `BackupRestoreViewModel` calls the paginated export client and streams page frames plus eligible private chat/voice media into `StreamingBackupPayloadWriter`.
+- `StreamingBackupArchiveBuilder` connects that producer through a bounded pipe to `StreamingBackupArchiveCodec`. Only the encrypted archive is staged on disk; partial ciphertext is deleted when payload generation, media authorization, or archive encoding fails.
+- `ResumableDriveArchiveUploader` uploads the encrypted archive in 8 MiB chunks aligned to Drive's 256 KiB protocol boundary. It validates the session host, advances only from the server-confirmed `Range` header, handles Drive's HTTP 308 acknowledgement despite the app client's strict HTTP policy, and bounds retries for transient failures and no-progress responses.
+- The ViewModel requires Drive to return a file ID and a complete byte confirmation before reporting success. The temporary encrypted archive is deleted in `finally`.
+- Backup management now lists only `application/vnd.gagachat.backup` archives inside GaGa's app-created Drive folder, and supports deletion only for a currently listed GaGa archive after an explicit UI confirmation. It does not enumerate or delete unrelated Drive files.
+- The Backup & Restore screen discloses eligible private chat/voice media coverage and keeps restore unavailable until a verified, non-destructive import pipeline exists.
+
+## Validation and activation status
+
+- CI on commit `77d5155` passed release privacy checks and native visual checks, but Android validation failed in `StreamingBackupArchiveBuilderTest` because its MockEngine test client did not install JSON content negotiation. The production Kotlin sources compiled in that run; the failure was isolated to the new test harness.
+- The test client was updated to install Ktor `ContentNegotiation { json() }`. A subsequent Android workflow is running against the integration branch; its result must be checked before this code is considered validated.
+- Later changes add scoped Drive listing/deletion, update the UI disclosures, and bound no-progress retries. Their latest CI results are still pending.
+- `BACKUP_UPLOAD_ENABLED` remains `false`. Do not enable it, deploy the draft Edge Functions, or merge this PR until the latest Android tests pass, the export functions are deployed and verified, populated disposable accounts prove cross-account isolation, private media is exercised against real objects, and physical-device OAuth/Drive/network-loss tests pass.
+- Restore/import is not implemented. The archive can be generated and uploaded only after the gate is deliberately enabled; it cannot yet be safely restored by the app. No client archive may overwrite server-authoritative wallet balances, payment ledgers, subscription entitlements, credentials, or identity data.
+- Drive upload retries currently cover an active process/session. Session URL persistence, process-death continuation, auth-token refresh, archive download, authenticated decryption preview, staged restore, idempotent server reconciliation, and rollback remain open work.
+- The production Supabase project currently has no representative account/message/media fixtures. The code-derived Storage path rules are not a substitute for real two-account RLS and object-ownership tests.

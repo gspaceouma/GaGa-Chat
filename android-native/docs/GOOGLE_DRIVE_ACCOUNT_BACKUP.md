@@ -100,6 +100,11 @@ Settings → Backup & Restore:
 - Corrected the Android Backup & Restore screen so it no longer claims backup is available, does not offer a nonfunctional schedule toggle, and explicitly excludes the deferred Today feature set.
 - Added an Android AES-256-GCM chunk-encryption primitive using a fresh 96-bit nonce per chunk, archive-and-index authenticated associated data, and PBKDF2-HMAC-SHA256 (600,000 iterations) for the current portable recovery-key derivation.
 - Added unit tests for round-trip decryption, wrong recovery passphrase, ciphertext tampering, and archive/chunk binding. These tests still require CI execution before the primitive is considered validated.
+
+- Added a native Google ID-token identity-linking path through Supabase GoTrue using the current GaGa access token and `link_identity=true`; the repository verifies the returned user ID matches the signed-in GaGa user before replacing the local session.
+- Added linked Google identity status and an explicit account-link action to Settings → Backup & Restore. This is separate from Google Drive permission; Drive authorization and same-Google-subject verification are still pending.
+- The production Supabase project still requires Google Auth provider configuration and manual identity linking to be enabled and verified. No production auth settings were changed by this code work.
+
 - The encryption primitive is not yet connected to archive serialization, Room export, Supabase export, Google Drive authorization, upload scheduling, or restore. The feature remains disabled.
 
 ## Live production schema audit (2026-12-22)

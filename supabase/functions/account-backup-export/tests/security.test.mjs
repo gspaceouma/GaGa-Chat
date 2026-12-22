@@ -71,3 +71,17 @@ test("media manifest enforces origin, private bucket and sender ownership", () =
   assert.equal(manifest[0].references.length, 2);
   assert.equal("signed_url" in manifest[0], false);
 });
+
+test("reviewed projections exclude chat lock secrets and call transport diagnostics", () => {
+  const chatsProjection = source.match(/selectOwnedRows\\(authorization, "chats", "([^"]+)"/)?.[1] ?? "";
+  const callProjection = source.match(/selectOwnedRows\\(authorization, "call_history", "([^"]+)"/)?.[1] ?? "";
+  const draftProjection = source.match(/selectOwnedRows\\(authorization, "message_drafts", "([^"]+)"/)?.[1] ?? "";
+
+  assert.ok(chatsProjection.length > 0, "chat projection must remain explicit");
+  assert.ok(callProjection.length > 0, "call-history projection must remain explicit");
+  assert.ok(draftProjection.length > 0, "draft projection must remain explicit");
+  assert.doesNotMatch(chatsProjection, /lock_value|lock_type|chat_locked|invite_code/);
+  assert.doesNotMatch(callProjection, /signaling|room_id|diagnostics|last_heartbeat_at/);
+  assert.match(draftProjection, /user_id/);
+  assert.doesNotMatch(source, /selectOwnedRows\\(authorization, "[^"]+", "\\*"/);
+});

@@ -1,0 +1,101 @@
+package app.gagachat.feature.settings.backup
+
+import io.ktor.client.HttpClient
+import io.ktor.client.request.header
+import io.ktor.client.request.put
+import io.ktor.client.request.setBody
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import java.io.File
+import java.io.RandomAccessFile
+import java.net.URI
+
+/**
+ * Uploads an already-encrypted archive using the Google Drive resumable protocol.
+ * The caller owns and must securely delete the encrypted staging file.
+ *
+ * A 308 response advances from the server-confirmed Range header, not from the
+ * number of bytes sent. This makes retries safe after a lost response.
+ */
+internal class ResumableDriveArchiveUploader(
+    private val httpClient: HttpClient,
+    private val chunkBytes: Int = DEFAULT_CHUNK_BYTES,
+) {
+    data class Result(val fileId: String, val confirmedBytes: Long)
+
+    init {
+        require(chunkBytes >= MIN_CHUNK_BYTES && chunkBytes % MIN_CHUNK_BYTES == 0) {
+            "Drive upload chunks must be multiples of 256 KiB."
+        }
+    }
+
+    suspend fun upload(
+        sessionUrl: String,
+        accessToken: String,
+        encryptedArchive: File,
+    ): Result {
+        require(accessToken.isNotBlank())
+        val uri = URI(sessionUrl)
+        require(uri.scheme == "https" && uri.host in ALLOWED_UPLOAD_HOSTS && uri.userInfo == null) {
+            "Google Drive returned an untrusted resumable upload URL."
+        }
+        require(encryptedArchive.isFile && encryptedArchive.length() > 0L) {
+            "The encrypted backup staging file is missing or empty."
+        }
+
+        val totalBytes = encryptedArchive.length()
+        var offset = 0L
+        RandomAccessFile(encryptedArchive, "r").use { file ->
+            while (offset < totalBytes) {
+                val count = minOf(chunkBytes.toLong(), totalBytes - offset).toInt()
+                val chunk = ByteArray(count)
+                file.seek(offset)
+                file.readFully(chunk)
+                val endInclusive = offset + count - 1
+                val response = try {
+                    httpClient.put(sessionUrl) {
+                        header(HttpHeaders.Authorization, "Bearer $accessToken")
+                        header(HttpHeaders.ContentType, BACKUP_MIME_TYPE)
+                        header(HttpHeaders.ContentLength, count.toString())
+                        header(HttpHeaders.ContentRange, "bytes $offset-$endInclusive/$totalBytes")
+                        setBody(chunk)
+                    }
+                } finally {
+                    chunk.fill(0)
+                }
+
+                when (response.status) {
+                    HttpStatusCode.PermanentRedirect -> {
+                        val confirmedEnd = response.headers[HttpHeaders.Range]
+                            ?.substringAfterLast('-')
+                            ?.toLongOrNull()
+                        val confirmedOffset = confirmedEnd?.plus(1) ?: 0L
+                        require(confirmedOffset in 0..totalBytes) {
+                            "Google Drive returned an invalid resumable upload offset."
+                        }
+                        require(confirmedOffset >= offset) {
+                            "Google Drive reported an upload offset behind the current chunk."
+                        }
+                        offset = confirmedOffset
+                    }
+                    HttpStatusCode.OK, HttpStatusCode.Created -> {
+                        val payload = response.bodyAsText()
+                        val id = FILE_ID_REGEX.find(payload)?.groupValues?.get(1)
+                            ?: error("Google Drive completed the upload without returning a file ID.")
+                        return Result(id, totalBytes)
+                    }
+                    else -> error("Google Drive resumable upload failed with HTTP ${response.status.value}.")
+                }
+            }
+        }
+        error("Google Drive did not confirm completion of the encrypted backup.")
+    }
+
+    private companion object {
+        const val MIN_CHUNK_BYTES = 256 * 1024
+        const val DEFAULT_CHUNK_BYTES = 8 * 1024 * 1024
+        const val BACKUP_MIME_TYPE = "application/vnd.gagachat.backup"
+        val ALLOWED_UPLOAD_HOSTS = setOf("www.googleapis.com", "content.googleapis.com")
+        val FILE_ID_REGEX = Regex("\\"id\\"\\s*:\\s*\\"([^\\"]+)\\"")
+    }
+}

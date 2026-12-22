@@ -48,13 +48,15 @@ fun OtpRoute(
 
     // Phone verification is disabled on the backend, so only the email channel is
     // ever a valid destination. Anything else renders an explanatory guard below.
-    val isEmailChannel = channel == "email"
+    val isSignupConfirmation = channel == "signup"
+    val isEmailChannel = channel == "email" || isSignupConfirmation
 
     LaunchedEffect(identifier, channel) {
         if (isEmailChannel) {
             viewModel.pendingEmail = identifier
-            // Actually request the email: the previous build only navigated here.
-            viewModel.sendInitial()
+            viewModel.isSignupConfirmation = isSignupConfirmation
+            // Signup already sends its confirmation email; only sign-in OTP requests a new email.
+            if (!isSignupConfirmation) viewModel.sendInitial()
         } else {
             viewModel.pendingPhone = identifier
         }
@@ -108,8 +110,11 @@ fun OtpRoute(
             )
             Spacer(Modifier.height(GagaDimens.space8))
             Text(
-                text = "We sent a sign-in link to $identifier. Open the email and tap the link, " +
-                    "or paste the link (or code) below.",
+                text = if (isSignupConfirmation) {
+                    "We sent an account confirmation link to $identifier. Open it to verify your new GaGa account, or paste the full link (or code) below."
+                } else {
+                    "We sent a sign-in link to $identifier. Open the email and tap the link, or paste the link (or code) below."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -118,7 +123,7 @@ fun OtpRoute(
             OutlinedTextField(
                 value = state.code,
                 onValueChange = viewModel::onCodeChange,
-                label = { Text("Sign-in link or code") },
+                label = { Text(if (isSignupConfirmation) "Confirmation link or code" else "Sign-in link or code") },
                 singleLine = true,
                 isError = state.errorMessage != null,
                 shape = MaterialTheme.shapes.medium,
@@ -130,7 +135,7 @@ fun OtpRoute(
             )
             Spacer(Modifier.height(GagaDimens.space24))
             GagaPrimaryButton(
-                text = if (state.isSending) "Sending link\u2026" else "Verify",
+                text = if (state.isSending) "Sending link\u2026" else if (isSignupConfirmation) "Confirm account" else "Verify",
                 onClick = { viewModel.verify() },
                 loading = state.isVerifying || state.isSending,
                 enabled = state.code.isNotBlank(),
@@ -140,7 +145,7 @@ fun OtpRoute(
                 text = if (state.resendCooldownSeconds > 0) {
                     "Resend in ${state.resendCooldownSeconds}s"
                 } else {
-                    "Resend email"
+                    if (isSignupConfirmation) "Resend confirmation" else "Resend email"
                 },
                 onClick = viewModel::resend,
                 enabled = state.resendCooldownSeconds == 0 && !state.isResending,

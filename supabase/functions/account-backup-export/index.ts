@@ -1,4 +1,5 @@
 // Account backup export v1.
+import { buildPrivateChatMediaManifest } from "./media_manifest.mjs";
 // Runs only with a caller JWT and uses that JWT for every PostgREST query.
 // No service-role client, user-supplied user ID, dynamic table name, or SELECT *.
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -198,6 +199,7 @@ Deno.serve(async (request: Request) => {
       )
       : [];
 
+    const mediaManifest = buildPrivateChatMediaManifest(sections.messages ?? [], SUPABASE_URL);
     const rowCount = Object.values(sections).reduce((sum, rows) => sum + rows.length, 0);
     const archive = {
       format: "gaga-account-backup-export",
@@ -206,6 +208,7 @@ Deno.serve(async (request: Request) => {
       account_id: userId,
       export_mode: "read-only-data-export",
       sections,
+      media_manifest: mediaManifest,
       exclusions: [
         "Today and deferred daily-routine data",
         "Deleted, destroyed, expired, disappearing and view-once content",
@@ -216,6 +219,7 @@ Deno.serve(async (request: Request) => {
       ],
       limitations: [
         "Media URLs are references only; media bytes are not included in this export.",
+        "The media_manifest contains only sender-path-matched references from eligible messages; it does not prove object existence or authorize a download. Each media download must be re-authorized through the caller\u2019s Storage RLS policy.",
         "This export is not encrypted by the server. The Android client must encrypt it before writing any file or uploading it to Google Drive.",
         "Restore is not implemented by this endpoint. Do not replay server-authoritative records from this archive.",
         "Every selected table is additionally constrained by the caller's RLS policies; any query error aborts the entire export.",

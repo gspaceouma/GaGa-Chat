@@ -69,3 +69,8 @@ This v1 endpoint is a bounded structured-data export foundation, not the user's 
 ## Supabase function configuration
 
 The branch declares `[functions.account-backup-export] verify_jwt = true` in `supabase/config.toml`. The handler independently validates the bearer token against Supabase Auth and derives the account ID from that verified user. The endpoint is not deployed to production.
+
+
+## Media reference parser progress (2026-12-22)
+
+The Android branch now includes a strict `BackupMediaReferencePolicy` parser and unit tests. It validates the configured Supabase Storage origin, private chat bucket allowlist, sender/owner path segment, and rejects signed URL query strings, foreign origins, public buckets, and path traversal. It is not yet called by the export or Drive transfer pipeline; media bytes remain excluded. Live production currently contains zero users/messages/storage objects, so object ownership and download authorization still require tests with disposable accounts and representative uploads.

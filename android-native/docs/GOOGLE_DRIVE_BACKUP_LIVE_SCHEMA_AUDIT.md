@@ -76,3 +76,7 @@ The inspected `can_read_chat_media` helper permits access when the current user 
 For public buckets, a public URL or successful download is not enough to establish that an object belongs in this user's backup. Resolve ownership from the corresponding account record and include only explicitly authorized references. Never enumerate a public bucket and copy its contents wholesale.
 
 This is an initial policy/metadata audit. It does not yet prove every object path convention or every owner-record relationship, so media export remains disabled.
+
+## Drive destination decision update
+
+The backup destination is now a user-visible `GaGa Chat Backups` folder in My Drive, using the narrow `drive.file` scope. The app creates and manages only the folder and archive files it creates; it does not need broad access to the user's Drive. This replaces the earlier `appDataFolder` proposal because that area is hidden from the user and Google documents that it can be deleted when the app is uninstalled from the user's Drive. Encrypted archives in the visible folder remain manageable by the user.

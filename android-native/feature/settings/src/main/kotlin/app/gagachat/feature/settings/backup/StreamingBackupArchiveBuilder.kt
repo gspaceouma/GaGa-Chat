@@ -68,7 +68,7 @@ internal class StreamingBackupArchiveBuilder(
         } finally {
             // Close both ends before deleting: on cancellation the encoder may
             // still be unwinding its FileOutputStream.use block.
-            recoveryPassphrase.fill('\\u0000')
+            recoveryPassphrase.fill('\u0000')
             runCatching { pipeInput.close() }
             runCatching { pipeOutput.close() }
             if (!completed && encryptedStagingFile.exists()) {

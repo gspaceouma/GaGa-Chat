@@ -192,3 +192,13 @@ No Storage bucket, object, policy, database row, or production setting was modif
 - Node tests cover accepted current/legacy path shapes, URL-origin and bucket restrictions, sender ownership, query-token rejection, path traversal and duplicate references. The media-manifest test file was executed locally: 5/5 passed. CI for the latest PR head has not yet been observed; the full workflow must pass before this stage is considered validated.
 - Media bytes remain excluded. The archive format still needs a streamed multi-entry design, metadata/hash verification, encrypted attachment chunks, and resumable Drive transfer before the backup can claim media coverage.
 
+
+
+## Streaming archive v2 implementation (2026-12-23)
+
+- Added `StreamingBackupArchiveCodec` with a versioned `GAGABKS2` stream envelope. It reads and writes 1 MiB chunks and does not buffer the complete account export or media payload in memory.
+- Each chunk uses AES-256-GCM with a unique random nonce and archive-ID/chunk-index AAD. The stream ends with an independently authenticated footer containing the final chunk count and plaintext byte total; decode rejects missing, reordered, tampered, truncated, oversized, or trailing data.
+- Current format limits are 10 GiB total plaintext and 10,240 chunks. The caller supplies the source and destination streams, so a future implementation can connect paginated export and authenticated Storage downloads directly to the encrypted archive writer.
+- Added tests for a multi-chunk round trip, wrong recovery passphrase, ciphertext tampering, truncated archive, and empty input.
+- Important restore contract: decode writes plaintext to a caller-owned staging destination before the footer is verified. The caller MUST keep that staging destination private and discard it on any exception; it must not import or expose partial plaintext until decode returns successfully.
+- This codec is not yet wired to the export, media download, or Drive uploader. The existing 12 MiB JSON export and GAGABKP1 upload path remain the only connected path, and uploads remain disabled. This v2 codec is an implementation primitive, not proof of complete media backup or restore.

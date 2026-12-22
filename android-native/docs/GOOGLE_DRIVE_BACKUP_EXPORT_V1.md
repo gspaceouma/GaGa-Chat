@@ -64,3 +64,8 @@ The production schema and policies were inspected on 2026-12-22. Important prote
 ## Known incompleteness
 
 This v1 endpoint is a bounded structured-data export foundation, not the user's full account backup. It does not yet include media/document bytes, every utility/social table, local Room-only state, chunked streaming, Drive upload, backup history, or restore. The PR must remain draft and this function must not be deployed until the required validation above is complete.
+
+
+## Supabase function configuration
+
+The branch declares `[functions.account-backup-export] verify_jwt = true` in `supabase/config.toml`. The handler independently validates the bearer token against Supabase Auth and derives the account ID from that verified user. The endpoint is not deployed to production.

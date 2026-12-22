@@ -14,7 +14,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.parseToJsonElement
 import io.ktor.serialization.kotlinx.json.json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

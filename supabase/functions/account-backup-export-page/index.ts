@@ -240,7 +240,12 @@ Deno.serve(async (request: Request) => {
       }
       bodyText = new TextDecoder("utf-8", { fatal: true }).decode(bodyBytes);
     }
-    const body = bodyText ? JSON.parse(bodyText) : {};
+    let body: unknown = {};
+    try {
+      body = bodyText ? JSON.parse(bodyText) : {};
+    } catch {
+      return response({ error: "Pagination request must be valid JSON." }, 400);
+    }
     if (!body || typeof body !== "object" || Array.isArray(body) ||
         Object.keys(body).some(key => key !== "cursor")) {
       return response({ error: "Only the server-issued pagination cursor is accepted." }, 400);

@@ -4,12 +4,15 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.URI
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
  * Uploads an already-encrypted archive using the Google Drive resumable protocol.
@@ -58,13 +61,41 @@ internal class ResumableDriveArchiveUploader(
                 file.readFully(chunk)
                 val endInclusive = offset + count - 1
                 val response = try {
-                    uploadClient.put(sessionUrl) {
-                        header(HttpHeaders.Authorization, "Bearer $accessToken")
-                        header(HttpHeaders.ContentType, BACKUP_MIME_TYPE)
-                        header(HttpHeaders.ContentLength, count.toString())
-                        header(HttpHeaders.ContentRange, "bytes $offset-$endInclusive/$totalBytes")
-                        setBody(chunk)
+                    var attempt = 0
+                    var accepted: HttpResponse? = null
+                    while (accepted == null) {
+                        val candidate = try {
+                            uploadClient.put(sessionUrl) {
+                                header(HttpHeaders.Authorization, "Bearer $accessToken")
+                                header(HttpHeaders.ContentType, BACKUP_MIME_TYPE)
+                                header(HttpHeaders.ContentLength, count.toString())
+                                header(HttpHeaders.ContentRange, "bytes $offset-$endInclusive/$totalBytes")
+                                setBody(chunk)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Throwable) {
+                            if (attempt >= MAX_RETRIES) throw failure
+                            delay(RETRY_BASE_DELAY_MS shl attempt)
+                            attempt++
+                            continue
+                        }
+
+                        val retryable = candidate.status == HttpStatusCode.RequestTimeout ||
+                            candidate.status == HttpStatusCode.TooManyRequests ||
+                            candidate.status.value in 500..599
+                        if (retryable) {
+                            candidate.bodyAsText()
+                            if (attempt >= MAX_RETRIES) {
+                                error("Google Drive temporarily rejected the resumable upload after retries.")
+                            }
+                            delay(RETRY_BASE_DELAY_MS shl attempt)
+                            attempt++
+                        } else {
+                            accepted = candidate
+                        }
                     }
+                    accepted
                 } finally {
                     chunk.fill(0)
                 }
@@ -102,6 +133,8 @@ internal class ResumableDriveArchiveUploader(
     private companion object {
         const val MIN_CHUNK_BYTES = 256 * 1024
         const val DEFAULT_CHUNK_BYTES = 8 * 1024 * 1024
+        const val MAX_RETRIES = 3
+        const val RETRY_BASE_DELAY_MS = 500L
         const val BACKUP_MIME_TYPE = "application/vnd.gagachat.backup"
         val ALLOWED_UPLOAD_HOSTS = setOf("www.googleapis.com", "content.googleapis.com")
         val FILE_ID_REGEX = Regex(""""id"\s*:\s*"([^"]+)"""")

@@ -425,6 +425,13 @@ class DefaultAuthRepository @Inject constructor(
         block: suspend () -> AuthSession,
     ): AppResult<AuthSession> = try {
         val session = block()
+        // Every successful sign-in/verification must yield a complete Supabase
+        // session. Never persist a partial response as an authenticated user.
+        if (session.userId.isBlank() || session.accessToken.isBlank() || session.refreshToken.isBlank()) {
+            return AppResult.Failure(
+                AppError.Unauthorized("GaGa could not establish a secure session. Please try signing in again."),
+            )
+        }
         sessionStore.save(session)
         // A fresh sign-in supersedes any "your session expired" notice.
         _sessionEndedReason.value = null

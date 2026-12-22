@@ -58,7 +58,7 @@ class FirebaseReleasePathsTest(unittest.TestCase):
         version = "2.8.20"
         good = "https://zgahmufhyiioewsxotjr.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk"
         self.assertEqual(validate_artifact_url(good, version, "apk"), good)
-        for bad in [good.replace("2.8.20/", "2.8.19/"), good.replace("fcjgbbmfqdkucfpqjxae", "anotherproject"), good + "?redirect=https://example.com", good.replace("https://", "http://"), good.replace(".co/", ".co:443/"), good.replace("https://", "https://user@")]:
+        for bad in [good.replace("2.8.20/", "2.8.19/"), good.replace("zgahmufhyiioewsxotjr", "anotherproject"), good + "?redirect=https://example.com", good.replace("https://", "http://"), good.replace(".co/", ".co:443/"), good.replace("https://", "https://user@")]:
             with self.subTest(url=bad), self.assertRaises(ValueError):
                 validate_artifact_url(bad, version, "apk")
 

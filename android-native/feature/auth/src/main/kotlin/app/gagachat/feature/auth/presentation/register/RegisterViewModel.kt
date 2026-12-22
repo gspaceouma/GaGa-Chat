@@ -16,6 +16,7 @@ import javax.inject.Inject
 data class RegisterUiState(
     val displayName: String = "",
     val identifier: String = "",
+    val phoneNumber: String = "",
     val password: String = "",
     val confirmPassword: String = "",
     val displayNameError: String? = null,
@@ -38,6 +39,19 @@ class RegisterViewModel @Inject constructor(
 
     fun onDisplayNameChange(value: String) = _state.update { it.copy(displayName = value, displayNameError = null) }
     fun onIdentifierChange(value: String) = _state.update { it.copy(identifier = value, identifierError = null) }
+    fun onPhoneNumberChange(value: String) = _state.update { it.copy(phoneNumber = value, errorMessage = null) }
+
+    fun continueWithPhoneOtp(onContinue: (String) -> Unit) {
+        val current = _state.value
+        val phone = current.phoneNumber.trim().replace(" ", "")
+        if (current.isSubmitting) return
+        if (!Regex("^\\+[1-9][0-9]{7,14}$").matches(phone)) {
+            _state.update { it.copy(errorMessage = "Enter a valid international phone number, including country code.") }
+            return
+        }
+        onContinue(phone)
+    }
+
     fun onPasswordChange(value: String) = _state.update { it.copy(password = value, passwordError = null) }
     fun onConfirmPasswordChange(value: String) = _state.update { it.copy(confirmPassword = value, confirmPasswordError = null) }
 

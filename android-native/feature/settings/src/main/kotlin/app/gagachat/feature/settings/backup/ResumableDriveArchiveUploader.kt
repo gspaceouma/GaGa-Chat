@@ -1,6 +1,7 @@
 package app.gagachat.feature.settings.backup
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.header
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -47,10 +48,8 @@ internal class ResumableDriveArchiveUploader(
             "The encrypted backup staging file is missing or empty."
         }
 
-        // The app-wide client has expectSuccess=true. Drive's 308 is a normal
-        // resumable acknowledgement, so this isolated client must expose it.
-        val uploadClient = httpClient.config { expectSuccess = false }
-        try {
+        // The app-wide client has expectSuccess=true. Convert Drive's documented
+        // 308 and retryable HTTP responses back into response values for handling.
         val totalBytes = encryptedArchive.length()
         var offset = 0L
         RandomAccessFile(encryptedArchive, "r").use { file ->
@@ -65,12 +64,24 @@ internal class ResumableDriveArchiveUploader(
                     var accepted: HttpResponse? = null
                     while (accepted == null) {
                         val candidate = try {
-                            uploadClient.put(sessionUrl) {
+                            httpClient.put(sessionUrl) {
                                 header(HttpHeaders.Authorization, "Bearer $accessToken")
                                 header(HttpHeaders.ContentType, BACKUP_MIME_TYPE)
                                 header(HttpHeaders.ContentLength, count.toString())
                                 header(HttpHeaders.ContentRange, "bytes $offset-$endInclusive/$totalBytes")
                                 setBody(chunk)
+                            }
+                        } catch (failure: ResponseException) {
+                            val status = failure.response.status
+                            if (
+                                status == HttpStatusCode.PermanentRedirect ||
+                                status == HttpStatusCode.RequestTimeout ||
+                                status == HttpStatusCode.TooManyRequests ||
+                                status.value in 500..599
+                            ) {
+                                failure.response
+                            } else {
+                                throw failure
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -125,9 +136,6 @@ internal class ResumableDriveArchiveUploader(
             }
         }
         error("Google Drive did not confirm completion of the encrypted backup.")
-        } finally {
-            uploadClient.close()
-        }
     }
 
     private companion object {

@@ -226,3 +226,12 @@ A separate `account-backup-export-page` Edge Function now provides bounded accou
 - Pagination is not a transactional database snapshot. A later integration must surface the export window and handle concurrent changes conservatively; this endpoint must not be used to claim a perfectly consistent point-in-time snapshot.
 
 Validation added: static security tests cover caller-JWT identity, bounded cursor input, fixed projections/order, dependent parent lookup, message exclusions, and overflow behavior. CI results for these new commits are pending.
+
+
+## Authenticated private-media transfer primitive
+
+The Android backup module now contains a bounded streaming Storage downloader. It accepts only references that pass `BackupMediaReferencePolicy` (configured Supabase origin, private chat-media/voice-messages bucket, sender-owned path, no signed query token), then requests the private object endpoint using the current GaGa session JWT and public anon key. It streams through a 64 KiB buffer, checks declared and observed byte counts, enforces a default 100 MiB per-object ceiling, and clears its transfer buffer on success or failure. A Storage denial aborts the transfer.
+
+Unit tests cover the caller Authorization header, exact object path, byte-for-byte streaming, foreign-origin rejection, Storage denial, and declared-size rejection.
+
+**Not yet connected to the archive:** the downloader requires a caller-owned destination that is already encrypted or disposable staging. The page endpoint currently emits media references only. The Android backup flow still does not fetch or include media bytes, and no production Storage objects exist to validate actual path conventions or cross-account RLS behavior. Do not enable backup upload on the strength of these helper tests alone.

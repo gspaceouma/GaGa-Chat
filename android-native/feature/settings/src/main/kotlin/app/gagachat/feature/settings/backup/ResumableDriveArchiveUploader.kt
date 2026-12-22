@@ -44,6 +44,10 @@ internal class ResumableDriveArchiveUploader(
             "The encrypted backup staging file is missing or empty."
         }
 
+        // The app-wide client has expectSuccess=true. Drive's 308 is a normal
+        // resumable acknowledgement, so this isolated client must expose it.
+        val uploadClient = httpClient.config { expectSuccess = false }
+        try {
         val totalBytes = encryptedArchive.length()
         var offset = 0L
         RandomAccessFile(encryptedArchive, "r").use { file ->
@@ -54,7 +58,7 @@ internal class ResumableDriveArchiveUploader(
                 file.readFully(chunk)
                 val endInclusive = offset + count - 1
                 val response = try {
-                    httpClient.put(sessionUrl) {
+                    uploadClient.put(sessionUrl) {
                         header(HttpHeaders.Authorization, "Bearer $accessToken")
                         header(HttpHeaders.ContentType, BACKUP_MIME_TYPE)
                         header(HttpHeaders.ContentLength, count.toString())
@@ -90,6 +94,9 @@ internal class ResumableDriveArchiveUploader(
             }
         }
         error("Google Drive did not confirm completion of the encrypted backup.")
+        } finally {
+            uploadClient.close()
+        }
     }
 
     private companion object {

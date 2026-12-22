@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { buildPrivateChatMediaManifest } from "../media_manifest.mjs";
 
 const source = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
 
@@ -46,4 +47,27 @@ test("sensitive server-authoritative and transport data are not exported", () =>
 test("response explicitly warns that media is not yet part of the archive", () => {
   assert.match(source, /Media URLs are references only; media bytes are not included/);
   assert.match(source, /Android client must encrypt it before writing any file or uploading it to Google Drive/);
+});
+
+test("export emits a reference-only private media manifest", () => {
+  assert.match(source, /buildPrivateChatMediaManifest\(sections\.messages/);
+  assert.match(source, /media_manifest:\s*mediaManifest/);
+  assert.match(source, /does not prove object existence or authorize a download/);
+});
+
+test("media manifest enforces origin, private bucket and sender ownership", () => {
+  const origin = "https://zgahmufhyiioewsxotjr.supabase.co";
+  const sender = "11111111-1111-4111-8111-111111111111";
+  const foreign = "22222222-2222-4222-8222-222222222222";
+  const owned = origin + "/storage/v1/object/public/chat-media/" + sender + "/photo.jpg";
+  const manifest = buildPrivateChatMediaManifest([
+    { id: "m1", chat_id: "c1", sender_id: sender, media_url: owned, media_urls: [owned] },
+    { id: "m2", chat_id: "c1", sender_id: foreign, media_url: owned },
+    { id: "m3", chat_id: "c1", sender_id: sender, media_url: owned + "?token=must-not-be-kept" },
+    { id: "m4", chat_id: "c1", sender_id: sender, media_url: owned.replace("chat-media", "avatars") },
+  ], origin);
+  assert.equal(manifest.length, 1);
+  assert.equal(manifest[0].bucket, "chat-media");
+  assert.equal(manifest[0].references.length, 2);
+  assert.equal("signed_url" in manifest[0], false);
 });

@@ -52,6 +52,8 @@ jobs:
         run: node --test supabase/functions/view-once-photo/tests/security.test.mjs
       - name: Test read-only chain providers
         run: node --test supabase/functions/chain-wallet/tests/chain.test.mjs
+      - name: Test account backup export isolation and exclusions
+        run: node --test supabase/functions/account-backup-export/tests/security.test.mjs
       - name: Read app version
         run: |
           python3 - <<'PYVERSION'

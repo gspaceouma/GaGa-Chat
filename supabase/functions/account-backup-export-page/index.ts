@@ -195,7 +195,11 @@ Deno.serve(async (request: Request) => {
   if (!user) return response({ error: "Sign in to GaGa again before creating an account backup." }, 401);
 
   try {
-    const body = await request.json().catch(() => ({}));
+    const bodyText = await request.text();
+    if (new TextEncoder().encode(bodyText).byteLength > 512) {
+      return response({ error: "Pagination request is too large." }, 413);
+    }
+    const body = bodyText ? JSON.parse(bodyText) : {};
     if (!body || typeof body !== "object" || Array.isArray(body) ||
         Object.keys(body).some(key => key !== "cursor")) {
       return response({ error: "Only the server-issued pagination cursor is accepted." }, 400);

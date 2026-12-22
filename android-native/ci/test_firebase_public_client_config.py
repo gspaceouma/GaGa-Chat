@@ -200,7 +200,7 @@ class FirebaseClientConfigTest(unittest.TestCase):
         public = _public()
         self.assertEqual(
             public["SUPABASE_URL"],
-            "https://fcjgbbmfqdkucfpqjxae.supabase.co",
+            "https://zgahmufhyiioewsxotjr.supabase.co",
         )
         self.assertTrue(public["SUPABASE_ANON_KEY"])
         self.assertTrue(public["SUPABASE_REALTIME_ANON_KEY"])

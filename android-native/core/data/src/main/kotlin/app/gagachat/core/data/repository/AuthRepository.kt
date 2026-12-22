@@ -49,6 +49,7 @@ interface AuthRepository {
     suspend fun signInWithGoogle(idToken: String, nonce: String): AppResult<AuthSession>
     /** Links Google to the current GaGa user without changing that user's ID. */
     suspend fun linkGoogleIdentity(idToken: String, nonce: String): AppResult<AuthSession>
+    suspend fun getLinkedGoogleEmail(): AppResult<String?>
     suspend fun signUp(
         email: String?,
         phone: String?,
@@ -207,6 +208,25 @@ class DefaultAuthRepository @Inject constructor(
             sessionStore.save(linked)
             _sessionFlow.value = linked
             AppResult.Success(linked)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    override suspend fun getLinkedGoogleEmail(): AppResult<String?> = withContext(dispatchers.io) {
+        val current = sessionStore.load()
+            ?: return@withContext AppResult.Failure(AppError.Unauthorized("Sign in to check linked accounts."))
+        try {
+            val user = authApi.fetchUser(current.accessToken)
+            if (user.id != current.userId) {
+                return@withContext AppResult.Failure(AppError.Unauthorized("GaGa account verification failed."))
+            }
+            val email = user.identities
+                ?.firstOrNull { it.provider.equals("google", ignoreCase = true) }
+                ?.identityData
+                ?.get("email")
+            AppResult.Success(email)
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
             AppResult.Failure(ErrorMapper.map(t))

@@ -32,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.ui.component.GagaScaffold
+import app.gagachat.feature.settings.backup.BackupRestoreViewModel
 import app.gagachat.core.ui.theme.GagaDimens
 
 /*
@@ -308,7 +309,10 @@ fun MultiDeviceSettingsScreen(
 @Composable
 fun BackupRestoreSettingsScreen(
     onBack: () -> Unit,
+    vm: BackupRestoreViewModel = hiltViewModel(),
 ) {
+    val backupState by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -319,7 +323,15 @@ fun BackupRestoreSettingsScreen(
                     "Backup will remain disabled until account linking, encryption and restore checks are complete.",
             )
             SettingsGroup("GOOGLE ACCOUNT") {
-                InfoRow("Google account", "Not linked")
+                InfoRow(
+                    "Google account",
+                    when {
+                        backupState.isLoading -> "Checking linked account…"
+                        backupState.googleAccount == null -> "Not linked"
+                        backupState.googleAccount.email.isNullOrBlank() -> "Linked and verified"
+                        else -> "Verified: ${backupState.googleAccount.email}",
+                    },
+                )
                 InfoRow("Backup destination", "Google Drive — private GaGa app data")
                 InfoRow("Connection status", "Not connected")
             }
@@ -334,10 +346,18 @@ fun BackupRestoreSettingsScreen(
                 )
             }
             SettingsGroup("BACKUP & RESTORE") {
-                ComingSoonRow(
-                    "Link Google account",
-                    "Secure linking to your existing GaGa account is not implemented yet",
-                )
+                if (backupState.googleAccount == null) {
+                    ActionRow(
+                        title = if (backupState.isLinking) "Linking Google account…" else "Link Google account",
+                        subtitle = "Verify your Gmail and link it to this existing GaGa account",
+                        onClick = { vm.linkGoogleAccount(context) },
+                    )
+                } else {
+                    InfoRow("Google identity", "Successfully linked to this GaGa account")
+                }
+                if (backupState.message != null) {
+                    SettingsNote(backupState.message!!)
+                }
                 ComingSoonRow(
                     "Back up now",
                     "Unavailable until encrypted export and Google Drive authorization are implemented",

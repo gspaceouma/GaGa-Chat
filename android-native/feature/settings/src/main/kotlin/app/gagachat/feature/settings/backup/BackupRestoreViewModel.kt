@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -28,6 +29,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -38,6 +41,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import javax.inject.Inject
+import java.io.File
 
 data class BackupRestoreUiState(
     val isLoading: Boolean = true,
@@ -45,7 +49,7 @@ data class BackupRestoreUiState(
     val isAuthorizingDrive: Boolean = false,
     val isCreatingBackup: Boolean = false,
     val lastBackupName: String? = null,
-    val lastBackupBytes: Int? = null,
+    val lastBackupBytes: Long? = null,
     val googleAccount: LinkedGoogleAccount? = null,
     val driveAuthorized: Boolean = false,
     val driveEmail: String? = null,
@@ -76,6 +80,7 @@ class BackupRestoreViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val httpClient: HttpClient,
     private val supabaseConfig: SupabaseConfig,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupRestoreUiState())
@@ -303,9 +308,9 @@ class BackupRestoreViewModel @Inject constructor(
     }
 
     /**
-     * Creates a caller-scoped export, encrypts it in memory, and uploads only the
-     * ciphertext to the already-verified Drive folder. The passphrase is never
-     * persisted and both plaintext and ciphertext buffers are cleared afterward.
+     * Builds the paginated account export and private media directly into an
+     * encrypted streaming archive, then uploads ciphertext in Drive-confirmed
+     * resumable chunks. No plaintext archive is persisted.
      */
     fun createEncryptedBackup(passphrase: CharArray, confirmation: CharArray) {
         if (!BACKUP_UPLOAD_ENABLED) {
@@ -342,8 +347,7 @@ class BackupRestoreViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            var exportBytes: ByteArray? = null
-            var encryptedArchive: ByteArray? = null
+            var encryptedStagingFile: File? = null
             _state.value = _state.value.copy(isCreatingBackup = true, message = null)
             try {
                 val session = authRepository.sessionFlow.value
@@ -352,22 +356,43 @@ class BackupRestoreViewModel @Inject constructor(
                     "The GaGa session is not valid. Sign in again."
                 }
 
-                val plaintextBytes = httpClient.post("${supabaseConfig.functionsUrl}/account-backup-export") {
-                    header("apikey", supabaseConfig.anonKey)
-                    header(HttpHeaders.Authorization, "Bearer ${session.accessToken}")
-                    contentType(ContentType.Application.Json)
-                    setBody(buildJsonObject { put("request", "account-backup-export-v1") })
-                }.body<ByteArray>()
-                exportBytes = plaintextBytes
+                val stagingDirectory = File(appContext.cacheDir, "gaga-encrypted-backups")
+                require(stagingDirectory.isDirectory || stagingDirectory.mkdirs()) {
+                    "GaGa could not prepare private encrypted backup storage."
+                }
+                val stagingFile = File(
+                    stagingDirectory,
+                    "backup-${java.util.UUID.randomUUID()}.gagabackup",
+                )
+                encryptedStagingFile = stagingFile
 
-                val archiveBytes = BackupArchiveCodec.encode(plaintextBytes, passphrase)
-                encryptedArchive = archiveBytes
+                val payloadWriter = StreamingBackupPayloadWriter(
+                    pageClient = PaginatedBackupExportClient(httpClient, supabaseConfig),
+                    mediaDownloader = BackupMediaDownloader(httpClient, supabaseConfig),
+                    supabaseConfig = supabaseConfig,
+                )
+                val builder = StreamingBackupArchiveBuilder(payloadWriter)
+                val built = withContext(Dispatchers.IO) {
+                    builder.build(
+                        callerAccessToken = session.accessToken,
+                        expectedAccountId = session.userId,
+                        recoveryPassphrase = passphrase,
+                        encryptedStagingFile = stagingFile,
+                    )
+                }
+                require(built.payload.accountId == session.userId) {
+                    "The backup export did not match the signed-in GaGa account."
+                }
+                require(stagingFile.isFile && stagingFile.length() > 0L) {
+                    "GaGa did not produce a complete encrypted backup archive."
+                }
+
                 val fileName = "GaGa-Backup-${java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())}.gagabackup"
-
+                val archiveBytes = stagingFile.length()
                 val uploadSession = httpClient.post(DRIVE_UPLOAD_URL) {
                     header(HttpHeaders.Authorization, "Bearer $driveToken")
                     header("X-Upload-Content-Type", BACKUP_MIME_TYPE)
-                    header("X-Upload-Content-Length", archiveBytes.size.toString())
+                    header("X-Upload-Content-Length", archiveBytes.toString())
                     contentType(ContentType.Application.Json)
                     parameter("uploadType", "resumable")
                     parameter("fields", "id,name,mimeType,size")
@@ -381,28 +406,28 @@ class BackupRestoreViewModel @Inject constructor(
                 }
                 val uploadUrl = uploadSession.headers[HttpHeaders.Location]
                     ?: error("Google Drive did not return a resumable upload session.")
-                val savedFile = httpClient.put(uploadUrl) {
-                    header(HttpHeaders.Authorization, "Bearer $driveToken")
-                    header(HttpHeaders.ContentLength, archiveBytes.size.toString())
-                    contentType(ContentType.parse(BACKUP_MIME_TYPE))
-                    setBody(archiveBytes)
-                }.body<GoogleDriveFile>()
+                val uploaded = withContext(Dispatchers.IO) {
+                    ResumableDriveArchiveUploader(httpClient).upload(
+                        sessionUrl = uploadUrl,
+                        accessToken = driveToken,
+                        encryptedArchive = stagingFile,
+                    )
+                }
 
                 _state.value = _state.value.copy(
-                    lastBackupName = savedFile.name ?: fileName,
-                    lastBackupBytes = archiveBytes.size,
+                    lastBackupName = fileName,
+                    lastBackupBytes = archiveBytes,
                     message = "Encrypted backup uploaded to Google Drive. Keep your recovery passphrase safe; Google sign-in alone cannot decrypt it.",
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Throwable) {
                 _state.value = _state.value.copy(
-                    message = "Backup could not be completed. No plaintext backup was saved. Check your connection and Drive authorization, then try again.",
+                    message = "Backup could not be completed. Any incomplete encrypted staging file was discarded. Check your connection and Drive authorization, then try again.",
                 )
             } finally {
                 passphrase.fill(0.toChar())
-                exportBytes?.fill(0)
-                encryptedArchive?.fill(0)
+                encryptedStagingFile?.let { runCatching { it.delete() } }
                 _state.value = _state.value.copy(isCreatingBackup = false)
             }
         }

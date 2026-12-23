@@ -69,7 +69,7 @@ fun OtpRoute(
     }
 
     GagaScaffold(
-        title = "Verify code",
+        title = if (channel == "signup") "Confirm your email" else "Verify code",
         onBack = onNavigateBack,
         snackbarHostState = snackbarHostState,
     ) { padding ->

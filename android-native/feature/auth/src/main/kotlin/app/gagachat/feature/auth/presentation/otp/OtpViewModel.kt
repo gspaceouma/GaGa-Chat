@@ -50,8 +50,18 @@ class OtpViewModel @Inject constructor(
      * requesting the email, so nothing was ever delivered.
      */
     fun sendInitial() {
-        if (isSignupConfirmation || initialSendStarted) return
+        if (initialSendStarted) return
         initialSendStarted = true
+        if (isSignupConfirmation) {
+            // Signup itself already sent the confirmation email. Start the
+            // resend cooldown immediately so users cannot hit Supabase's
+            // confirmation-email rate limit by tapping Resend on first render.
+            _state.update {
+                it.copy(infoMessage = "Confirmation email sent. Open the link in your inbox to finish creating your account.")
+            }
+            startCooldown()
+            return
+        }
         _state.update { it.copy(isSending = true, errorMessage = null) }
         viewModelScope.launch {
             when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {

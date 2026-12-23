@@ -52,6 +52,10 @@ jobs:
         run: node --test supabase/functions/view-once-photo/tests/security.test.mjs
       - name: Test read-only chain providers
         run: node --test supabase/functions/chain-wallet/tests/chain.test.mjs
+      - name: Test account backup export isolation and exclusions
+        run: node --test supabase/functions/account-backup-export/tests/security.test.mjs
+      - name: Test paginated account backup export
+        run: node --test supabase/functions/account-backup-export-page/tests/pagination.test.mjs
       - name: Read app version
         run: |
           python3 - <<'PYVERSION'
@@ -139,7 +143,7 @@ jobs:
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
       - name: Verify merged release manifest excludes Advertising ID
         run: |
           python3 - <<'PY'

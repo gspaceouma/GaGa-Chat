@@ -1,6 +1,7 @@
 package app.gagachat.feature.settings.presentation
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,6 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.Devices
@@ -20,6 +29,8 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Today
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +43,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.ui.component.GagaScaffold
+import app.gagachat.feature.settings.backup.BackupRestoreViewModel
+import app.gagachat.feature.settings.backup.DriveBackupItem
 import app.gagachat.core.ui.theme.GagaDimens
 
 /*
@@ -308,32 +321,200 @@ fun MultiDeviceSettingsScreen(
 @Composable
 fun BackupRestoreSettingsScreen(
     onBack: () -> Unit,
-    vm: SettingsCenterViewModel = hiltViewModel(),
+    vm: BackupRestoreViewModel = hiltViewModel(),
 ) {
-    val s by vm.state.collectAsStateWithLifecycle()
+    val backupState by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var recoveryPassphrase by remember { mutableStateOf("") }
+    var recoveryPassphraseConfirmation by remember { mutableStateOf("") }
+    var backupPendingDeletion by remember { mutableStateOf<DriveBackupItem?>(null) }
+    val driveAuthorizationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        vm.handleDriveAuthorizationResult(
+            context = context,
+            resultIntent = result.data,
+            resultOk = result.resultCode == Activity.RESULT_OK,
+        )
+    }
     GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
         ) {
-            SettingsBanner("Backups are not end-to-end encrypted unless explicitly stated. We never claim protection that is not implemented.")
+            SettingsBanner(
+                "Backups are encrypted on this device before upload. Google sign-in alone cannot decrypt them. " +
+                    "Eligible private chat and voice media are included; restore is not available yet.",
+            )
+            SettingsGroup("GOOGLE ACCOUNT") {
+                val googleAccountLabel = if (backupState.isLoading) {
+                    "Checking linked account…"
+                } else {
+                    backupState.googleAccount?.email?.takeIf { it.isNotBlank() }
+                        ?.let { "Verified: $it" }
+                        ?: if (backupState.googleAccount != null) "Linked and verified" else "Not linked"
+                }
+                InfoRow("Google account", googleAccountLabel)
+                InfoRow("Backup destination", "Google Drive — GaGa Chat Backups folder")
+                InfoRow(
+                    "Connection status",
+                    if (backupState.driveAuthorized) "Connected to verified Google account" else "Not connected",
+                )
+            }
             SettingsGroup("BACKUP STATUS") {
-                InfoRow("Backup support", "Account backup is available", icon = Icons.Outlined.Backup)
-                InfoRow("Last successful backup", "Not yet backed up")
-                InfoRow("Destinations", "Your GaGa account")
-                InfoRow("Encryption", "Not end-to-end encrypted")
-                InfoRow("Size & categories", "Chats, People, Today, preferences")
+                InfoRow("Last successful backup", backupState.lastBackupName ?: "No backup created")
+                InfoRow(
+                    "Encryption",
+                    if (backupState.lastBackupName != null) "AES-256-GCM encrypted before upload" else "AES-256-GCM · recovery passphrase required",
+                )
+                backupState.lastBackupBytes?.let { InfoRow("Latest archive size", "${it / 1024} KB") }
+                InfoRow(
+                    "Planned coverage",
+                    "Account records, groups, profile, preferences, supported history and eligible private chat/voice media. " +
+                        "Deleted, expired and unsupported public media are excluded.",
+                    icon = Icons.Outlined.Backup,
+                )
             }
-            SettingsGroup("SCHEDULE & ACTIONS") {
-                ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) }, key = "backup.schedule")
-                ComingSoonRow("Back up now", "Account backup is not implemented yet")
-                ComingSoonRow("Preview restore", "Restore is not implemented yet")
-                ComingSoonRow("Delete backup", "No backup exists to delete yet")
+            SettingsGroup("BACKUP & RESTORE") {
+                if (backupState.googleAccount == null) {
+                    ActionRow(
+                        title = if (backupState.isLinking) "Linking Google account…" else "Link Google account",
+                        subtitle = "Verify your Gmail and link it to this existing GaGa account",
+                        onClick = { vm.linkGoogleAccount(context) },
+                    )
+                } else {
+                    InfoRow("Google identity", "Successfully linked to this GaGa account")
+                    if (backupState.driveAuthorized) {
+                        InfoRow("Google Drive", "Connected: ${backupState.driveEmail ?: "verified account"}")
+                    } else {
+                        ActionRow(
+                            title = if (backupState.isAuthorizingDrive) "Connecting Google Drive…" else "Connect Google Drive",
+                            subtitle = "Authorize the GaGa Chat Backups folder using limited file access",
+                            onClick = {
+                                vm.requestDriveAuthorization(context) { request ->
+                                    driveAuthorizationLauncher.launch(request)
+                                }
+                            },
+                        )
+                    }
+                }
+                if (backupState.message != null) {
+                    SettingsNote(backupState.message!!)
+                }
+                if (backupState.driveAuthorized) {
+                    Text(
+                        "Create a recovery passphrase of at least 12 characters. Store it somewhere safe outside this device. If you lose it, GaGa cannot decrypt your backup.",
+                    )
+                    OutlinedTextField(
+                        value = recoveryPassphrase,
+                        onValueChange = { recoveryPassphrase = it.take(256) },
+                        label = { Text("Recovery passphrase") },
+                        singleLine = true,
+                        enabled = !backupState.isCreatingBackup,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    OutlinedTextField(
+                        value = recoveryPassphraseConfirmation,
+                        onValueChange = { recoveryPassphraseConfirmation = it.take(256) },
+                        label = { Text("Confirm recovery passphrase") },
+                        singleLine = true,
+                        enabled = !backupState.isCreatingBackup,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    Button(
+                        onClick = {
+                            val first = recoveryPassphrase.toCharArray()
+                            val second = recoveryPassphraseConfirmation.toCharArray()
+                            recoveryPassphrase = ""
+                            recoveryPassphraseConfirmation = ""
+                            vm.createEncryptedBackup(first, second)
+                        },
+                        enabled = !backupState.isCreatingBackup &&
+                            recoveryPassphrase.length >= 12 &&
+                            recoveryPassphrase == recoveryPassphraseConfirmation,
+                    ) {
+                        Text(if (backupState.isCreatingBackup) "Creating encrypted backup…" else "Back up now")
+                    }
+                } else {
+                    ComingSoonRow(
+                        "Back up now",
+                        "Connect the verified Google Drive account to enable encrypted export",
+                    )
+                }
+                ComingSoonRow(
+                    "Restore backup",
+                    "Unavailable until verified, non-destructive restore is implemented",
+                )
+                if (backupState.driveAuthorized) {
+                    Button(
+                        onClick = { vm.refreshDriveBackups() },
+                        enabled = !backupState.isLoadingBackups && backupState.deletingBackupId == null,
+                    ) {
+                        Text(if (backupState.isLoadingBackups) "Refreshing backups…" else "Refresh backup list")
+                    }
+                    if (backupState.backups.isEmpty() && !backupState.isLoadingBackups) {
+                        Text("No GaGa backup archives were found in this Drive folder.")
+                    }
+                    backupState.backups.forEach { backup ->
+                        Column(Modifier.padding(vertical = GagaDimens.space8)) {
+                            Text(backup.name)
+                            Text(
+                                backup.sizeBytes?.let { "${it / (1024 * 1024)} MB" } ?: "Size unavailable",
+                            )
+                            Button(
+                                onClick = { backupPendingDeletion = backup },
+                                enabled = backupState.deletingBackupId == null,
+                            ) {
+                                Text(if (backupState.deletingBackupId == backup.id) "Deleting…" else "Delete backup")
+                            }
+                        }
+                    }
+                } else {
+                    ComingSoonRow(
+                        "Manage or delete backups",
+                        "Connect the verified Google Drive account to view its GaGa backup archives",
+                    )
+                }
             }
-            SettingsGroup("RECOVERY") {
-                InfoRow("Restore progress", "No restore in progress")
-                InfoRow("Failed restore recovery", "Retry safely without data loss")
-                InfoRow("Migrate to a new phone", "Move your account to a replacement device")
+            SettingsGroup("RECOVERY & SECURITY") {
+                InfoRow(
+                    "Recovery secret",
+                    "Your recovery passphrase is never uploaded or stored by GaGa. You must keep it to restore on another device.",
+                )
+                InfoRow(
+                    "Backup coverage",
+                    "Eligible account records, message history and private chat/voice media are included. Unsupported public media is excluded.",
+                )
+                InfoRow(
+                    "Account identity",
+                    "Restore will reconnect to the same GaGa account; it will not create a second account",
+                )
+                InfoRow(
+                    "Financial records",
+                    "Wallet balances, payment state and subscription entitlements will always sync from GaGa servers",
+                )
+            }
+            backupPendingDeletion?.let { backup ->
+                AlertDialog(
+                    onDismissRequest = { backupPendingDeletion = null },
+                    title = { Text("Delete this GaGa backup?") },
+                    text = {
+                        Text("This permanently deletes ${backup.name} from your Google Drive. It cannot be restored from GaGa after deletion.")
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                vm.deleteDriveBackup(backup.id)
+                                backupPendingDeletion = null
+                            },
+                        ) { Text("Delete") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { backupPendingDeletion = null }) { Text("Cancel") }
+                    },
+                )
             }
         }
     }

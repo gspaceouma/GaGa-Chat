@@ -2,6 +2,7 @@ package app.gagachat.core.network.dto
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class SignUpRequest(
@@ -47,15 +48,23 @@ data class AuthUser(
     @SerialName("email_confirmed_at") val emailConfirmedAt: String? = null,
     @SerialName("phone_confirmed_at") val phoneConfirmedAt: String? = null,
     @SerialName("user_metadata") val userMetadata: Map<String, String>? = null,
+    val identities: List<AuthIdentity>? = null,
+)
+
+@Serializable
+data class AuthIdentity(
+    @SerialName("identity_id") val identityId: String? = null,
+    val provider: String? = null,
+    @SerialName("identity_data") val identityData: JsonObject? = null,
 )
 
 @Serializable
 data class TokenResponse(
-    @SerialName("access_token") val accessToken: String,
+    @SerialName("access_token") val accessToken: String = "",
     @SerialName("token_type") val tokenType: String = "bearer",
     @SerialName("expires_in") val expiresIn: Long = 3600,
     @SerialName("expires_at") val expiresAt: Long? = null,
-    @SerialName("refresh_token") val refreshToken: String,
+    @SerialName("refresh_token") val refreshToken: String = "",
     val user: AuthUser? = null,
 )
 

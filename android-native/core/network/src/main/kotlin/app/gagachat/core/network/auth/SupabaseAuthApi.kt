@@ -49,8 +49,10 @@ class SupabaseAuthApi @Inject constructor(
         phone: String?,
         password: String,
         displayName: String?,
+        redirectTo: String? = config.authRedirectUrl,
     ): TokenResponse = client.post("${config.authUrl}/signup") {
         header("apikey", config.anonKey)
+        redirectTo?.let { parameter("redirect_to", it) }
         contentType(ContentType.Application.Json)
         setBody(
             SignUpRequest(
@@ -86,6 +88,33 @@ class SupabaseAuthApi @Inject constructor(
                 put("provider", "google")
                 put("id_token", idToken)
                 put("nonce", nonce)
+            })
+        }.body()
+    }
+
+    /**
+     * Links a native Google identity to the already-authenticated GaGa account.
+     * Unlike sign-in, this request carries the current GaGa access token and
+     * GoTrue's explicit link_identity flag. It must never be used to create a
+     * second GaGa account.
+     */
+    suspend fun linkGoogleIdentityWithIdToken(
+        idToken: String,
+        nonce: String,
+        currentAccessToken: String,
+    ): TokenResponse {
+        require(idToken.isNotBlank() && nonce.isNotBlank() && currentAccessToken.isNotBlank()) {
+            "Google identity proof or GaGa session is missing."
+        }
+        return client.post("${config.authUrl}/token?grant_type=id_token") {
+            header("apikey", config.anonKey)
+            header("Authorization", "Bearer $currentAccessToken")
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("provider", "google")
+                put("id_token", idToken)
+                put("nonce", nonce)
+                put("link_identity", true)
             })
         }.body()
     }
@@ -187,6 +216,41 @@ class SupabaseAuthApi @Inject constructor(
                 },
             )
         }.body()
+    }
+
+    /** Verifies the email proof issued specifically for a new account. */
+    suspend fun verifySignupOtp(email: String, proof: String): TokenResponse {
+        val parsed = parseEmailLinkProof(proof)
+        if (parsed.tokenHash != null) {
+            require(parsed.host == java.net.URI(config.authUrl).host && parsed.type == "signup") {
+                "Use the account confirmation link sent by GaGa"
+            }
+        }
+        return client.post("${config.authUrl}/verify") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("type", "signup")
+                if (parsed.tokenHash != null) put("token_hash", parsed.tokenHash)
+                else {
+                    put("email", email.trim())
+                    put("token", proof.trim())
+                }
+            })
+        }.body()
+    }
+
+    /** Resends Supabase's account-confirmation email, not a passwordless login email. */
+    suspend fun resendSignupConfirmation(email: String, redirectTo: String? = config.authRedirectUrl) {
+        client.post("${config.authUrl}/resend") {
+            header("apikey", config.anonKey)
+            redirectTo?.let { parameter("redirect_to", it) }
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("type", "signup")
+                put("email", email.trim())
+            })
+        }
     }
 
     suspend fun updatePassword(accessToken: String, password: String) {

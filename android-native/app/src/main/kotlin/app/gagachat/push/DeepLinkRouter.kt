@@ -64,14 +64,24 @@ object DeepLinkRouter {
      * (`#access_token=...&refresh_token=...&expires_in=...&type=magiclink`).
      */
     private fun parseAuthCallback(uri: Uri): AuthCallback? {
-        val fragment = uri.fragment ?: return null
-        val params = fragment.split("&")
-            .mapNotNull { item -> item.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }
-            .toMap()
-        val access = params["access_token"] ?: return null
-        val refresh = params["refresh_token"] ?: return null
-        val expires = params["expires_in"]?.toLongOrNull() ?: 3600L
-        val type = params["type"] ?: "magiclink"
+        // Supabase's implicit flow normally returns tokens in the fragment,
+        // while some proxy/browser combinations preserve them in the query.
+        // Read both sources; fragment values take precedence if duplicated.
+        fun parseParameters(value: String?): Map<String, String> =
+            value.orEmpty().removePrefix("#").removePrefix("?")
+                .split("&")
+                .mapNotNull { item ->
+                    val pair = item.split("=", limit = 2)
+                    if (pair.size != 2) null
+                    else Uri.decode(pair[0]) to Uri.decode(pair[1])
+                }
+                .toMap()
+
+        val params = parseParameters(uri.encodedQuery) + parseParameters(uri.encodedFragment)
+        val access = params["access_token"]?.takeIf(String::isNotBlank) ?: return null
+        val refresh = params["refresh_token"]?.takeIf(String::isNotBlank) ?: return null
+        val expires = params["expires_in"]?.toLongOrNull()?.takeIf { it > 0 } ?: 3600L
+        val type = params["type"]?.takeIf(String::isNotBlank) ?: "signup"
         return AuthCallback(access, refresh, expires, type)
     }
 

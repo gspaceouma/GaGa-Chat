@@ -64,6 +64,12 @@ fun RegisterRoute(
     LaunchedEffect(state.isAuthenticated) {
         if (state.isAuthenticated) onAuthenticated()
     }
+    LaunchedEffect(state.needsEmailConfirmation) {
+        if (state.needsEmailConfirmation) {
+            viewModel.consumeEmailConfirmationNavigation()
+            onNavigateToOtp(state.identifier.trim(), "signup")
+        }
+    }
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let {
             snackbarHostState.showSnackbar(it)

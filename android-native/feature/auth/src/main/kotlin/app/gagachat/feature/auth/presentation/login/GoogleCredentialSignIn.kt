@@ -1,6 +1,8 @@
 package app.gagachat.feature.auth.presentation.login
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.util.Base64
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -15,7 +17,7 @@ import java.security.SecureRandom
  * registration, and existing-account linking have passed the release checklist.
  * Never expose a login control backed by an unconfigured provider.
  */
-internal object GoogleCredentialSignIn {
+object GoogleCredentialSignIn {
     const val enabled = false
 
     data class Proof(val idToken: String, val rawNonce: String)
@@ -46,8 +48,12 @@ internal object GoogleCredentialSignIn {
             .build()
         // This must be called from user interaction, passing an activity
         // context to allow Play Services to show the account selection UI.
-        val result = CredentialManager.create(context).getCredential(
-            context = context,
+        val activity = generateSequence(context) { current ->
+            (current as? ContextWrapper)?.baseContext
+        }.filterIsInstance<Activity>().firstOrNull()
+            ?: error("An active GaGa screen is required to link a Google account.")
+        val result = CredentialManager.create(activity).getCredential(
+            context = activity,
             request = request,
         )
         val credential = result.credential as? CustomCredential

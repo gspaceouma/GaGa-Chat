@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,6 +49,9 @@ interface AuthRepository {
     suspend fun signIn(email: String?, phone: String?, password: String): AppResult<AuthSession>
     /** Native Google Credential Manager token exchanged by Supabase Auth. */
     suspend fun signInWithGoogle(idToken: String, nonce: String): AppResult<AuthSession>
+    /** Links Google to the current GaGa user without changing that user's ID. */
+    suspend fun linkGoogleIdentity(idToken: String, nonce: String): AppResult<AuthSession>
+    suspend fun getLinkedGoogleAccount(): AppResult<LinkedGoogleAccount?>
     suspend fun signUp(
         email: String?,
         phone: String?,
@@ -62,6 +67,12 @@ interface AuthRepository {
      * contains, or a typed one-time code.
      */
     suspend fun verifyEmailOtp(email: String?, proof: String): AppResult<AuthSession>
+
+    /** Verifies the confirmation proof for a pending new account. */
+    suspend fun verifySignupOtp(email: String, proof: String): AppResult<AuthSession>
+
+    /** Resends the signup confirmation message without invoking passwordless sign-in. */
+    suspend fun resendSignupConfirmation(email: String): AppResult<Unit>
 
     /**
      * Establishes a session from tokens delivered by an emailed deep link
@@ -88,6 +99,8 @@ interface AuthRepository {
 
     fun isLoggedIn(): Boolean
 }
+
+data class LinkedGoogleAccount(val email: String?, val subject: String?)
 
 @Singleton
 class DefaultAuthRepository @Inject constructor(
@@ -171,14 +184,96 @@ class DefaultAuthRepository @Inject constructor(
             }
         }
 
+    /**
+     * Adds a Google identity to the currently authenticated GaGa user. The
+     * current user ID is checked before the refreshed session is persisted, so
+     * a provider response can never silently switch the account on this device.
+     */
+    override suspend fun linkGoogleIdentity(
+        idToken: String,
+        nonce: String,
+    ): AppResult<AuthSession> = withContext(dispatchers.io) {
+        val beforeRefresh = sessionStore.load()
+            ?: return@withContext AppResult.Failure(AppError.Unauthorized("Sign in before linking Google."))
+        when (val refreshed = validateAndRefresh()) {
+            is AppResult.Failure -> return@withContext refreshed
+            is AppResult.Success -> Unit
+            AppResult.Loading -> Unit
+        }
+        val current = sessionStore.load()
+            ?: return@withContext AppResult.Failure(AppError.Unauthorized("Your GaGa session has ended."))
+        if (current.userId != beforeRefresh.userId) {
+            return@withContext AppResult.Failure(AppError.Unauthorized("GaGa account changed. Sign in again."))
+        }
+        try {
+            val linked = authApi.linkGoogleIdentityWithIdToken(
+                idToken = idToken,
+                nonce = nonce,
+                currentAccessToken = current.accessToken,
+            ).toSession()
+            if (linked.userId.isBlank() || linked.userId != current.userId) {
+                return@withContext AppResult.Failure(
+                    AppError.Unauthorized("Google could not be linked to this GaGa account."),
+                )
+            }
+            sessionStore.save(linked)
+            _sessionFlow.value = linked
+            AppResult.Success(linked)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    override suspend fun getLinkedGoogleAccount(): AppResult<LinkedGoogleAccount?> = withContext(dispatchers.io) {
+        when (val refreshed = validateAndRefresh()) {
+            is AppResult.Failure -> return@withContext refreshed
+            is AppResult.Success -> Unit
+            AppResult.Loading -> Unit
+        }
+        val current = sessionStore.load()
+            ?: return@withContext AppResult.Failure(AppError.Unauthorized("Sign in to check linked accounts."))
+        try {
+            val user = authApi.fetchUser(current.accessToken)
+            if (user.id != current.userId) {
+                return@withContext AppResult.Failure(AppError.Unauthorized("GaGa account verification failed."))
+            }
+            val identity = user.identities
+                ?.firstOrNull { it.provider.equals("google", ignoreCase = true) }
+            AppResult.Success(identity?.let {
+                LinkedGoogleAccount(
+                    email = it.identityData?.get("email")?.jsonPrimitive?.contentOrNull,
+                    subject = it.identityData?.get("sub")?.jsonPrimitive?.contentOrNull,
+                )
+            })
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
     override suspend fun signUp(
         email: String?,
         phone: String?,
         password: String,
         displayName: String?,
     ): AppResult<AuthSession> = withContext(dispatchers.io) {
-        // Fresh sign-up ⇒ a brand-new account that must complete profile setup once.
-        runAuth(newAccount = true) { authApi.signUpWithPassword(email, phone, password, displayName).toSession() }
+        // Supabase email confirmation may return a user without issuing a session.
+        // Never persist an empty-token "session" or mark that account authenticated.
+        try {
+            val session = authApi.signUpWithPassword(email, phone, password, displayName, config.authRedirectUrl).toSession()
+            if (session.userId.isBlank() || session.accessToken.isBlank() || session.refreshToken.isBlank()) {
+                return@withContext AppResult.Success(session)
+            }
+            sessionStore.save(session)
+            onboardingPreferences.markPending(session.userId)
+            _sessionEndedReason.value = null
+            _sessionFlow.value = session
+            AppResult.Success(session)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
     }
 
     override suspend fun sendOtp(email: String?, phone: String?, redirectTo: String?): AppResult<Unit> =
@@ -211,6 +306,22 @@ class DefaultAuthRepository @Inject constructor(
         // unresolved so the gate decides from the account's real profile.
         runAuth(newAccount = null) { authApi.verifyEmailOtp(email, proof).toSession() }
     }
+
+    override suspend fun verifySignupOtp(email: String, proof: String): AppResult<AuthSession> =
+        withContext(dispatchers.io) {
+            runAuth(newAccount = true) { authApi.verifySignupOtp(email, proof).toSession() }
+        }
+
+    override suspend fun resendSignupConfirmation(email: String): AppResult<Unit> =
+        withContext(dispatchers.io) {
+            try {
+                authApi.resendSignupConfirmation(email, config.authRedirectUrl)
+                AppResult.Success(Unit)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
 
     override suspend fun adoptSession(
         accessToken: String,
@@ -312,8 +423,16 @@ class DefaultAuthRepository @Inject constructor(
     private suspend fun runAuth(
         newAccount: Boolean?,
         block: suspend () -> AuthSession,
-    ): AppResult<AuthSession> = try {
+    ): AppResult<AuthSession> {
+        return try {
         val session = block()
+        // Every successful sign-in/verification must yield a complete Supabase
+        // session. Never persist a partial response as an authenticated user.
+        if (session.userId.isBlank() || session.accessToken.isBlank() || session.refreshToken.isBlank()) {
+            return AppResult.Failure(
+                AppError.Unauthorized("GaGa could not establish a secure session. Please try signing in again."),
+            )
+        }
         sessionStore.save(session)
         // A fresh sign-in supersedes any "your session expired" notice.
         _sessionEndedReason.value = null
@@ -327,6 +446,7 @@ class DefaultAuthRepository @Inject constructor(
     } catch (t: Throwable) {
         if (t is kotlinx.coroutines.CancellationException) throw t
         AppResult.Failure(ErrorMapper.map(t))
+        }
     }
 
     private fun clearLocalSession() {

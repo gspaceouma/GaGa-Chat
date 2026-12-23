@@ -27,6 +27,7 @@ data class RegisterUiState(
     val errorMessage: String? = null,
     val isAuthenticated: Boolean = false,
     val needsOtp: Boolean = false,
+    val needsEmailConfirmation: Boolean = false,
 )
 
 @HiltViewModel
@@ -82,7 +83,14 @@ class RegisterViewModel @Inject constructor(
                 displayName = current.displayName.trim(),
             )
             when (result) {
-                is AppResult.Success -> _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                is AppResult.Success -> {
+                    val session = result.data
+                    if (session.userId.isNotBlank() && session.accessToken.isNotBlank() && session.refreshToken.isNotBlank()) {
+                        _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                    } else {
+                        _state.update { it.copy(isSubmitting = false, needsEmailConfirmation = true) }
+                    }
+                }
                 is AppResult.Failure -> _state.update {
                     it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
                 }
@@ -92,6 +100,9 @@ class RegisterViewModel @Inject constructor(
     }
 
     fun consumeError() = _state.update { it.copy(errorMessage = null) }
+
+    fun consumeEmailConfirmationNavigation() =
+        _state.update { it.copy(needsEmailConfirmation = false) }
 
     private fun validateIdentifier(value: String): String? {
         val trimmed = value.trim()

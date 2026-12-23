@@ -49,11 +49,13 @@ fun OtpRoute(
 
     val isEmailChannel = channel == "email"
     val isPhoneChannel = channel == "phone"
-    val isSupportedChannel = isEmailChannel || isPhoneChannel
+    val isSignupConfirmation = channel == "signup"
+    val isSupportedChannel = isEmailChannel || isPhoneChannel || isSignupConfirmation
 
     LaunchedEffect(identifier, channel) {
-        if (isEmailChannel) viewModel.pendingEmail = identifier
+        if (isEmailChannel || isSignupConfirmation) viewModel.pendingEmail = identifier
         if (isPhoneChannel) viewModel.pendingPhone = identifier
+        viewModel.isSignupConfirmation = isSignupConfirmation
         if (isSupportedChannel) viewModel.sendInitial()
     }
     LaunchedEffect(state.isAuthenticated) {
@@ -67,7 +69,7 @@ fun OtpRoute(
     }
 
     GagaScaffold(
-        title = "Verify code",
+        title = if (channel == "signup") "Confirm your email" else "Verify code",
         onBack = onNavigateBack,
         snackbarHostState = snackbarHostState,
     ) { padding ->
@@ -100,12 +102,16 @@ fun OtpRoute(
             )
             Spacer(Modifier.height(GagaDimens.space16))
             Text(
-                text = if (isPhoneChannel) "Check your phone" else "Check your email",
+                text = if (isPhoneChannel) "Check your phone" else if (isSignupConfirmation) "Confirm your email" else "Check your email",
                 style = MaterialTheme.typography.headlineSmall,
             )
             Spacer(Modifier.height(GagaDimens.space8))
             Text(
-                text = if (isPhoneChannel) "Enter the 6-digit verification code sent by SMS to $identifier." else "We sent a sign-in link to $identifier. Open the email and tap the link, or paste the link (or code) below.",
+                text = when {
+                    isPhoneChannel -> "Enter the 6-digit verification code sent by SMS to $identifier."
+                    isSignupConfirmation -> "We sent an account confirmation link to $identifier. Open the email and tap the link, or paste the link (or code) below."
+                    else -> "We sent a sign-in link to $identifier. Open the email and tap the link, or paste the link (or code) below."
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -114,7 +120,7 @@ fun OtpRoute(
             OutlinedTextField(
                 value = state.code,
                 onValueChange = viewModel::onCodeChange,
-                label = { Text(if (isPhoneChannel) "6-digit SMS code" else "Sign-in link or code") },
+                label = { Text(if (isPhoneChannel) "6-digit SMS code" else if (isSignupConfirmation) "Confirmation link or code" else "Sign-in link or code") },
                 singleLine = true,
                 isError = state.errorMessage != null,
                 shape = MaterialTheme.shapes.medium,
@@ -136,7 +142,7 @@ fun OtpRoute(
                 text = if (state.resendCooldownSeconds > 0) {
                     "Resend in ${state.resendCooldownSeconds}s"
                 } else {
-                    if (isPhoneChannel) "Resend SMS" else "Resend email"
+                    if (isPhoneChannel) "Resend SMS" else if (isSignupConfirmation) "Resend confirmation email" else "Resend email"
                 },
                 onClick = viewModel::resend,
                 enabled = state.resendCooldownSeconds == 0 && !state.isResending,

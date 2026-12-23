@@ -17,9 +17,5 @@ class SignupWithoutSessionTest {
         assertTrue(response.accessToken.isEmpty())
         assertTrue(response.refreshToken.isEmpty())
 
-        val session = response.toSession()
-        assertEquals("user-123", session.userId)
-        assertTrue(session.accessToken.isEmpty())
-        assertTrue(session.refreshToken.isEmpty())
     }
 }

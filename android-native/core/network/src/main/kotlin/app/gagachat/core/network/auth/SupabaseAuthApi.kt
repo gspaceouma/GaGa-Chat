@@ -49,8 +49,10 @@ class SupabaseAuthApi @Inject constructor(
         phone: String?,
         password: String,
         displayName: String?,
+        redirectTo: String? = config.authRedirectUrl,
     ): TokenResponse = client.post("${config.authUrl}/signup") {
         header("apikey", config.anonKey)
+        redirectTo?.let { parameter("redirect_to", it) }
         contentType(ContentType.Application.Json)
         setBody(
             SignUpRequest(
@@ -239,9 +241,10 @@ class SupabaseAuthApi @Inject constructor(
     }
 
     /** Resends Supabase's account-confirmation email, not a passwordless login email. */
-    suspend fun resendSignupConfirmation(email: String) {
+    suspend fun resendSignupConfirmation(email: String, redirectTo: String? = config.authRedirectUrl) {
         client.post("${config.authUrl}/resend") {
             header("apikey", config.anonKey)
+            redirectTo?.let { parameter("redirect_to", it) }
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject {
                 put("type", "signup")

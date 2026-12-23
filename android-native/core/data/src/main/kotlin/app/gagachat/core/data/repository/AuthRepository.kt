@@ -261,7 +261,7 @@ class DefaultAuthRepository @Inject constructor(
         // Supabase email confirmation may return a user without issuing a session.
         // Never persist an empty-token "session" or mark that account authenticated.
         try {
-            val session = authApi.signUpWithPassword(email, phone, password, displayName).toSession()
+            val session = authApi.signUpWithPassword(email, phone, password, displayName, config.authRedirectUrl).toSession()
             if (session.userId.isBlank() || session.accessToken.isBlank() || session.refreshToken.isBlank()) {
                 return@withContext AppResult.Success(session)
             }
@@ -315,7 +315,7 @@ class DefaultAuthRepository @Inject constructor(
     override suspend fun resendSignupConfirmation(email: String): AppResult<Unit> =
         withContext(dispatchers.io) {
             try {
-                authApi.resendSignupConfirmation(email)
+                authApi.resendSignupConfirmation(email, config.authRedirectUrl)
                 AppResult.Success(Unit)
             } catch (t: Throwable) {
                 if (t is kotlinx.coroutines.CancellationException) throw t

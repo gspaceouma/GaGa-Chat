@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,20 +47,16 @@ fun OtpRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Phone verification is disabled on the backend, so only the email channel is
-    // ever a valid destination. Anything else renders an explanatory guard below.
+    val isEmailChannel = channel == "email"
+    val isPhoneChannel = channel == "phone"
     val isSignupConfirmation = channel == "signup"
-    val isEmailChannel = channel == "email" || isSignupConfirmation
+    val isSupportedChannel = isEmailChannel || isPhoneChannel || isSignupConfirmation
 
     LaunchedEffect(identifier, channel) {
-        if (isEmailChannel) {
-            viewModel.pendingEmail = identifier
-            viewModel.isSignupConfirmation = isSignupConfirmation
-            // Signup already sends its confirmation email; only sign-in OTP requests a new email.
-            if (!isSignupConfirmation) viewModel.sendInitial()
-        } else {
-            viewModel.pendingPhone = identifier
-        }
+        if (isEmailChannel || isSignupConfirmation) viewModel.pendingEmail = identifier
+        if (isPhoneChannel) viewModel.pendingPhone = identifier
+        viewModel.isSignupConfirmation = isSignupConfirmation
+        if (isSupportedChannel) viewModel.sendInitial()
     }
     LaunchedEffect(state.isAuthenticated) {
         if (state.isAuthenticated) onAuthenticated()
@@ -76,7 +73,7 @@ fun OtpRoute(
         onBack = onNavigateBack,
         snackbarHostState = snackbarHostState,
     ) { padding ->
-        if (!isEmailChannel) {
+        if (!isSupportedChannel) {
             PhoneUnavailableContent(
                 modifier = Modifier
                     .fillMaxSize()
@@ -98,22 +95,22 @@ fun OtpRoute(
         ) {
             Spacer(Modifier.height(GagaDimens.space24))
             Icon(
-                imageVector = Icons.Outlined.MarkEmailRead,
+                imageVector = if (isPhoneChannel) Icons.Outlined.Phone else Icons.Outlined.MarkEmailRead,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.height(56.dp),
             )
             Spacer(Modifier.height(GagaDimens.space16))
             Text(
-                text = "Check your email",
+                text = if (isPhoneChannel) "Check your phone" else if (isSignupConfirmation) "Confirm your email" else "Check your email",
                 style = MaterialTheme.typography.headlineSmall,
             )
             Spacer(Modifier.height(GagaDimens.space8))
             Text(
-                text = if (isSignupConfirmation) {
-                    "We sent an account confirmation link to $identifier. Open it to verify your new GaGa account, or paste the full link (or code) below."
-                } else {
-                    "We sent a sign-in link to $identifier. Open the email and tap the link, or paste the link (or code) below."
+                text = when {
+                    isPhoneChannel -> "Enter the 6-digit verification code sent by SMS to $identifier."
+                    isSignupConfirmation -> "We sent an account confirmation link to $identifier. Open the email and tap the link, or paste the link (or code) below."
+                    else -> "We sent a sign-in link to $identifier. Open the email and tap the link, or paste the link (or code) below."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -123,19 +120,19 @@ fun OtpRoute(
             OutlinedTextField(
                 value = state.code,
                 onValueChange = viewModel::onCodeChange,
-                label = { Text(if (isSignupConfirmation) "Confirmation link or code" else "Sign-in link or code") },
+                label = { Text(if (isPhoneChannel) "6-digit SMS code" else if (isSignupConfirmation) "Confirmation link or code" else "Sign-in link or code") },
                 singleLine = true,
                 isError = state.errorMessage != null,
                 shape = MaterialTheme.shapes.medium,
                 keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Text,
+                    keyboardType = if (isPhoneChannel) KeyboardType.Number else KeyboardType.Text,
                     imeAction = ImeAction.Done,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(GagaDimens.space24))
             GagaPrimaryButton(
-                text = if (state.isSending) "Sending link\u2026" else if (isSignupConfirmation) "Confirm account" else "Verify",
+                text = if (state.isSending) { if (isPhoneChannel) "Sending code…" else "Sending link…" } else "Verify",
                 onClick = { viewModel.verify() },
                 loading = state.isVerifying || state.isSending,
                 enabled = state.code.isNotBlank(),
@@ -145,7 +142,7 @@ fun OtpRoute(
                 text = if (state.resendCooldownSeconds > 0) {
                     "Resend in ${state.resendCooldownSeconds}s"
                 } else {
-                    if (isSignupConfirmation) "Resend confirmation" else "Resend email"
+                    if (isPhoneChannel) "Resend SMS" else if (isSignupConfirmation) "Resend confirmation email" else "Resend email"
                 },
                 onClick = viewModel::resend,
                 enabled = state.resendCooldownSeconds == 0 && !state.isResending,

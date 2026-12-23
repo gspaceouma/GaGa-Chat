@@ -423,7 +423,8 @@ class DefaultAuthRepository @Inject constructor(
     private suspend fun runAuth(
         newAccount: Boolean?,
         block: suspend () -> AuthSession,
-    ): AppResult<AuthSession> = try {
+    ): AppResult<AuthSession> {
+        return try {
         val session = block()
         // Every successful sign-in/verification must yield a complete Supabase
         // session. Never persist a partial response as an authenticated user.
@@ -445,6 +446,7 @@ class DefaultAuthRepository @Inject constructor(
     } catch (t: Throwable) {
         if (t is kotlinx.coroutines.CancellationException) throw t
         AppResult.Failure(ErrorMapper.map(t))
+        }
     }
 
     private fun clearLocalSession() {

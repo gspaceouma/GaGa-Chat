@@ -56,7 +56,8 @@ class OtpViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isSending = false, infoMessage = if (isSignupConfirmation) "We sent an account confirmation link to $identifierLabel" else "We emailed a sign-in link to $identifierLabel") }
+                    val message = if (pendingPhone != null) "We sent an SMS verification code to $identifierLabel" else "We emailed a sign-in link to $identifierLabel"
+                    _state.update { it.copy(isSending = false, infoMessage = message) }
                     startCooldown()
                 }
                 is AppResult.Failure -> _state.update {
@@ -81,11 +82,12 @@ class OtpViewModel @Inject constructor(
         }
         _state.update { it.copy(isVerifying = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = if (isSignupConfirmation) {
-                pendingEmail?.let { authRepository.verifySignupOtp(email = it, proof = value) }
-                    ?: AppResult.Failure(app.gagachat.core.common.result.AppError.Validation("Email address is missing"))
-            } else {
-                authRepository.verifyEmailOtp(email = pendingEmail, proof = value)
+            val result = when {
+                isSignupConfirmation -> pendingEmail?.let {
+                    authRepository.verifySignupOtp(email = it, proof = value)
+                } ?: AppResult.Failure(app.gagachat.core.common.result.AppError.Validation("Email address is missing"))
+                pendingPhone != null -> authRepository.verifyOtp(email = null, phone = pendingPhone, token = value)
+                else -> authRepository.verifyEmailOtp(email = pendingEmail, proof = value)
             }
             when (result) {
                 is AppResult.Success -> _state.update { it.copy(isVerifying = false, isAuthenticated = true) }
@@ -108,7 +110,12 @@ class OtpViewModel @Inject constructor(
                 authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)
             }) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isResending = false, infoMessage = if (isSignupConfirmation) "A new account confirmation link was sent" else "A new sign-in link was sent") }
+                    val message = when {
+                        isSignupConfirmation -> "A new account confirmation link was sent"
+                        pendingPhone != null -> "A new SMS verification code was sent"
+                        else -> "A new sign-in link was sent"
+                    }
+                    _state.update { it.copy(isResending = false, infoMessage = message) }
                     startCooldown()
                 }
                 is AppResult.Failure -> _state.update {

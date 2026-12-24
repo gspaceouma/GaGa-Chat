@@ -73,7 +73,7 @@ object DealCardValidator {
             add("Quantity must be a positive decimal with at most four fractional digits.")
         }
         if (!decimal.matches(card.unitPrice)) add("Unit price must be a non-negative decimal with at most four fractional digits.")
-        if (!currencyCode.matches(card.currency) || runCatching { Currency.getInstance(card.currency) }.isFailure) {
+        if (!currencyCode.matches(card.currency) || card.currency == "XXX" || runCatching { Currency.getInstance(card.currency) }.isFailure) {
             add("Currency must be a supported ISO 4217 code.")
         }
         if (card.deliveryDate != null && runCatching { LocalDate.parse(card.deliveryDate) }.isFailure) {

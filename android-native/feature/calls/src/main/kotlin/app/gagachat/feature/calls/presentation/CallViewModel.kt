@@ -703,7 +703,8 @@ class CallViewModel @Inject constructor(
                     _state.update { it.copy(
                         callLaunched = true,
                         mediaNotice = liveKitCallManager.lastError,
-                        askAudioRoute = callPreferences.bluetoothBehaviour.first() == CallPreferences.BLUETOOTH_ASK,
+                        askAudioRoute = callPreferences.bluetoothBehaviour.firstOrNull()
+                            ?.let { it == CallPreferences.BLUETOOTH_ASK } ?: false,
                     ) }
                 } else {
                     liveKitCallManager.disconnect()

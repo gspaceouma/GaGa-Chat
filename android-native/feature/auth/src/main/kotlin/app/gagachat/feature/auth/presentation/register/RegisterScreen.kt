@@ -88,7 +88,7 @@ fun RegisterRoute(
             Spacer(Modifier.height(GagaDimens.space16))
             GagaBrandHeader(
                 logoSize = 76.dp,
-                tagline = "Chat. Organize. Get things done.",
+                tagline = "Chat. Call. Share.",
             )
             Spacer(Modifier.height(GagaDimens.space32))
 
@@ -100,15 +100,34 @@ fun RegisterRoute(
             )
             Spacer(Modifier.height(GagaDimens.space4))
             Text(
-                text = "Create your account with your email. You can add your profile details after verification.",
+                text = "Use your email and choose a password. You can update your display name later.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(GagaDimens.space24))
-
-Spacer(Modifier.height(GagaDimens.space8))
-            GagaTextField(
+            if (state.emailVerificationSent) {
+                Spacer(Modifier.height(GagaDimens.space24))
+                Text(
+                    text = "Check your email",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(GagaDimens.space8))
+                Text(
+                    text = "We created your account. Open the verification link sent to ${state.identifier.trim()} to finish signing in. If you do not see it, check your spam folder.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(GagaDimens.space24))
+                GagaPrimaryButton(
+                    text = "Back to sign in",
+                    onClick = onNavigateBack,
+                )
+            } else {
+                Spacer(Modifier.height(GagaDimens.space8))
+                GagaTextField(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,
                 label = "Display name",
@@ -186,6 +205,7 @@ Spacer(Modifier.height(GagaDimens.space8))
                 )
             }
             Spacer(Modifier.height(GagaDimens.space8))
+            }
         }
     }
 }

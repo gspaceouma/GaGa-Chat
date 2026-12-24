@@ -161,9 +161,9 @@ class ColorContrastTest {
     @Test fun shippedBrandUsesLogoGreenAndNeutralSurfaces() {
         assertEquals(Color(0xFF00C300), GagaEmerald)
         assertEquals(Color(0xFFF7F8F7), LightBackground)
-        assertEquals(Color(0xFF101210), DarkBackground)
-        assertEquals(Color(0xFF171A17), DarkSurface)
-        assertEquals(Color(0xFF293329), OutgoingBubbleDark)
+        assertEquals(Color(0xFF111111), DarkBackground)
+        assertEquals(Color(0xFF171717), DarkSurface)
+        assertEquals(Color(0xFF292929), OutgoingBubbleDark)
         assertEquals(Color(0xFF202820), LightColors.primary)
         assertEquals(Color(0xFF00C300), DarkColors.primary)
     }

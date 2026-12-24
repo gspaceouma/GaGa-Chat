@@ -8,6 +8,7 @@ import org.junit.Test
 class DealCardRevisionStateTest {
     private fun event(revision: Int, type: DealCardEventType, actor: String = "buyer") =
         DealCardActivityEvent(
+            eventId = "${revision}-${type.name}-${actor}",
             dealId = "deal-123",
             revision = revision,
             type = type,

@@ -77,6 +77,10 @@ data class CallUiState(
     val error: String? = null,
     /** True while the terminal call record is being persisted. */
     val isSavingHistory: Boolean = false,
+    /** Final status retained so a failed history write can be retried safely. */
+    val pendingHistoryStatus: CallStatus? = null,
+    /** Duration retained with the pending terminal record for an idempotent retry. */
+    val pendingHistoryDurationMs: Long? = null,
     val phase: CallPhase = CallPhase.IDLE,
     val activeCall: CallSession? = null,
     /** Server call id of the in-flight call, if one exists. */
@@ -1026,6 +1030,38 @@ class CallViewModel @Inject constructor(
         }
     }
 
+    /** Retries the terminal history write without reconnecting or recreating the call. */
+    fun retryCallHistorySave() {
+        val current = _state.value
+        val callId = current.callId ?: return
+        val status = current.pendingHistoryStatus ?: return
+        val durationMs = current.pendingHistoryDurationMs ?: return
+        if (current.isSavingHistory) return
+        _state.update { it.copy(isSavingHistory = true, error = null) }
+        viewModelScope.launch {
+            try {
+                // endCall is an update keyed by the stable call id; retrying after
+                // a timeout cannot create a second call-history row.
+                callRepository.endCall(callId, status, durationMs)
+                _state.update {
+                    it.copy(
+                        error = null,
+                        pendingHistoryStatus = null,
+                        pendingHistoryDurationMs = null,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                _state.update {
+                    it.copy(error = failure.message ?: "Call ended, but its history could not be saved.")
+                }
+            } finally {
+                _state.update { it.copy(isSavingHistory = false) }
+            }
+        }
+    }
+
     // ---- Internals ---------------------------------------------------------
 
     private fun onCallEnded(info: CallEndedInfo) {
@@ -1189,6 +1225,8 @@ class CallViewModel @Inject constructor(
                 peers = emptyList(),
                 error = error,
                 isSavingHistory = callId != null,
+                pendingHistoryStatus = effectiveStatus.takeIf { callId != null },
+                pendingHistoryDurationMs = durationMs.takeIf { callId != null },
             )
         }
 

@@ -137,6 +137,9 @@ class MessageRegressionTest {
             ),
         )
         assertTrue(result is AppResult.Success)
+        val accepted = (result as AppResult.Success).data
+        assertEquals(listOf(file.absolutePath, file.absolutePath), accepted.mediaUrls)
+        assertEquals(file.length() * 2L, accepted.mediaSize)
         assertEquals(1, persistedParents.size)
         assertEquals("album-id", persistedParents.single().clientMessageId)
         assertEquals(listOf("photo-1", "photo-2"), persistedAttachments.single().map { it.id })

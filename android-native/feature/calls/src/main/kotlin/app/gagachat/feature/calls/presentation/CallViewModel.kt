@@ -374,9 +374,9 @@ class CallViewModel @Inject constructor(
     /**
      * Mirrors the Settings → Calls preferences into both the UI state and the
      * call manager. These are the controls users actually expect to change
-     * behaviour (default speaker, low-data mode, quality warnings, mirroring,
-     * call waiting), so each one is applied to a real code path rather than
-     * just being stored.
+     * behaviour (default speaker, low-data mode, quality warnings and mirroring).
+     * Call waiting remains planned until the signalling layer can send and
+     * process an explicit busy response.
      */
     private fun observeCallPreferences() {
         viewModelScope.launch {

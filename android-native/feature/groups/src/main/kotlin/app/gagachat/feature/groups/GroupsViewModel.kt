@@ -26,6 +26,7 @@ class GroupsViewModel @Inject constructor(
     val state: StateFlow<ScreenState<List<Group>>> = _state.asStateFlow()
 
     private var loaded = false
+    private var lastGroups: List<Group> = emptyList()
 
     init {
         viewModelScope.launch {
@@ -42,13 +43,32 @@ class GroupsViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            if (!loaded) _state.value = ScreenState.Loading
-            when (val result = groupRepository.refresh()) {
-                is AppResult.Success -> loaded = true
-                is AppResult.Failure -> if (!loaded) {
-                    _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
+            if (!loaded && lastGroups.isEmpty()) _state.value = ScreenState.Loading
+            try {
+                when (val result = groupRepository.refresh()) {
+                    is AppResult.Success -> loaded = true
+                    is AppResult.Failure -> {
+                        if (lastGroups.isNotEmpty()) _state.value = ScreenState.Content(lastGroups)
+                        else if (!loaded) {
+                            _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
+                        }
+                    }
+                    AppResult.Loading -> {
+                        if (lastGroups.isNotEmpty()) _state.value = ScreenState.Content(lastGroups)
+                        else if (!loaded) _state.value = ScreenState.Error("Groups are still loading. Please retry.")
+                    }
                 }
-                AppResult.Loading -> Unit
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (lastGroups.isNotEmpty()) _state.value = ScreenState.Content(lastGroups)
+                else if (!loaded) {
+                    _state.value = if (networkMonitor.isCurrentlyOnline()) {
+                        ScreenState.Error("Could not load groups. Please retry.")
+                    } else {
+                        ScreenState.Offline
+                    }
+                }
             }
         }
     }

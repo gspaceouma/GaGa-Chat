@@ -91,18 +91,18 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.callWaiting",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> prepareIncomingCall busy rejection",
         ),
         SettingsEffect(
             key = "calls.lowDataMode",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.lowDataMode",
         ),
         SettingsEffect(
             key = "calls.mirrorSelfView",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> ActiveCallScreen local preview",
         ),
         SettingsEffect(
             key = "calls.missedFollowUp",
@@ -116,13 +116,13 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.qualityWarnings",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> ActiveCallScreen ConnectionQualityPill",
         ),
         SettingsEffect(
             key = "calls.speakerDefault",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.defaultSpeakerOn",
         ),
         SettingsEffect(
             key = "calls.unknownCallers",

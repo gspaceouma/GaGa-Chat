@@ -1,6 +1,7 @@
 package app.gagachat.core.ui.theme
 
 import app.gagachat.core.model.MessageStatus
+import androidx.compose.ui.graphics.Color
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -108,6 +109,22 @@ class MessengerTokensTest {
         }
         assertThat(MessengerTokens.lightCanvas).hasSize(3)
         assertThat(MessengerTokens.darkCanvas).hasSize(3)
+    }
+
+    @Test
+    fun `brand actions use the exact GaGa logo green and neutral chat canvas`() {
+        assertThat(MessengerTokens.quickActionGradients.first()).containsExactly(
+            Color(0xFF00C300), Color(0xFF00C300),
+        ).inOrder()
+        assertThat(MessengerTokens.walletActionGradients.first()).containsExactly(
+            Color(0xFF00C300), Color(0xFF00C300),
+        ).inOrder()
+        assertThat(MessengerTokens.darkCanvas).containsExactly(
+            Color(0xFF111111), Color(0xFF1A1A1A), Color(0xFF202020),
+        ).inOrder()
+        assertThat(MessengerTokens.lightCanvas).contains(
+            Color(0xFFF1F2F1),
+        )
     }
 
     @Test

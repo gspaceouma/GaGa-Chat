@@ -104,7 +104,15 @@ internal suspend fun resolveDocumentFile(
     val local = message.localMediaPath?.let { path ->
         if (path.startsWith("content://")) path else File(if (path.startsWith("file://")) android.net.Uri.parse(path).path.orEmpty() else path).takeIf { it.isFile && it.length() > 0 }?.path
     }
-    // Re-authorize remote private storage even if bytes are already cached.
+    // A completed cache entry is already local data. Reuse it before minting a
+    // signed URL so a previously downloaded attachment still opens offline.
+    // The cache directory is scoped to the authenticated owner and the session
+    // is rechecked before returning the bytes.
+    if (local == null && target.isFile && target.length() > 0) {
+        check(owner == sessions.userId()) { "Account changed" }
+        return target
+    }
+    // Re-authorize remote private storage before every network download.
     val source = local ?: resolver.resolve(message.mediaUrl)
         ?: throw IllegalStateException("This attachment isn't available")
     if (owner != sessions.userId()) throw IllegalStateException("Account changed")

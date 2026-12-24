@@ -75,6 +75,12 @@ data class CallUiState(
     val isLoading: Boolean = true,
     val mediaNotice: String? = null,
     val error: String? = null,
+    /** True while the terminal call record is being persisted. */
+    val isSavingHistory: Boolean = false,
+    /** Final status retained so a failed history write can be retried safely. */
+    val pendingHistoryStatus: CallStatus? = null,
+    /** Duration retained with the pending terminal record for an idempotent retry. */
+    val pendingHistoryDurationMs: Long? = null,
     val phase: CallPhase = CallPhase.IDLE,
     val activeCall: CallSession? = null,
     /** Server call id of the in-flight call, if one exists. */
@@ -264,7 +270,15 @@ class CallViewModel @Inject constructor(
                             cancelConnectionTimeout()
                             if (current.phase != CallPhase.CONNECTED) {
                                 activeCallId?.let { callId ->
-                                    viewModelScope.launch { runCatching { callRepository.markConnected(callId) } }
+                                    viewModelScope.launch {
+                                        try {
+                                            callRepository.markConnected(callId)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            // LiveKit room membership is authoritative; history sync can reconcile this marker.
+                                        }
+                                    }
                                 }
                             }
                             // Conversation audio is about to begin: the ringtone /
@@ -449,26 +463,39 @@ class CallViewModel @Inject constructor(
     fun refreshHistory() {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            runCatching { callRepository.syncHistory() }
-                .onFailure { t ->
-                    _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
-                }
+            try {
+                callRepository.syncHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Exception) {
+                _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
+            }
         }
     }
 
     /** Removes a single entry from the call history list. */
     fun deleteCall(callId: String) {
         viewModelScope.launch {
-            runCatching { callRepository.deleteCall(callId) }
-                .onFailure { _state.update { it.copy(error = "Couldn't remove the call record. Try again.") } }
+            try {
+                callRepository.deleteCall(callId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(error = "Couldn't remove the call record. Try again.") }
+            }
         }
     }
 
     /** Clears the entire call history list. */
     fun clearHistory() {
         viewModelScope.launch {
-            runCatching { callRepository.clearHistory() }
-                .onFailure { _state.update { it.copy(error = "Couldn't clear call history. Try again.") } }
+            try {
+                callRepository.clearHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(error = "Couldn't clear call history. Try again.") }
+            }
         }
     }
 
@@ -922,23 +949,38 @@ class CallViewModel @Inject constructor(
         }
         _state.update { it.copy(isAddingParticipant = true, addParticipantError = null) }
         viewModelScope.launch {
-            when (val result = callRepository.addParticipant(callId, userId)) {
-                is AppResult.Success ->
-                    _state.update {
-                        it.copy(
-                            isAddingParticipant = false,
-                            mediaNotice = "Participant added to the call.",
-                            participantAddCount = it.participantAddCount + 1,
-                        )
-                    }
-                is AppResult.Failure ->
-                    _state.update {
-                        it.copy(
-                            isAddingParticipant = false,
-                            addParticipantError = result.error.toUserMessage(),
-                        )
-                    }
-                AppResult.Loading -> Unit
+            try {
+                when (val result = callRepository.addParticipant(callId, userId)) {
+                    is AppResult.Success ->
+                        _state.update {
+                            it.copy(
+                                isAddingParticipant = false,
+                                mediaNotice = "Participant added to the call.",
+                                participantAddCount = it.participantAddCount + 1,
+                            )
+                        }
+                    is AppResult.Failure ->
+                        _state.update {
+                            it.copy(
+                                isAddingParticipant = false,
+                                addParticipantError = result.error.toUserMessage(),
+                            )
+                        }
+                    AppResult.Loading -> Unit
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(
+                        isAddingParticipant = false,
+                        addParticipantError = "Couldn't add that participant. Check your connection and retry.",
+                    )
+                }
+            } finally {
+                _state.update { current ->
+                    if (current.isAddingParticipant) current.copy(isAddingParticipant = false) else current
+                }
             }
         }
     }
@@ -984,7 +1026,42 @@ class CallViewModel @Inject constructor(
                 hasConnected = false,
                 callLaunched = false,
                 error = null,
+                pendingHistoryStatus = null,
+                pendingHistoryDurationMs = null,
+                isSavingHistory = false,
             )
+        }
+    }
+
+    /** Retries the terminal history write without reconnecting or recreating the call. */
+    fun retryCallHistorySave() {
+        val current = _state.value
+        val callId = current.callId ?: return
+        val status = current.pendingHistoryStatus ?: return
+        val durationMs = current.pendingHistoryDurationMs ?: return
+        if (current.isSavingHistory) return
+        _state.update { it.copy(isSavingHistory = true, error = null) }
+        viewModelScope.launch {
+            try {
+                // endCall is an update keyed by the stable call id; retrying after
+                // a timeout cannot create a second call-history row.
+                callRepository.endCall(callId, status, durationMs)
+                _state.update {
+                    it.copy(
+                        error = null,
+                        pendingHistoryStatus = null,
+                        pendingHistoryDurationMs = null,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                _state.update {
+                    it.copy(error = failure.message ?: "Call ended, but its history could not be saved.")
+                }
+            } finally {
+                _state.update { it.copy(isSavingHistory = false) }
+            }
         }
     }
 
@@ -1150,12 +1227,26 @@ class CallViewModel @Inject constructor(
                 callingReady = false,
                 peers = emptyList(),
                 error = error,
+                isSavingHistory = callId != null,
+                pendingHistoryStatus = effectiveStatus.takeIf { callId != null },
+                pendingHistoryDurationMs = durationMs.takeIf { callId != null },
             )
         }
 
         if (callId == null) return
         viewModelScope.launch {
-            runCatching { callRepository.endCall(callId, effectiveStatus, durationMs) }
+            try {
+                callRepository.endCall(callId, effectiveStatus, durationMs)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Throwable) {
+                // Keep the call surface available until the failed write is acknowledged.
+                _state.update {
+                    it.copy(error = t.message ?: "Call ended, but its history could not be saved.")
+                }
+            } finally {
+                _state.update { it.copy(isSavingHistory = false) }
+            }
         }
     }
 

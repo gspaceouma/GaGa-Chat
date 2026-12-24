@@ -572,7 +572,7 @@ class LiveKitCallManager @Inject constructor(
      * Leaves the room gracefully. Safe to call when no call is active. Emits
      * [callEnded] so the UI can persist the final status.
      */
-    fun disconnect() {
+    fun disconnect(initiatedLocally: Boolean = true) {
         val current = room ?: return
         localDisconnectRequested = true
         stopTimer()
@@ -586,7 +586,7 @@ class LiveKitCallManager @Inject constructor(
             CallEndedInfo(
                 reason = "local_hangup",
                 error = null,
-                initiatedLocally = true,
+                initiatedLocally = initiatedLocally,
             ),
         )
         teardownRoom()

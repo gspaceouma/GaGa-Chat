@@ -406,6 +406,9 @@ class ChatViewModel @Inject constructor(
     /** Debounces media sends so a double-tap can't enqueue the same file twice. */
     @Volatile
     private var lastMediaSendAt = 0L
+    /** Prevents duplicate picker callbacks while the first selection is being resolved and queued. */
+    @Volatile
+    private var mediaSendInFlight = false
     private val messageLimit = MutableStateFlow(Constants.INITIAL_MESSAGE_PAGE_SIZE)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -901,8 +904,14 @@ class ChatViewModel @Inject constructor(
     /** Cancels a message that is still waiting to be delivered at its scheduled time. */
     fun cancelScheduled(message: Message) {
         viewModelScope.launch {
-            messageRepository.cancelScheduled(message.localId)
-            notice.value = "Scheduled message cancelled"
+            try {
+                messageRepository.cancelScheduled(message.localId)
+                notice.value = "Scheduled message cancelled"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't cancel the scheduled message. Check your connection and retry."
+            }
         }
     }
 
@@ -930,6 +939,7 @@ class ChatViewModel @Inject constructor(
             if (type != MessageType.IMAGE) {
                 val limit = mediaUploadLimit(type)
                 if (resolved.third > limit) {
+                    java.io.File(resolved.first).delete()
                     error.value = "This ${mediaKindLabel(type)} is too large. " +
                         "Maximum size is ${mediaUploadLimitMb(type)} MB."
                     return@launch
@@ -945,6 +955,7 @@ class ChatViewModel @Inject constructor(
                 durationMs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mediaDuration(resolved.first) }
             }
             if (type == MessageType.VIDEO && (durationMs ?: 0L) > 10L * 60L * 1000L) {
+                java.io.File(resolved.first).delete()
                 error.value = "This video is too long. Maximum duration is 10 minutes."
                 return@launch
             }
@@ -961,8 +972,11 @@ class ChatViewModel @Inject constructor(
                 caption = caption,
                 compression = compression,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-        }
+            if (result is AppResult.Failure) {
+                java.io.File(resolved.first).delete()
+                error.value = result.error.toUserMessage()
+            }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     private var sendingViewOnce = false
@@ -970,7 +984,10 @@ class ChatViewModel @Inject constructor(
 
     fun sendViewOnce(uri: Uri) {
         if (sendingViewOnce || !beginMediaSend()) return
-        val owner = authRepository.sessionFlow.value?.userId ?: return
+        val owner = authRepository.sessionFlow.value?.userId ?: run {
+            mediaSendInFlight = false
+            return
+        }
         sendingViewOnce = true
         val key = "$owner:$conversationId:$uri"
         val id = pendingViewOnce?.takeIf { it.first == key }?.second ?: java.util.UUID.randomUUID().toString()
@@ -994,7 +1011,7 @@ class ChatViewModel @Inject constructor(
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 if (owner == currentUserId) error.value = "Couldn't send view-once photo. Use one JPEG, PNG or WebP under 10 MB in a direct chat, then retry."
             } finally { bytes?.fill(0); sendingViewOnce = false }
-        }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     /**
@@ -1011,13 +1028,25 @@ class ChatViewModel @Inject constructor(
     val recentStickers: kotlinx.coroutines.flow.StateFlow<List<String>> = stickerStore.recents
 
     private var stickersLoaded = false
+    private var stickersLoading = false
 
-    /** Loads the bundled packs once; safe to call every time the tray opens. */
+    /** Loads the bundled packs once; concurrent tray openings share one request. */
     fun loadStickers() {
-        if (stickersLoaded) return
-        stickersLoaded = true
+        if (stickersLoaded || stickersLoading) return
+        stickersLoading = true
         viewModelScope.launch {
-            runCatching { stickerCatalog.packs() }.getOrNull()?.let { _stickerPacks.value = it }
+            try {
+                val packs = stickerCatalog.packs()
+                _stickerPacks.value = packs
+                stickersLoaded = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the success guard unset so the next tray opening retries.
+                notice.value = "Couldn't load stickers. Try again."
+            } finally {
+                stickersLoading = false
+            }
         }
     }
 
@@ -1034,16 +1063,22 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
             val copied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    val out = java.io.File(
-                        context.cacheDir,
-                        "gaga_sticker_${System.currentTimeMillis()}_${sticker.id}.png",
-                    )
+                val out = java.io.File(
+                    context.cacheDir,
+                    "gaga_sticker_${System.currentTimeMillis()}_${sticker.id}.png",
+                )
+                try {
                     context.assets.open(sticker.assetPath).use { input ->
                         out.outputStream().use { output -> input.copyTo(output) }
                     }
                     out
-                }.getOrNull()
+                } catch (cancelled: CancellationException) {
+                    out.delete()
+                    throw cancelled
+                } catch (_: Exception) {
+                    out.delete()
+                    null
+                }
             }
             if (copied == null) {
                 error.value = "Couldn't load that sticker."
@@ -1062,8 +1097,11 @@ class ChatViewModel @Inject constructor(
                 sticker = true,
                 compression = MediaCompressionPolicy.ORIGINAL,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-        }
+            if (result is AppResult.Failure) {
+                copied.delete()
+                error.value = result.error.toUserMessage()
+            }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     fun sendImageAlbum(uris: List<Uri>, caption: String?, originalQuality: Boolean = false) {
@@ -1079,6 +1117,7 @@ class ChatViewModel @Inject constructor(
                 uris.map { uri -> resolveUri(uri) }
             }
             if (baseItems.any { it == null }) {
+                baseItems.filterNotNull().forEach { java.io.File(it.first).delete() }
                 error.value = "One or more selected photos couldn't be read. Review the album and try again."
                 return@launch
             }
@@ -1099,15 +1138,19 @@ class ChatViewModel @Inject constructor(
                     MediaCompressionPolicy.HIGH
                 },
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-        }
+            if (result is AppResult.Failure) {
+                resolved.forEach { java.io.File(it.first).delete() }
+                error.value = result.error.toUserMessage()
+            }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     /** True when enough time has passed since the last media send (anti double-tap). */
     private fun beginMediaSend(): Boolean {
         val now = System.currentTimeMillis()
-        if (now - lastMediaSendAt < 700L) return false
+        if (mediaSendInFlight || now - lastMediaSendAt < 700L) return false
         lastMediaSendAt = now
+        mediaSendInFlight = true
         return true
     }
 
@@ -1276,8 +1319,14 @@ class ChatViewModel @Inject constructor(
     /** Clears every locally-cached message for this conversation ("clear chat"). */
     fun clearChat() {
         viewModelScope.launch {
-            messageRepository.clearConversation(conversationId)
-            notice.value = "Chat cleared"
+            try {
+                messageRepository.clearConversation(conversationId)
+                notice.value = "Chat cleared"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't clear this chat. Check your connection and retry."
+            }
         }
     }
 
@@ -1300,7 +1349,13 @@ class ChatViewModel @Inject constructor(
     fun toggleReaction(message: Message, emoji: String) {
         selected.value = null
         viewModelScope.launch {
-            messageRepository.toggleReaction(message.localId, emoji, currentUserId)
+            try {
+                messageRepository.toggleReaction(message.localId, emoji, currentUserId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice.value = "Couldn't update the reaction. Check your connection and retry."
+            }
         }
     }
 
@@ -1309,13 +1364,19 @@ class ChatViewModel @Inject constructor(
         selected.value = null
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value ?: return@launch
-            val result = messageRepository.forwardMessage(
-                source = message, conversationId = conversationId, senderId = session.userId,
-                senderName = session.displayName, senderAvatar = myAvatar.value,
-            )
-            if (session.userId == currentUserId) notice.value = when (result) {
-                is AppResult.Success -> "Attachment added to the send queue"
-                else -> "Couldn't send this attachment. Check your connection and try again."
+            try {
+                val result = messageRepository.forwardMessage(
+                    source = message, conversationId = conversationId, senderId = session.userId,
+                    senderName = session.displayName, senderAvatar = myAvatar.value,
+                )
+                if (session.userId == currentUserId) notice.value = when (result) {
+                    is AppResult.Success -> "Attachment added to the send queue"
+                    else -> "Couldn't send this attachment. Check your connection and try again."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't forward this message. Check your connection and retry."
             }
         }
     }

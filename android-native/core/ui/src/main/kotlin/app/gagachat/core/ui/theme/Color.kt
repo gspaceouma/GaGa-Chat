@@ -23,11 +23,11 @@ import androidx.compose.ui.graphics.Color
 // ---------------------------------------------------------------------------
 // Brand — Emerald
 // ---------------------------------------------------------------------------
-val GagaEmerald = Color(0xFF0B6B45)
-val GagaEmeraldDeep = Color(0xFF075233)
-val GagaEmeraldDark = Color(0xFF005233)
-val GagaEmeraldLight = Color(0xFF7BE0AF)
-val GagaEmeraldContainer = Color(0xFFD2F2E1)
+val GagaEmerald = Color(0xFF007A00)
+val GagaEmeraldDeep = Color(0xFF006B00)
+val GagaEmeraldDark = Color(0xFF006B00)
+val GagaEmeraldLight = Color(0xFF8BFF8B)
+val GagaEmeraldContainer = Color(0xFFD9FFD9)
 
 /** Historical alias kept for source compatibility; prefer [GagaEmerald]. */
 val GagaIris = GagaEmerald
@@ -98,13 +98,13 @@ val IncomingBubbleDark = Color(0xFF1B2C23)
 // ---------------------------------------------------------------------------
 // Status / semantic
 // ---------------------------------------------------------------------------
-val StatusOnline = Color(0xFF0B6B45)
+val StatusOnline = Color(0xFF007A00)
 val StatusAway = Color(0xFF8A5A00)
 val StatusBusy = Color(0xFFB3261E)
 val StatusOffline = Color(0xFF5E7066)
 val ErrorRed = Color(0xFFB3261E)
 val WarningAmber = Color(0xFFF5A623)
-val SuccessGreen = Color(0xFF05603A)
+val SuccessGreen = Color(0xFF007A00)
 
 // ---------------------------------------------------------------------------
 // Supporting accent ramp (light theme values)
@@ -112,7 +112,7 @@ val SuccessGreen = Color(0xFF05603A)
 // Ten hues, one per semantic job. Dark-theme counterparts live below and are
 // deliberately *lighter* tints: on a dark surface a dark accent would be
 // auto-corrected to near-white by readableAccent and lose its hue.
-val AccentBrandLight = Color(0xFF0B6B45)      // chats, security, support
+val AccentBrandLight = Color(0xFF007A00)      // chats, security, support
 val AccentOceanLight = Color(0xFF1B5FA8)      // calls, search, profile
 val AccentSkyLight = Color(0xFF0E7C8C)        // add friends, sent requests
 val AccentVioletLight = Color(0xFF6B3FD4)     // GaGa AI, QR, accessibility
@@ -124,7 +124,7 @@ val AccentSlateLight = Color(0xFF3E5A6B)      // settings, neutral utility
 val AccentGoldLight = Color(0xFF8A6A00)       // staking, wallet earnings
 
 // Supporting accent ramp (dark theme values)
-val AccentBrandDark = Color(0xFF7BE0AF)
+val AccentBrandDark = Color(0xFF00C300)
 val AccentOceanDark = Color(0xFF9CCBFF)
 val AccentSkyDark = Color(0xFF7FD8E6)
 val AccentVioletDark = Color(0xFFC9B6FF)
@@ -149,12 +149,12 @@ val GagaOnGold = Color(0xFF4A2B00)
 // A single diagonal emerald ramp is used for primary actions, the selected
 // navigation pill and brand headers. The aurora ramp is reserved for hero
 // surfaces so it stays special instead of decorating every card.
-val BrandGradientStartLight = Color(0xFF12855A)
-val BrandGradientEndLight = Color(0xFF075233)
-val BrandGradientStartDark = Color(0xFF9BF0C4)
-val BrandGradientEndDark = Color(0xFF3FAE7E)
+val BrandGradientStartLight = Color(0xFF00C300)
+val BrandGradientEndLight = Color(0xFF007A00)
+val BrandGradientStartDark = Color(0xFF00C300)
+val BrandGradientEndDark = Color(0xFF007A00)
 
-val AuroraGradientStartLight = Color(0xFF0B6B45)
+val AuroraGradientStartLight = Color(0xFF00C300)
 val AuroraGradientMidLight = Color(0xFF0E7C8C)
 val AuroraGradientEndLight = Color(0xFF8A5A00)
 val AuroraGradientStartDark = Color(0xFF7BE0AF)

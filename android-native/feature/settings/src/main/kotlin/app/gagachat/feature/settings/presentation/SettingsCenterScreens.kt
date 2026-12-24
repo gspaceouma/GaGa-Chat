@@ -219,7 +219,7 @@ fun SafeLocationSettingsScreen(
         ) {
             SettingsBanner("SOS alerts are best-effort. They are not a guaranteed connection to emergency services — always call your local emergency number when you can.")
             SettingsGroup("EMERGENCY") {
-                InfoRow("Trusted emergency contacts", "People who receive your SOS")
+                ComingSoonRow("Trusted emergency contacts", "Contact setup and SOS delivery verification are not implemented here yet")
                 ChoiceRow("SOS confirmation delay", listOf("None", "3 seconds", "5 seconds", "10 seconds"), s.choice("safe.sosDelay", "5 seconds"), { vm.setChoice("safe.sosDelay", it) }, key = "safe.sosDelay")
                 ToggleRow("Safety check-in reminders", s.toggle("safe.checkIn", false), { vm.setToggle("safe.checkIn", it) }, key = "safe.checkIn")
                 ToggleRow("Safe-arrival reminders", s.toggle("safe.arrival", false), { vm.setToggle("safe.arrival", it) }, key = "safe.arrival")
@@ -260,11 +260,11 @@ fun SafeLocationSettingsScreen(
                 } else {
                     InfoRow("Active location sharing", "Not active. Start a live share from any chat.")
                 }
-                InfoRow("Sharing history & expiry", "See past shares and when they ended")
+                ComingSoonRow("Sharing history & expiry", "A history screen is not available yet")
             }
             SettingsGroup("SAFETY SESSION") {
                 ChoiceRow("Session expiry behavior", listOf("Auto-stop", "Prompt to extend"), s.choice("safe.sessionExpiry", "Auto-stop"), { vm.setChoice("safe.sessionExpiry", it) }, key = "safe.sessionExpiry")
-                InfoRow("Emergency contact verification", "Verify contacts receive alerts")
+                ComingSoonRow("Emergency contact verification", "Delivery verification is not available yet")
             }
         }
     }
@@ -338,9 +338,9 @@ fun BackupRestoreSettingsScreen(
                 ComingSoonRow("Delete backup", "No backup exists to delete yet")
             }
             SettingsGroup("RECOVERY") {
-                InfoRow("Restore progress", "No restore in progress")
-                InfoRow("Failed restore recovery", "Retry safely without data loss")
-                InfoRow("Migrate to a new phone", "Move your account to a replacement device")
+                InfoRow("Restore progress", "Unavailable — restore has not been implemented")
+                InfoRow("Failed restore recovery", "Recovery guidance will be available when restore is implemented")
+                ComingSoonRow("Migrate to a new phone", "Device migration is not implemented yet")
             }
         }
     }

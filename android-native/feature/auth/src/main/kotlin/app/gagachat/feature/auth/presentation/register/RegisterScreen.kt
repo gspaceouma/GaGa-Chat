@@ -107,11 +107,7 @@ fun RegisterRoute(
             )
             Spacer(Modifier.height(GagaDimens.space24))
 
-text = "Or create an account with email",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(GagaDimens.space8))
+Spacer(Modifier.height(GagaDimens.space8))
             GagaTextField(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,

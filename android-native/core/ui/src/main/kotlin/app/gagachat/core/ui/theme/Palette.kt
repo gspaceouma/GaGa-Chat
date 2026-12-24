@@ -25,7 +25,7 @@ enum class GagaPalette(
     EMERALD(
         id = "emerald",
         label = "GaGa Green",
-        description = "Bright logo green with readable dark-green accents",
+        description = "Exact GaGa logo green with neutral charcoal contrast",
     ),
     MIDNIGHT(
         id = "midnight",
@@ -168,8 +168,8 @@ private val AuroraDarkSpec = PaletteSpec(
 private val EmeraldLightSpec = PaletteSpec(
     // The logo green is reserved for filled brand surfaces; darker green keeps
     // text and icons readable when primary is rendered directly on a pale surface.
-    primary = hex(0xFF007A00), onPrimary = hex(0xFFFFFFFF),
-    primaryContainer = hex(0xFFD9FFD9), onPrimaryContainer = hex(0xFF003300),
+    primary = hex(0xFF00C300), onPrimary = hex(0xFF001500),
+    primaryContainer = hex(0xFFE0FFE0), onPrimaryContainer = hex(0xFF102010),
     secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
     secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
     tertiary = hex(0xFF1B5FA8), onTertiary = hex(0xFFFFFFFF),
@@ -196,13 +196,13 @@ private val EmeraldLightSpec = PaletteSpec(
         tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
         gold = hex(0xFF8A6A00),
     ),
-    brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF007A00),
+    brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
     auroraGradient = listOf(hex(0xFF00C300), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
 )
 
 private val EmeraldDarkSpec = PaletteSpec(
-    primary = hex(0xFF00C300), onPrimary = hex(0xFF002000),
-    primaryContainer = hex(0xFF006B00), onPrimaryContainer = hex(0xFFD9FFD9),
+    primary = hex(0xFF00C300), onPrimary = hex(0xFF001500),
+    primaryContainer = hex(0xFF202820), onPrimaryContainer = hex(0xFFE0FFE0),
     secondary = hex(0xFFF0C24E), onSecondary = hex(0xFF3F2E00),
     secondaryContainer = hex(0xFF5A4400), onSecondaryContainer = hex(0xFFFFE08A),
     tertiary = hex(0xFF9CCBFF), onTertiary = hex(0xFF003258),
@@ -218,7 +218,7 @@ private val EmeraldDarkSpec = PaletteSpec(
     errorContainer = hex(0xFF93000A), onErrorContainer = hex(0xFFFFDAD6),
     inverseSurface = hex(0xFFE1EAE4), inverseOnSurface = hex(0xFF1B2B22),
     inversePrimary = hex(0xFF007A00),
-    outgoingBubble = hex(0xFF174017), onOutgoingBubble = hex(0xFFE7FFE7),
+    outgoingBubble = hex(0xFF202820), onOutgoingBubble = hex(0xFFE7FFE7),
     incomingBubble = hex(0xFF1B2C23), onIncomingBubble = hex(0xFFDFE9E3),
     statusOnline = hex(0xFF7BE0AF), statusAway = hex(0xFFFFCE84),
     statusBusy = hex(0xFFFFB4AB), statusOffline = hex(0xFFBFCFC5),

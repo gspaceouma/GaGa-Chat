@@ -62,15 +62,15 @@ object MessengerTokens {
     /** Soft light-mode canvas used behind the message list. */
     val lightCanvas: List<Color> = listOf(
         Color(0xFFE8F1FF),
-        Color(0xFFEAF8F2),
+        Color(0xFFF1F2F1),
         Color(0xFFF6EDFF),
     )
 
-    /** Dark-mode canvas: near-black with a faint emerald cast. */
+    /** Dark-mode canvas: neutral charcoal, without a green cast. */
     val darkCanvas: List<Color> = listOf(
-        Color(0xFF08120D),
-        Color(0xFF0B1A16),
-        Color(0xFF101426),
+        Color(0xFF111111),
+        Color(0xFF1A1A1A),
+        Color(0xFF202020),
     )
 }
 

@@ -2,6 +2,9 @@ package app.gagachat.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class DealCardValidatorTest {
@@ -38,6 +41,14 @@ class DealCardValidatorTest {
         val errors = DealCardValidator.validate(validCard().copy(currency = "ZZZ", deliveryDate = "15/01/2027"))
         assertTrue(errors.any { it.contains("Currency") })
         assertTrue(errors.any { it.contains("Delivery date") })
+    }
+
+    @Test fun payloadRoundTripsWithoutChangingDecimalStrings() {
+        val card = validCard().copy(quantity = "0.0001", unitPrice = "999999999999.9999")
+        val json = Json.encodeToString(card)
+        val decoded = Json.decodeFromString<DealCardPayload>(json)
+        assertEquals(card, decoded)
+        assertEquals("99999999.99999999", decoded.totalPrice().toPlainString())
     }
 
     @Test fun boundsTextFieldsByUnicodeCodePointCount() {

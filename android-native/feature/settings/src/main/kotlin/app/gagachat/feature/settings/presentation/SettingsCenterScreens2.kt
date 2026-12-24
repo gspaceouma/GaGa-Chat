@@ -38,7 +38,9 @@ fun WidgetsShortcutsSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Widgets & Shortcuts", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Widgets & Shortcuts", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -73,7 +75,9 @@ fun BusinessTeamSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Business & Team", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Business & Team", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -107,7 +111,9 @@ fun AntiSpamTrustSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Anti-Spam & Trust", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Anti-Spam & Trust", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -143,7 +149,9 @@ fun PremiumSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Premium & Subscription", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Premium & Subscription", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -173,7 +181,9 @@ fun DeliveryServicesSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Delivery & Services", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Delivery & Services", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -203,7 +213,9 @@ fun PersonalDashboardSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Dashboard & Navigation", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Dashboard & Navigation", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),

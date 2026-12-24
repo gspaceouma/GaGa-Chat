@@ -562,13 +562,23 @@ class DefaultMessageRepository @Inject constructor(
             val existing = messageDao.getByClientMessageId(clientMessageId)
             if (existing != null) {
                 if (existing.conversationId != conversationId || existing.senderId != senderId ||
-                    existing.toDomain().type != messageType || existing.localMediaPath.isNullOrBlank() ||
+                    existing.toDomain().type != messageType ||
                     existing.mediaSize != size || !existing.mediaMime.equals(mime, ignoreCase = true)
                 ) {
                     return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
                 }
-                val existingFile = java.io.File(existing.localMediaPath!!)
-                if (existingFile.isFile && existingFile.canRead() && existingFile.length() == size) {
+                val existingFile = existing.localMediaPath?.let { java.io.File(it) }
+                if (
+                    existingFile != null &&
+                    existingFile.isFile &&
+                    existingFile.canRead() &&
+                    existingFile.length() == size
+                ) {
+                    return@withContext AppResult.Success(existing.toDomain())
+                }
+                if (!existing.mediaUrl.isNullOrBlank()) {
+                    // A cloud-synced copy is already available to the recipient;
+                    // it is safe to acknowledge without a second local copy.
                     return@withContext AppResult.Success(existing.toDomain())
                 }
                 // A previous receive may have committed the message row just

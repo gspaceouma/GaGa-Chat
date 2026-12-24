@@ -767,6 +767,9 @@ class LiveKitCallManager @Inject constructor(
         return try {
             val target = handler.availableAudioDevices.firstOrNull { it.toAudioDeviceInfo().id == id }
                 ?: return false
+            if (bluetoothBehaviour == CallPreferences.BLUETOOTH_PHONE_ONLY && target is AudioDevice.BluetoothHeadset) {
+                return false
+            }
             handler.selectDevice(target)
             refreshAudioDevices(handler.availableAudioDevices, target)
             true

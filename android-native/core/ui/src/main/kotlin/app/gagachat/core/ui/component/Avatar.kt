@@ -89,8 +89,8 @@ private fun rememberInitials(name: String?): String {
     }
 }
 
-// Deterministic per-name avatar fill. Every entry keeps white initials at
-// >= 4.9:1 (checked by ColorContrastTest.avatarInitialsStayReadableOnBrightAndDarkColors).
+// Deterministic per-name avatar fill. Initials use readableAccent so the
+// foreground automatically reaches WCAG contrast on both bright and dark fills.
 // GaGa logo green is one distinct fallback; the supporting brand hues keep
 // long contact lists varied without reintroducing bottle-green shades.
 private val avatarPalette = listOf(

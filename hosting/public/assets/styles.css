@@ -4,7 +4,7 @@
 :root {
   --green: #00C300;
   --green-600: #00C300;
-  --green-700: #172017;
+  --green-700: #171717;
   --green-050: #E0FFE0;
   --ink: #0b1220;
   --ink-2: #1c2536;
@@ -53,7 +53,7 @@ p { margin: 0 0 1rem; color: var(--muted); }
   transition: transform .15s ease, box-shadow .2s ease, background .2s ease; white-space: nowrap;
 }
 .btn:hover { transform: translateY(-2px); }
- .btn--primary { background: var(--green); color: #001500; box-shadow: 0 10px 24px rgba(0,195,0,.32); }
+ .btn--primary { background: var(--green); color: #111111; box-shadow: 0 10px 24px rgba(0,195,0,.32); }
 .btn--primary:hover { background: var(--green-600); box-shadow: 0 14px 30px rgba(0,195,0,.4); }
 .btn--ghost { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-sm); }
 .btn--ghost:hover { border-color: #cfd6e0; }
@@ -170,7 +170,7 @@ p { margin: 0 0 1rem; color: var(--muted); }
 .quote__stars { color: #f5a623; letter-spacing: 2px; margin-bottom: 12px; font-size: 1rem; }
 .quote p { color: var(--ink-2); font-size: 1rem; }
 .quote__who { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
- .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #001500; display: grid; place-items: center; font-weight: 700; }
+ .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #111111; display: grid; place-items: center; font-weight: 700; }
 .quote__who b { display: block; font-size: .92rem; color: var(--ink); }
 .quote__who span { font-size: .82rem; color: var(--muted); }
 
@@ -237,7 +237,7 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible, button:focus-visible
 }
 .step__n {
   width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
-  background: var(--green); color: #001500; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px;
+  background: var(--green); color: #111111; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px;
   box-shadow: 0 8px 20px rgba(0,195,0,.3);
 }
 .step h3 { margin-bottom: 8px; }
@@ -280,18 +280,18 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible, button:focus-visible
 }
 
 /* Parrot-green brand polish for shared download and legal surfaces. */
-.btn--primary{background:linear-gradient(120deg,#00C300,#00C300);color:#001500;box-shadow:0 10px 24px rgba(0,195,0,.28)}
+.btn--primary{background:linear-gradient(120deg,#00C300,#00C300);color:#111111;box-shadow:0 10px 24px rgba(0,195,0,.28)}
 .btn--primary:hover{background:#00C300;box-shadow:0 14px 30px rgba(0,195,0,.36)}
 .hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(0,195,0,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(38,50,56,.08),transparent 60%),linear-gradient(180deg,#FFFFFF,#fff)}
 .card__ic,.checklist .tick,.security-list__item .tick{background:var(--green-050);color:var(--green-700)}
 .cta-band{background:radial-gradient(circle at 90% 5%,rgba(0,195,0,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#263238)}
-.cta-band .btn--ghost{color:#001500}
+.cta-band .btn--ghost{color:#111111}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #68C934;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* Brand token override: shared by download, privacy, terms and account pages. */
 :root{
- --green:#00C300;--green-600:#00C300;--green-700:#172017;--green-050:#E0FFE0;
+ --green:#00C300;--green-600:#00C300;--green-700:#171717;--green-050:#E0FFE0;
  --ink:#171717;--ink-2:#303030;--muted:#5B5B5B;--line:#E2E4E2;
  --bg:#FFFFFF;--bg-soft:#F6F7F6;
 }
@@ -302,11 +302,11 @@ a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{ou
   --bg:#111111;--bg-soft:#1C1C1C;
  }
 }
-.btn--primary{background:linear-gradient(120deg,#00C300,#00C300);color:#001500;box-shadow:0 10px 24px rgba(0,195,0,.28)}
-.btn--primary:hover{background:#00C300;color:#001500;box-shadow:0 14px 30px rgba(0,195,0,.36)}
+.btn--primary{background:linear-gradient(120deg,#00C300,#00C300);color:#111111;box-shadow:0 10px 24px rgba(0,195,0,.28)}
+.btn--primary:hover{background:#00C300;color:#111111;box-shadow:0 14px 30px rgba(0,195,0,.36)}
 .hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(0,195,0,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(38,50,56,.08),transparent 60%),linear-gradient(180deg,#FFFFFF,#fff)}
 .card__ic,.checklist .tick,.security-list__item .tick{background:var(--green-050);color:var(--green-700)}
 .cta-band{background:radial-gradient(circle at 90% 5%,rgba(0,195,0,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#263238)}
-.cta-band .btn--ghost{color:#001500}
+.cta-band .btn--ghost{color:#111111}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #68C934;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

@@ -196,9 +196,10 @@ class DefaultCallRepository @Inject constructor(
         withContext(dispatchers.io) {
             val now = timeProvider.nowMillis()
             callDao.finalize(callId, status.name, now, durationMs)
-            runCatching {
-                restApi.updateCallHistory(callId, status.name.lowercase(), now, durationMs)
-            }
+            // Do not swallow a server write failure: the caller keeps the
+            // terminal call id/status and exposes a retry action until the
+            // authoritative history row is updated. Local finalize is idempotent.
+            restApi.updateCallHistory(callId, status.name.lowercase(), now, durationMs)
             // Persist a CALL_EVENT into chat history. Only the *initiator* writes
             // it: both parties run this finalize path, and the callee's row (once
             // history has synced) would otherwise produce a second, identical

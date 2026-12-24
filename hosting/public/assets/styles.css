@@ -237,7 +237,7 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible, button:focus-visible
 }
 .step__n {
   width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
-  background: var(--green); color: #FFFFFF; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px;
+  background: var(--green); color: #001500; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px;
   box-shadow: 0 8px 20px rgba(0,195,0,.3);
 }
 .step h3 { margin-bottom: 8px; }
@@ -292,13 +292,13 @@ a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{ou
 /* Brand token override: shared by download, privacy, terms and account pages. */
 :root{
  --green:#00C300;--green-600:#00C300;--green-700:#172017;--green-050:#E0FFE0;
- --ink:#102319;--ink-2:#263B2D;--muted:#53665A;--line:#DCE9D6;
+ --ink:#171717;--ink-2:#303030;--muted:#5B5B5B;--line:#E2E4E2;
  --bg:#FFFFFF;--bg-soft:#F6F7F6;
 }
 @media(prefers-color-scheme:dark){
  :root{
-  --green:#82E947;--green-600:#00C300;--green-700:#A8F47A;--green-050:#1B3420;
-  --ink:#EFF8EF;--ink-2:#D0E3D1;--muted:#A6BBA8;--line:#263B2D;
+  --green:#00C300;--green-600:#00C300;--green-700:#00C300;--green-050:#202020;
+  --ink:#EEEEEE;--ink-2:#D0D0D0;--muted:#AAAAAA;--line:#333333;
   --bg:#08130D;--bg-soft:#102017;
  }
 }

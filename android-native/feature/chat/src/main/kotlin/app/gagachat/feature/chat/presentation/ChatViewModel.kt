@@ -901,8 +901,14 @@ class ChatViewModel @Inject constructor(
     /** Cancels a message that is still waiting to be delivered at its scheduled time. */
     fun cancelScheduled(message: Message) {
         viewModelScope.launch {
-            messageRepository.cancelScheduled(message.localId)
-            notice.value = "Scheduled message cancelled"
+            try {
+                messageRepository.cancelScheduled(message.localId)
+                notice.value = "Scheduled message cancelled"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't cancel the scheduled message. Check your connection and retry."
+            }
         }
     }
 
@@ -1011,20 +1017,24 @@ class ChatViewModel @Inject constructor(
     val recentStickers: kotlinx.coroutines.flow.StateFlow<List<String>> = stickerStore.recents
 
     private var stickersLoaded = false
+    private var stickersLoading = false
 
-    /** Loads the bundled packs once; safe to call every time the tray opens. */
+    /** Loads the bundled packs once; concurrent tray openings share one request. */
     fun loadStickers() {
-        if (stickersLoaded) return
+        if (stickersLoaded || stickersLoading) return
+        stickersLoading = true
         viewModelScope.launch {
             try {
                 val packs = stickerCatalog.packs()
                 _stickerPacks.value = packs
                 stickersLoaded = true
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
-                // Leave the one-shot guard unset so opening the sticker tray retries.
+            } catch (_: Exception) {
+                // Keep the success guard unset so the next tray opening retries.
                 notice.value = "Couldn't load stickers. Try again."
+            } finally {
+                stickersLoading = false
             }
         }
     }
@@ -1042,16 +1052,22 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
             val copied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    val out = java.io.File(
-                        context.cacheDir,
-                        "gaga_sticker_${System.currentTimeMillis()}_${sticker.id}.png",
-                    )
+                val out = java.io.File(
+                    context.cacheDir,
+                    "gaga_sticker_${System.currentTimeMillis()}_${sticker.id}.png",
+                )
+                try {
                     context.assets.open(sticker.assetPath).use { input ->
                         out.outputStream().use { output -> input.copyTo(output) }
                     }
                     out
-                }.getOrNull()
+                } catch (cancelled: CancellationException) {
+                    out.delete()
+                    throw cancelled
+                } catch (_: Exception) {
+                    out.delete()
+                    null
+                }
             }
             if (copied == null) {
                 error.value = "Couldn't load that sticker."
@@ -1070,7 +1086,10 @@ class ChatViewModel @Inject constructor(
                 sticker = true,
                 compression = MediaCompressionPolicy.ORIGINAL,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Failure) {
+                copied.delete()
+                error.value = result.error.toUserMessage()
+            }
         }
     }
 
@@ -1284,8 +1303,14 @@ class ChatViewModel @Inject constructor(
     /** Clears every locally-cached message for this conversation ("clear chat"). */
     fun clearChat() {
         viewModelScope.launch {
-            messageRepository.clearConversation(conversationId)
-            notice.value = "Chat cleared"
+            try {
+                messageRepository.clearConversation(conversationId)
+                notice.value = "Chat cleared"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't clear this chat. Check your connection and retry."
+            }
         }
     }
 
@@ -1308,7 +1333,13 @@ class ChatViewModel @Inject constructor(
     fun toggleReaction(message: Message, emoji: String) {
         selected.value = null
         viewModelScope.launch {
-            messageRepository.toggleReaction(message.localId, emoji, currentUserId)
+            try {
+                messageRepository.toggleReaction(message.localId, emoji, currentUserId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice.value = "Couldn't update the reaction. Check your connection and retry."
+            }
         }
     }
 
@@ -1317,13 +1348,19 @@ class ChatViewModel @Inject constructor(
         selected.value = null
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value ?: return@launch
-            val result = messageRepository.forwardMessage(
-                source = message, conversationId = conversationId, senderId = session.userId,
-                senderName = session.displayName, senderAvatar = myAvatar.value,
-            )
-            if (session.userId == currentUserId) notice.value = when (result) {
-                is AppResult.Success -> "Attachment added to the send queue"
-                else -> "Couldn't send this attachment. Check your connection and try again."
+            try {
+                val result = messageRepository.forwardMessage(
+                    source = message, conversationId = conversationId, senderId = session.userId,
+                    senderName = session.displayName, senderAvatar = myAvatar.value,
+                )
+                if (session.userId == currentUserId) notice.value = when (result) {
+                    is AppResult.Success -> "Attachment added to the send queue"
+                    else -> "Couldn't send this attachment. Check your connection and try again."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't forward this message. Check your connection and retry."
             }
         }
     }

@@ -539,9 +539,9 @@ with every existing layout and screen composition preserved.**
   exact file that implements each item, with the items that still require
   real-device verification called out explicitly.
 - **Four colour themes.** Settings → Appearance → *Colour theme* offers
-  **Emerald** (default, GaGa logo green #00C300 with neutral charcoal contrast
-  violet + aurora teal + rose), **Midnight** (ocean blue + cyan) and **Sunset**
-  (terracotta + rose). The choice persists in DataStore and applies instantly across every
+  **GaGa Logo Green** (default, exact #00C300 brand accent with neutral
+  charcoal surfaces), **Aurora** (iris violet + aurora teal + rose),
+  **Midnight** (ocean blue + cyan) and **Sunset** (terracotta + rose). The choice persists in DataStore and applies instantly across every
   screen, dialog, icon tint and button; layout, spacing and navigation are
   untouched.
 - **`GagaPalette` / `PaletteSpec`** (`core/ui/theme/Palette.kt`): a single
@@ -554,26 +554,23 @@ with every existing layout and screen composition preserved.**
   chat metadata at 78% alpha.
 
 ### Changed
-- **Call canvas re-tinted to Emerald.** `ActiveCallScreen` used a hardcoded
-  WhatsApp-style teal (`#0B141A`) for its always-dark background and
-  (`#1B1B1D`) for group tiles. These are now Emerald near-black (`#07120C`) and
-  (`#14211A`), so the call screen reads as part of the same app as every other
-  screen while keeping the dark canvas that video needs.
+- **Call canvas uses neutral charcoal.** The always-dark call background and
+  group tiles use neutral near-black surfaces, avoiding the old green cast while
+  preserving the high-contrast canvas required for video.
 - **Permissions screen refresh-on-resume.** The onboarding permissions screen
   re-reads every runtime permission when the app resumes, so returning from
   Settings updates the "N of M allowed" counter and the Allow buttons instead of
   showing a stale state.
-- **New app identity.** The brand accent is rebuilt on **GaGa logo green #00C300 with neutral charcoal contrast
-  #0B6B45**, with green-tinted paper neutrals (#F7FBF8), a deep-forest dark
-  theme (#08120D), soft emerald outgoing bubbles and a gold/ocean supporting
-  ramp. Legacy token names (`GagaGreen`, `LightBackground`, …) are retained as
-  aliases so all 180 feature files re-tint without a single screen rewrite.
-- **Emerald Light is the shipped default.** A fresh install opens in the
-  Emerald palette in light mode; Dark and Follow-system remain one tap away.
-- **Primary buttons** now paint the emerald gradient with a soft elevation; the
+- **New app identity.** The brand accent is the exact GaGa logo green
+  **#00C300**. Light surfaces are neutral white/gray, dark surfaces are neutral
+  charcoal, and outgoing bubbles use a subtle pale logo-green tint. Legacy token
+  names (`GagaGreen`, `LightBackground`, …) remain as compatibility aliases.
+- **GaGa Logo Green is the shipped default.** A fresh install opens in the
+  GaGa Logo Green palette in light mode; Dark and Follow-system remain one tap away.
+- **Primary buttons** now paint the GaGa logo-green fill with a soft elevation; the
   disabled state falls back to a flat tonal fill so the gradient always means
   "this is the action".
-- **Bottom navigation** gains a hairline emerald-gradient separator and tonal
+- **Bottom navigation** gains a hairline GaGa logo-green separator and tonal
   elevation; the brand wordmark in the top bar uses the gradient.
 - **Three-tab bottom bar: Chats · Calls · Me.** Groups and People are no longer
   top-level tabs — they now live *inside* the Chats screen as the two shortcut

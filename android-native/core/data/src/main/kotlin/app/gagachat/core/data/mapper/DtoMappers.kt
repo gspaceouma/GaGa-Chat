@@ -4,6 +4,7 @@ import app.gagachat.core.model.CallSession
 import app.gagachat.core.model.CallStatus
 import app.gagachat.core.model.CallType
 import app.gagachat.core.model.Conversation
+import app.gagachat.core.model.DealCardPayload
 import app.gagachat.core.model.ConversationMember
 import app.gagachat.core.model.ConversationType
 import app.gagachat.core.model.MemberRole
@@ -20,8 +21,12 @@ import app.gagachat.core.network.dto.UserRow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.decodeFromJsonElement
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+
+private val dealCardJson = Json { ignoreUnknownKeys = true }
 
 fun UserRow.toDomain(): User = User(
     id = id,
@@ -117,6 +122,9 @@ fun MessageRow.toDomain(): Message {
         pollOptions = meta?.obj("poll")?.stringList("options") ?: emptyList(),
         sticker = meta?.boolean("sticker") ?: false,
         mentions = meta?.mentionList("mentions") ?: emptyList(),
+        dealCard = meta?.get("deal_card")?.let { element ->
+            runCatching { dealCardJson.decodeFromJsonElement<DealCardPayload>(element) }.getOrNull()
+        },
     )
 }
 

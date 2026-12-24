@@ -264,7 +264,15 @@ class CallViewModel @Inject constructor(
                             cancelConnectionTimeout()
                             if (current.phase != CallPhase.CONNECTED) {
                                 activeCallId?.let { callId ->
-                                    viewModelScope.launch { runCatching { callRepository.markConnected(callId) } }
+                                    viewModelScope.launch {
+                                        try {
+                                            callRepository.markConnected(callId)
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            // LiveKit room membership is authoritative; history sync can reconcile this marker.
+                                        }
+                                    }
                                 }
                             }
                             // Conversation audio is about to begin: the ringtone /
@@ -449,26 +457,39 @@ class CallViewModel @Inject constructor(
     fun refreshHistory() {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            runCatching { callRepository.syncHistory() }
-                .onFailure { t ->
-                    _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
-                }
+            try {
+                callRepository.syncHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Exception) {
+                _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
+            }
         }
     }
 
     /** Removes a single entry from the call history list. */
     fun deleteCall(callId: String) {
         viewModelScope.launch {
-            runCatching { callRepository.deleteCall(callId) }
-                .onFailure { _state.update { it.copy(error = "Couldn't remove the call record. Try again.") } }
+            try {
+                callRepository.deleteCall(callId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(error = "Couldn't remove the call record. Try again.") }
+            }
         }
     }
 
     /** Clears the entire call history list. */
     fun clearHistory() {
         viewModelScope.launch {
-            runCatching { callRepository.clearHistory() }
-                .onFailure { _state.update { it.copy(error = "Couldn't clear call history. Try again.") } }
+            try {
+                callRepository.clearHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update { it.copy(error = "Couldn't clear call history. Try again.") }
+            }
         }
     }
 

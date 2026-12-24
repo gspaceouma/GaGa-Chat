@@ -17,7 +17,7 @@ style.textContent = `
 #gaga-analytics-banner p{margin:0 0 12px}
 #gaga-analytics-banner .gaga-actions{display:flex;gap:10px;flex-wrap:wrap}
 #gaga-analytics-banner button,#gaga-analytics-settings{border:1px solid #00c300;border-radius:999px;padding:9px 15px;font:600 13px system-ui,sans-serif;cursor:pointer}
-#gaga-analytics-banner button[data-choice="accept"]{background:#00c300;color:#fff}
+#gaga-analytics-banner button[data-choice="accept"]{background:#00c300;color:#001500}
 #gaga-analytics-banner button[data-choice="reject"],#gaga-analytics-settings{background:#fff;color:#00c300}
 #gaga-analytics-settings{position:fixed;z-index:999;right:14px;bottom:14px;box-shadow:0 3px 12px rgba(0,0,0,.12)}
 @media(prefers-color-scheme:dark){#gaga-analytics-banner{background:#111b14;color:#edf5ef;border-color:#33483a}#gaga-analytics-banner button[data-choice="reject"],#gaga-analytics-settings{background:#111b14;color:#e0ffe0}}

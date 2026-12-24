@@ -1155,7 +1155,16 @@ class CallViewModel @Inject constructor(
 
         if (callId == null) return
         viewModelScope.launch {
-            runCatching { callRepository.endCall(callId, effectiveStatus, durationMs) }
+            try {
+                callRepository.endCall(callId, effectiveStatus, durationMs)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (t: Throwable) {
+                // The call surface is already closed. Keep a failed history write visible.
+                _state.update {
+                    it.copy(error = t.message ?: "Call ended, but its history could not be saved.")
+                }
+            }
         }
     }
 

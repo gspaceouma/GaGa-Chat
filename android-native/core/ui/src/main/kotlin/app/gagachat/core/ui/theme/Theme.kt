@@ -70,7 +70,7 @@ internal val DarkAccents = GagaAccents(
 
 /**
  * Extra semantic colors that Material 3 does not model directly (chat bubbles,
- * presence dots, the accent ramp, the v3 gradients). Exposed through a
+ * presence dots, the accent ramp, the brand gradients). Exposed through a
  * CompositionLocal so components can read them without hard-coding
  * light/dark branches.
  */
@@ -93,7 +93,7 @@ data class GagaExtraColors(
     val auroraGradient: List<Color>,
 )
 
-/** Emerald is the shipped baseline; other palettes resolve in [Palette.kt]. */
+/** GaGa Logo Green is the shipped baseline; the legacy EMERALD preference ID remains for compatibility. */
 internal val LightColors = colorSchemeFor(GagaPalette.EMERALD, dark = false)
 internal val DarkColors = colorSchemeFor(GagaPalette.EMERALD, dark = true)
 internal val LightExtraColors = extraColorsFor(GagaPalette.EMERALD, dark = false)
@@ -109,7 +109,7 @@ object GagaTheme {
     val accents: GagaAccents
         @Composable get() = LocalGagaExtraColors.current.accents
 
-    /** Iris gradient used by primary buttons and the selected navigation pill. */
+    /** GaGa logo-green gradient used by primary buttons and the selected navigation pill. */
     val brandGradient: Brush
         @Composable get() = Brush.linearGradient(
             listOf(

@@ -45,7 +45,7 @@ fun ChatsMessagingSettingsScreen(
                 ToggleRow("Auto-translate incoming messages", s.toggle("chats.autoTranslate", false), { vm.setToggle("chats.autoTranslate", it) }, key = "chats.autoTranslate")
             }
             SettingsGroup("MEDIA") {
-                ToggleRow("Save received media to gallery", s.toggle("chats.saveToGallery", false), { vm.setToggle("chats.saveToGallery", it) }, key = "chats.saveToGallery")
+                ToggleRow("Save received media to gallery", s.toggle("chats.saveToGallery", false), { vm.setToggle("chats.saveToGallery", it) }, key = "chats.saveToGallery", subtitle = "Automatic saving is not active yet. Use Save to device in the media viewer.")
                 ActionRow("Media auto-download", "Control when media downloads", onClick = onOpenStorage)
             }
             SettingsGroup("HISTORY & PRIVACY") {

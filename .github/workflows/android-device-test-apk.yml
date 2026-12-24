@@ -1,6 +1,11 @@
 name: GaGa Android device-test APK
 
 on:
+  push:
+    branches: [feature/logo-green-brand-refresh]
+    paths:
+      - 'android-native/**'
+      - '.github/workflows/android-device-test-apk.yml'
   pull_request:
     branches: [main]
     paths:

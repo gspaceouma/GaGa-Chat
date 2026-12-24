@@ -33,6 +33,7 @@ import app.gagachat.core.data.media.StickerStore
 import app.gagachat.core.data.repository.MediaRepository
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.core.data.repository.NearbyMessageTransport
+import app.gagachat.core.data.repository.NearbyMediaAlbumSource
 import app.gagachat.core.data.repository.NearbyTransportKind
 import app.gagachat.core.data.repository.NearbyPairingQr
 import app.gagachat.core.data.repository.NearbyPeerDevice
@@ -959,6 +960,7 @@ class ChatViewModel @Inject constructor(
                 error.value = "This video is too long. Maximum duration is 10 minutes."
                 return@launch
             }
+            val nearbyFirst = nearbyMessageTransport.state.value is NearbyTransportSessionState.Connected
             val result = mediaRepository.enqueueUpload(
                 conversationId = conversationId,
                 senderId = currentUserId,
@@ -971,10 +973,26 @@ class ChatViewModel @Inject constructor(
                 durationMs = durationMs,
                 caption = caption,
                 compression = compression,
+                deferProcessing = nearbyFirst,
             )
-            if (result is AppResult.Failure) {
-                java.io.File(resolved.first).delete()
-                error.value = result.error.toUserMessage()
+            when (result) {
+                is AppResult.Failure -> {
+                    java.io.File(resolved.first).delete()
+                    error.value = result.error.toUserMessage()
+                }
+                is AppResult.Success -> if (nearbyFirst) {
+                    try {
+                        val nearby = nearbyMessageTransport.sendPendingMedia(result.data)
+                        if (nearby.isSuccess) {
+                            notice.value = "Delivered over nearby connection. Cloud synchronization will continue."
+                        }
+                    } finally {
+                        // Even if the peer disconnects or this coroutine is cancelled,
+                        // keep the durable cloud outbox moving.
+                        mediaRepository.startQueuedUploads()
+                    }
+                }
+                AppResult.Loading -> if (nearbyFirst) mediaRepository.startQueuedUploads()
             }
         }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
@@ -1125,6 +1143,7 @@ class ChatViewModel @Inject constructor(
             // the reviewed selection is never silently dropped here.
             val resolved = baseItems.filterNotNull()
             val items = resolved.map { AlbumUploadItem(it.first, it.second, it.third) }
+            val nearbyFirst = nearbyMessageTransport.state.value is NearbyTransportSessionState.Connected
             val result = mediaRepository.enqueueAlbumUpload(
                 conversationId = conversationId,
                 senderId = currentUserId,
@@ -1137,10 +1156,30 @@ class ChatViewModel @Inject constructor(
                 } else {
                     MediaCompressionPolicy.HIGH
                 },
+                deferProcessing = nearbyFirst,
             )
-            if (result is AppResult.Failure) {
-                resolved.forEach { java.io.File(it.first).delete() }
-                error.value = result.error.toUserMessage()
+            when (result) {
+                is AppResult.Failure -> {
+                    resolved.forEach { java.io.File(it.first).delete() }
+                    error.value = result.error.toUserMessage()
+                }
+                is AppResult.Success -> if (nearbyFirst) {
+                    try {
+                        val sources = result.data.mediaUrls.orEmpty().map { localPath ->
+                            NearbyMediaAlbumSource(
+                                localPath = localPath,
+                                mimeType = result.data.mediaMime ?: "image/jpeg",
+                            )
+                        }
+                        val nearby = nearbyMessageTransport.sendPendingMediaAlbum(result.data, sources)
+                        if (nearby.isSuccess) {
+                            notice.value = "Album delivered over nearby connection. Cloud synchronization will continue."
+                        }
+                    } finally {
+                        mediaRepository.startQueuedUploads()
+                    }
+                }
+                AppResult.Loading -> if (nearbyFirst) mediaRepository.startQueuedUploads()
             }
         }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }

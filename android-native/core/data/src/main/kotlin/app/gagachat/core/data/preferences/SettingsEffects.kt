@@ -86,8 +86,8 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.bluetooth",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.bluetoothBehaviour",
         ),
         SettingsEffect(
             key = "calls.callWaiting",

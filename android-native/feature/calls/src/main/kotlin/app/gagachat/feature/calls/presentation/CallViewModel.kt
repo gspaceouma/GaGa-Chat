@@ -382,11 +382,11 @@ class CallViewModel @Inject constructor(
         viewModelScope.launch {
             callPreferences.defaultSpeaker.collect { value ->
                 _state.update { it.copy(defaultSpeaker = value) }
+                liveKitCallManager.defaultAudioRoute = if (value == CallPreferences.BLUETOOTH) "bluetooth" else null
                 liveKitCallManager.defaultSpeakerOn = when (value) {
                     CallPreferences.SPEAKER -> true
                     CallPreferences.EARPIECE -> false
-                    // "Automatic" and "Bluetooth" both let the call type and
-                    // audioswitch's headset detection decide.
+                    // Automatic follows the call type; Bluetooth is applied explicitly by LiveKitCallManager.
                     else -> null
                 }
             }

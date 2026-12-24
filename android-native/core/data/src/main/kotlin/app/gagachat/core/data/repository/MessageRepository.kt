@@ -22,6 +22,7 @@ import app.gagachat.core.database.entity.SyncStateEntity
 import app.gagachat.core.database.mapper.toDomain
 import app.gagachat.core.database.mapper.toEntity
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.DealCardPayload
 import app.gagachat.core.model.DealCardValidator
 import app.gagachat.core.model.MessageStatus
 import app.gagachat.core.model.MessageType
@@ -95,6 +96,15 @@ interface MessageRepository {
         text: String,
         replyToMessageId: String? = null,
         mentions: List<app.gagachat.core.model.Mention> = emptyList(),
+    ): AppResult<Message>
+
+    /** Queues a validated Deal Card as a structured payload on a normal chat message. */
+    suspend fun sendDealCard(
+        conversationId: String,
+        senderId: String,
+        senderName: String?,
+        senderAvatar: String?,
+        card: DealCardPayload,
     ): AppResult<Message>
 
     /**
@@ -762,6 +772,43 @@ class DefaultMessageRepository @Inject constructor(
         )
         messageDao.upsert(pending.toEntity())
         updateConversationPreview(conversationId, clientMessageId, trimmed, now)
+        outboxScheduler.enqueueMessageSend(clientMessageId)
+        dispatchOrQueue(pending)
+    }
+
+
+    override suspend fun sendDealCard(
+        conversationId: String,
+        senderId: String,
+        senderName: String?,
+        senderAvatar: String?,
+        card: DealCardPayload,
+    ): AppResult<Message> = withContext(dispatchers.io) {
+        val errors = DealCardValidator.validate(card)
+        if (errors.isNotEmpty()) {
+            return@withContext AppResult.Failure(AppError.Validation(errors.joinToString(" ")))
+        }
+        if (card.revision != 1) {
+            return@withContext AppResult.Failure(AppError.Validation("A new Deal Card must start at revision 1."))
+        }
+        val clientMessageId = idGenerator.newClientMessageId()
+        val now = timeProvider.nowMillis()
+        val preview = "Deal Card: ${card.itemName.trim()}"
+        val pending = Message(
+            localId = clientMessageId,
+            clientMessageId = clientMessageId,
+            conversationId = conversationId,
+            senderId = senderId,
+            type = MessageType.TEXT,
+            text = preview,
+            createdAtClient = now,
+            status = MessageStatus.PENDING,
+            senderName = senderName,
+            senderAvatar = senderAvatar,
+            dealCard = card,
+        )
+        messageDao.upsert(pending.toEntity())
+        updateConversationPreview(conversationId, clientMessageId, preview, now)
         outboxScheduler.enqueueMessageSend(clientMessageId)
         dispatchOrQueue(pending)
     }
@@ -1435,7 +1482,14 @@ class DefaultMessageRepository @Inject constructor(
             dispatchLocked(pending)
         }
 
-    private suspend fun dispatchLocked(pending: Message): AppResult<Message> = try {
+    private suspend fun dispatchLocked(pending: Message): AppResult<Message> {
+        pending.dealCard?.let { card ->
+            val errors = DealCardValidator.validate(card)
+            if (errors.isNotEmpty()) {
+                return AppResult.Failure(AppError.Validation(errors.joinToString(" ")))
+            }
+        }
+        return try {
         val row = restApi.insertMessage(
             MessageInsert(
                 clientMessageId = pending.clientMessageId,
@@ -1476,6 +1530,7 @@ class DefaultMessageRepository @Inject constructor(
         if (t is CancellationException) throw t
         messageDao.updateStatus(pending.localId, MessageStatus.FAILED.name, null, null)
         AppResult.Failure(ErrorMapper.map(t))
+        }
     }
 
     /**

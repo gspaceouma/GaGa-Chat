@@ -54,7 +54,7 @@ val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceVariant = Color(0xFFF0F2F0)
 val LightOutline = Color(0xFFD7DCD7)
 val LightOutlineStrong = Color(0xFF626962)
-val LightOnSurface = Color(0xFF171A17)
+val LightOnSurface = Color(0xFF171717)
 val LightOnSurfaceVariant = Color(0xFF454A45)
 
 // Light elevation ramp: one monotonic step per surface tier so nested cards
@@ -66,23 +66,23 @@ val LightSurfaceHigh = Color(0xFFECEFEC)
 val LightSurfaceHighest = Color(0xFFE6E9E6)
 
 // ---------------------------------------------------------------------------
-// Dark neutrals — charcoal
+// Dark neutrals — neutral charcoal
 // ---------------------------------------------------------------------------
-val DarkBackground = Color(0xFF101210)
-val DarkSurface = Color(0xFF171A17)
-val DarkSurfaceVariant = Color(0xFF292E29)
-val DarkOutline = Color(0xFF3C423C)
-val DarkOutlineStrong = Color(0xFFAAB2AA)
-val DarkOnSurface = Color(0xFFE8ECE8)
-val DarkOnSurfaceVariant = Color(0xFFC2C9C2)
+val DarkBackground = Color(0xFF111111)
+val DarkSurface = Color(0xFF171717)
+val DarkSurfaceVariant = Color(0xFF2A2A2A)
+val DarkOutline = Color(0xFF444444)
+val DarkOutlineStrong = Color(0xFFB0B0B0)
+val DarkOnSurface = Color(0xFFE8E8E8)
+val DarkOnSurfaceVariant = Color(0xFFC4C4C4)
 
-// Dark elevation ramp: each tier lifts a few percent in luminance so stacked
+// Dark elevation ramp: neutral charcoal tiers lift in luminance so stacked
 // surfaces read as depth rather than as one flat block.
-val DarkSurfaceLowest = Color(0xFF0B0D0B)
-val DarkSurfaceLow = Color(0xFF1D211D)
-val DarkSurfaceContainer = Color(0xFF232823)
-val DarkSurfaceHigh = Color(0xFF2A302A)
-val DarkSurfaceHighest = Color(0xFF323832)
+val DarkSurfaceLowest = Color(0xFF0B0B0B)
+val DarkSurfaceLow = Color(0xFF1D1D1D)
+val DarkSurfaceContainer = Color(0xFF242424)
+val DarkSurfaceHigh = Color(0xFF2D2D2D)
+val DarkSurfaceHighest = Color(0xFF363636)
 
 // ---------------------------------------------------------------------------
 // Chat bubbles
@@ -91,9 +91,9 @@ val DarkSurfaceHighest = Color(0xFF323832)
 // busiest surface in the app; incoming bubbles stay neutral for readability.
 // Text pairs are checked against the actual background in ColorContrastTest.
 val OutgoingBubbleLight = Color(0xFFDFF5DF)
-val OutgoingBubbleDark = Color(0xFF293329)
+val OutgoingBubbleDark = Color(0xFF292929)
 val IncomingBubbleLight = Color(0xFFFFFFFF)
-val IncomingBubbleDark = Color(0xFF242924)
+val IncomingBubbleDark = Color(0xFF252525)
 
 // ---------------------------------------------------------------------------
 // Status / semantic

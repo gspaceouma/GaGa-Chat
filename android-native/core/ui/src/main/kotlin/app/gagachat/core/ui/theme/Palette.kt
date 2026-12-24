@@ -131,7 +131,7 @@ private val AuroraLightSpec = PaletteSpec(
     incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF15131F),
     statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
     statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF6B6580),
-    success = hex(0xFF00C300), warning = hex(0xFF8C5000),
+    success = hex(0xFF202820), warning = hex(0xFF8C5000),
     accents = LightAccents,
     brandGradientStart = BrandGradientStartLight, brandGradientEnd = BrandGradientEndLight,
     auroraGradient = listOf(AuroraGradientStartLight, AuroraGradientMidLight, AuroraGradientEndLight),
@@ -255,7 +255,7 @@ private val MidnightLightSpec = PaletteSpec(
     incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF10131C),
     statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
     statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF5F6B80),
-    success = hex(0xFF00C300), warning = hex(0xFF8C5000),
+    success = hex(0xFF202820), warning = hex(0xFF8C5000),
     accents = GagaAccents(
         brand = hex(0xFF1D4ED8), ocean = hex(0xFF0B5FA8), sky = hex(0xFF0E7C8C),
         violet = hex(0xFF7A3FA8), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
@@ -321,7 +321,7 @@ private val SunsetLightSpec = PaletteSpec(
     incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF1F120D),
     statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
     statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF7A665B),
-    success = hex(0xFF00C300), warning = hex(0xFF8C5000),
+    success = hex(0xFF202820), warning = hex(0xFF8C5000),
     accents = GagaAccents(
         brand = hex(0xFFB23A0F), ocean = hex(0xFF1B5FA8), sky = hex(0xFF0E7C8C),
         violet = hex(0xFF7A3F8F), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),

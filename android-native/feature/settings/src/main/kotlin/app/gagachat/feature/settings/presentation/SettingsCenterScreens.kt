@@ -303,7 +303,7 @@ fun MultiDeviceSettingsScreen(
                 ToggleRow("Sync tasks, drafts & reminders", s.toggle("devices.syncToday", true), { vm.setToggle("devices.syncToday", it) }, key = "devices.syncToday")
                 ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) }, key = "devices.conflictPolicy")
                 ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) }, key = "devices.reminderDevice")
-                InfoRow("Last successful sync", "Up to date")
+                InfoRow("Last successful sync", "Not available — device synchronization is not implemented")
                 ComingSoonRow("Retry synchronization", "Device sync is not implemented yet")
             }
         }
@@ -325,9 +325,9 @@ fun BackupRestoreSettingsScreen(
         ) {
             SettingsBanner("Backups are not end-to-end encrypted unless explicitly stated. We never claim protection that is not implemented.")
             SettingsGroup("BACKUP STATUS") {
-                InfoRow("Backup support", "Account backup is available", icon = Icons.Outlined.Backup)
-                InfoRow("Last successful backup", "Not yet backed up")
-                InfoRow("Destinations", "Your GaGa account")
+                InfoRow("Backup support", "Not available yet — backup service is not implemented", icon = Icons.Outlined.Backup)
+                InfoRow("Last successful backup", "No successful backup recorded")
+                InfoRow("Destinations", "Not configured — no backup destination is active")
                 InfoRow("Encryption", "Not end-to-end encrypted")
                 InfoRow("Size & categories", "Chats, People, Today, preferences")
             }
@@ -378,7 +378,7 @@ fun NetworkPerformanceSettingsScreen(
                 ActionRow("Battery optimization guidance", "Keep GaGa reliable in the background", onClick = onOpenPermissions)
                 InfoRow("Offline data", "Recent chats are available offline")
                 ActionRow("Storage & cache", "Manage cached media and files", onClick = onOpenStorage)
-                InfoRow("Last server connection", "Connected")
+                InfoRow("Last server connection", "Not measured on this screen")
                 ActionRow("Open Android app settings", "System-level controls", onClick = {
                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { context.startActivity(intent) }

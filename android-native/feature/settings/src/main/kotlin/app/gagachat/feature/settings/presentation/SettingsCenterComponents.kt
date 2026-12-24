@@ -21,6 +21,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +71,33 @@ private fun rememberSettingsNotifier(): (String) -> Unit {
     }
 }
 
+
+/**
+ * Reports Settings Center save outcomes only after the backing store/server
+ * operation completes. This prevents optimistic UI callbacks from displaying
+ * a success message when a privacy RPC or local write has actually failed.
+ */
+@Composable
+fun SettingsSaveFeedback(viewModel: SettingsCenterViewModel) {
+    val snackbar = LocalGagaSnackbar.current
+    LaunchedEffect(viewModel, snackbar) {
+        viewModel.saveNotice.collect { message ->
+            if (!message.isNullOrBlank()) {
+                snackbar?.showSnackbar(message)
+                viewModel.clearSaveNotice()
+            }
+        }
+    }
+    LaunchedEffect(viewModel, snackbar) {
+        viewModel.saveError.collect { message ->
+            if (!message.isNullOrBlank()) {
+                snackbar?.showSnackbar(message)
+                viewModel.clearSaveError()
+            }
+        }
+    }
+}
+
 /** A labelled section: header + rows. */
 @Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
@@ -99,7 +127,8 @@ fun ToggleRow(
     val notify = rememberSettingsNotifier()
     val handleChange: (Boolean) -> Unit = { newValue ->
         onCheckedChange(newValue)
-        notify(confirmation ?: "$title ${if (newValue) "on" else "off"}")
+        // Settings Center writes report success only after the ViewModel confirms persistence.
+        if (key == null) notify(confirmation ?: "$title ${if (newValue) "on" else "off"}")
     }
     GagaSettingsRow(
         title = title,
@@ -158,7 +187,7 @@ fun ChoiceRow(
                                 selected = option == selected,
                                 onClick = {
                                     onSelect(option)
-                                    notify("$title: $option")
+                                    if (key == null) notify("$title: $option")
                                     open = false
                                 },
                             )

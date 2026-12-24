@@ -232,9 +232,16 @@ class LiveKitCallManager @Inject constructor(
      */
     var defaultSpeakerOn: Boolean? = null
 
-    /** Bluetooth routing policy from Settings → Calls. */
+    /** Bluetooth routing policy from Settings → Calls. Applying Phone only mid-call
+     * must immediately move an active Bluetooth route back to a phone output. */
     @Volatile
     var bluetoothBehaviour: String = CallPreferences.BLUETOOTH_AUTOMATIC
+        set(value) {
+            field = value
+            val activeRoom = room ?: return
+            val handler = activeRoom.audioSwitchHandler ?: return
+            applyBluetoothPolicy(activeRoom, handler.availableAudioDevices, handler.selectedAudioDevice)
+        }
 
     /**
      * When true the camera is published at a low resolution instead of 720p so

@@ -227,8 +227,8 @@ class LiveKitCallManager @Inject constructor(
     /**
      * Where a newly connected call should start playing, from the user's
      * "Default speaker" preference. `null` means "decide from the call type"
-     * (loudspeaker for video, earpiece for audio), which is the phone-dialler
-     * behaviour. Set by [CallViewModel] before [connect].
+     * (loudspeaker for video, earpiece for audio). Bluetooth is handled by
+     * [defaultAudioRoute]. Set by [CallViewModel] before [connect].
      */
     var defaultSpeakerOn: Boolean? = null
 

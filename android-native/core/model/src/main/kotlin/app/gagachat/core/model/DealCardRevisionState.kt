@@ -18,7 +18,8 @@ data class DealCardRevisionState(
 
     fun apply(event: DealCardActivityEvent): DealCardRevisionState {
         if (event.dealId.isBlank() || event.actorId.isBlank() || event.revision < 1) return this
-        val eventKey = "${event.dealId}:${event.revision}:${event.type}:${event.actorId}"
+        if (event.eventId.isBlank()) return this
+        val eventKey = event.eventId
         if (eventKey in appliedEventKeys) return this
 
         return when (event.type) {

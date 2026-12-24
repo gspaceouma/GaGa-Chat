@@ -122,22 +122,30 @@ behaviour is real.
 
 ## Current inventory
 
-The registry holds 109 keys. Eight are `LIVE`:
+The registry holds 109 keys. Fifteen are `LIVE`:
 
 | Key | Consumer |
 | --- | --- |
+| `people.confirmRemoveFriend` | `PeopleViewModel.confirmRemoveFriend` -> PeopleScreen / ChatInfoScreen confirmation gating |
 | `people.searchable.username` | `AccountPrivacyController.savePrivacy` -> `gaga_save_privacy` |
 | `people.searchable.phone` | `AccountPrivacyController.savePrivacy` -> `gaga_save_privacy` |
 | `people.searchable.email` | `AccountPrivacyController.savePrivacy` -> `gaga_save_privacy` |
 | `chats.typingIndicator` | `MessageRepository.sendTyping` -> `AccountPrivacy.typingIndicator` |
 | `chats.enterToSend` | `ChatViewModel.enterToSend` |
 | `chats.linkPreviews` | `ChatViewModel.linkPreviewsEnabled` |
+| `chats.disappearingDefault` | `SettingsCenterPreferences.setDisappearingDefault` -> `gaga_save_chat_defaults` |
+| `calls.bluetooth` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.bluetoothBehaviour` |
+| `calls.lowDataMode` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.lowDataMode` |
+| `calls.mirrorSelfView` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen` |
+| `calls.qualityWarnings` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen.ConnectionQualityPill` |
+| `calls.speakerDefault` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.defaultSpeakerOn` / `defaultAudioRoute` (Bluetooth) |
 | `network.wifiOnlyUploads` | `MediaRepository.shouldDeferMediaUpload` |
 | `network.dataSaver` | `MediaRepository.shouldDeferMediaUpload` |
 
-Two keys previously described as live in facade documentation were demoted to
-`PLANNED` during this audit because no production consumer exists:
-`chats.saveToGallery` and `ai.priorityRecommendations`. The documentation was
+Three controls previously described as live were demoted to `PLANNED` because
+there is no complete production consumer: `calls.callWaiting` (second-call busy
+signalling and hold/resume are not implemented), `chats.saveToGallery`, and
+`ai.priorityRecommendations`. The documentation was
 wrong, not the code, and the honest classification is the point of the exercise.
 
 Eight fake action rows that only cleared a preference while showing a success

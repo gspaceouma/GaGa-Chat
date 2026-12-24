@@ -374,20 +374,29 @@ class CallViewModel @Inject constructor(
     /**
      * Mirrors the Settings → Calls preferences into both the UI state and the
      * call manager. These are the controls users actually expect to change
-     * behaviour (default speaker, low-data mode, quality warnings, mirroring,
-     * call waiting), so each one is applied to a real code path rather than
-     * just being stored.
+     * behaviour (default speaker, low-data mode, quality warnings and mirroring).
+     * Call waiting remains planned until the signalling layer can send and
+     * process an explicit busy response.
      */
     private fun observeCallPreferences() {
         viewModelScope.launch {
             callPreferences.defaultSpeaker.collect { value ->
                 _state.update { it.copy(defaultSpeaker = value) }
+                liveKitCallManager.defaultAudioRoute = if (value == CallPreferences.BLUETOOTH) "bluetooth" else null
                 liveKitCallManager.defaultSpeakerOn = when (value) {
                     CallPreferences.SPEAKER -> true
                     CallPreferences.EARPIECE -> false
-                    // "Automatic" and "Bluetooth" both let the call type and
-                    // audioswitch's headset detection decide.
+                    // Automatic follows the call type; Bluetooth is applied explicitly by LiveKitCallManager.
                     else -> null
+                }
+            }
+        }
+        viewModelScope.launch {
+            callPreferences.bluetoothBehaviour.collect { value ->
+                liveKitCallManager.bluetoothBehaviour = when (value) {
+                    CallPreferences.BLUETOOTH_PREFER -> "prefer_bluetooth"
+                    CallPreferences.BLUETOOTH_PHONE_ONLY -> "phone_only"
+                    else -> "automatic"
                 }
             }
         }

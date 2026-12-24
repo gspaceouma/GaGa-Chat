@@ -78,7 +78,8 @@ class CallPreferences @Inject constructor(
         const val DEFAULT_SPEAKER = AUTOMATIC
 
         const val BLUETOOTH_AUTOMATIC = "Automatic"
-        const val BLUETOOTH_ASK = "Ask each call"
+        const val BLUETOOTH_PREFER = "Prefer Bluetooth"
+        const val BLUETOOTH_ASK = "Ask each call" // Retained for persisted-value compatibility; no longer offered.
         const val BLUETOOTH_PHONE_ONLY = "Phone only"
 
         const val UNKNOWN_ALLOW = "Allow"

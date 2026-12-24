@@ -81,6 +81,7 @@ class SettingsCenterPreferencesTest {
     @Test
     fun `defaults match the Settings Center declarations`() = runTest {
         val f = facade(FakeToggleStore(), FakePrivacy())
+        assertTrue(f.confirmRemoveFriend.first())
         assertTrue(f.searchableUsername.first())
         assertFalse(f.searchablePhone.first())
         assertFalse(f.searchableEmail.first())
@@ -91,6 +92,15 @@ class SettingsCenterPreferencesTest {
         assertFalse(f.saveToGallery.first())
         assertFalse(f.wifiOnlyUploads.first())
         assertFalse(f.dataSaver.first())
+    }
+
+    @Test
+    fun `friend removal confirmation preference persists and defaults on`() = runTest {
+        val store = FakeToggleStore()
+        val f = facade(store, FakePrivacy())
+        assertTrue(f.confirmRemoveFriend.first())
+        f.setConfirmRemoveFriend(false)
+        assertFalse(f.confirmRemoveFriend.first())
     }
 
     @Test

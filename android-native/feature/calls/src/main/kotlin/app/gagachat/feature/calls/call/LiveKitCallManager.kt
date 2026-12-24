@@ -227,10 +227,16 @@ class LiveKitCallManager @Inject constructor(
     /**
      * Where a newly connected call should start playing, from the user's
      * "Default speaker" preference. `null` means "decide from the call type"
-     * (loudspeaker for video, earpiece for audio), which is the phone-dialler
-     * behaviour. Set by [CallViewModel] before [connect].
+     * (loudspeaker for video, earpiece for audio). Bluetooth is handled by
+     * [defaultAudioRoute]. Set by [CallViewModel] before [connect].
      */
     var defaultSpeakerOn: Boolean? = null
+
+    /** Explicit Bluetooth choice from Default speaker (legacy per-call preference). */
+    var defaultAudioRoute: String? = null
+
+    /** Settings → Calls → Bluetooth behavior: automatic, prefer Bluetooth, or phone route only. */
+    var bluetoothBehaviour: String = "automatic"
 
     /**
      * When true the camera is published at a low resolution instead of 720p so
@@ -561,10 +567,31 @@ class LiveKitCallManager @Inject constructor(
             _isCameraEnabled.value = false
         }
 
-        // Route audio to the loudspeaker for video calls, earpiece for audio
-        // calls — matching the behaviour users expect from a phone dialler —
-        // unless Settings → Calls → Default speaker overrides it.
-        setSpeakerOn(defaultSpeakerOn ?: isVideo)
+        // Apply the explicit Bluetooth policy before the call-type default.
+        // Phone-only never selects a Bluetooth device; it prefers a wired headset,
+        // then the handset speaker/earpiece. Prefer-Bluetooth falls back safely
+        // when no Bluetooth headset is connected.
+        val bluetoothHandler = room.audioSwitchHandler
+        val available = bluetoothHandler?.availableAudioDevices.orEmpty()
+        val phoneOnlyDevice = if (bluetoothBehaviour == "phone_only") {
+            available.firstOrNull { it is AudioDevice.WiredHeadset }
+                ?: available.firstOrNull { if (isVideo) it is AudioDevice.Speakerphone else it is AudioDevice.Earpiece }
+                ?: available.firstOrNull { it is AudioDevice.Speakerphone }
+                ?: available.firstOrNull { it is AudioDevice.Earpiece }
+        } else null
+        val wantsBluetooth = defaultAudioRoute == "bluetooth" || bluetoothBehaviour == "prefer_bluetooth"
+        val bluetoothDevice = if (wantsBluetooth && bluetoothBehaviour != "phone_only") {
+            available.firstOrNull { it is AudioDevice.BluetoothHeadset }
+        } else null
+        val preferredDevice = phoneOnlyDevice ?: bluetoothDevice
+        if (bluetoothHandler != null && preferredDevice != null) {
+            bluetoothHandler.selectDevice(preferredDevice)
+            refreshAudioDevices(bluetoothHandler.availableAudioDevices, bluetoothHandler.selectedAudioDevice)
+        } else {
+            // Automatic uses loudspeaker for video and earpiece for audio calls.
+            // Phone-only has no Bluetooth fallback if a handset route is unavailable.
+            if (bluetoothBehaviour != "phone_only") setSpeakerOn(defaultSpeakerOn ?: isVideo)
+        }
         return true
     }
 

@@ -43,6 +43,13 @@ class SettingsCenterPreferences @Inject constructor(
     // Discovery / privacy — backend-enforced (Master Spec §7/§8)
     // ---------------------------------------------------------------------
 
+    /** `people.confirmRemoveFriend` — local confirmation gate (default on). */
+    val confirmRemoveFriend: Flow<Boolean> =
+        store.toggles.map { it[KEY_CONFIRM_REMOVE_FRIEND] ?: true }
+
+    suspend fun setConfirmRemoveFriend(value: Boolean) =
+        store.setToggle(KEY_CONFIRM_REMOVE_FRIEND, value)
+
     /** `people.searchable.username` — server field `discover_id` (default on). */
     val searchableUsername: Flow<Boolean> = store.toggles.map { it[KEY_SEARCHABLE_USERNAME] ?: true }
 
@@ -191,6 +198,7 @@ class SettingsCenterPreferences @Inject constructor(
         isMetered && (wifiOnlyUploads.first() || dataSaver.first())
 
     companion object {
+        const val KEY_CONFIRM_REMOVE_FRIEND = "people.confirmRemoveFriend"
         const val KEY_SEARCHABLE_USERNAME = "people.searchable.username"
         const val KEY_SEARCHABLE_PHONE = "people.searchable.phone"
         const val KEY_SEARCHABLE_EMAIL = "people.searchable.email"

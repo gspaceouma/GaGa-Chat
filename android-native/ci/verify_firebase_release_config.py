@@ -105,9 +105,13 @@ def verify() -> dict[str, str]:
         assert registered_oauth == expected_oauth, (
             "Registered Android OAuth SHA-1 clients do not match"
         )
-        assert "cd2f9de5f1932c836d79573726e1033de44bedf9" in {
+        signing_identity = json.loads(
+            (ROOT / "ci/release-signing-public.json").read_text(encoding="utf-8")
+        )
+        approved_release_sha1 = signing_identity["sha1"].lower().replace(":", "")
+        assert approved_release_sha1 in {
             certificate for _, certificate in registered_oauth
-        }, "Approved GaGa release signing certificate SHA-1 missing from Firebase Android config"
+        }, "Pinned GaGa release signing certificate SHA-1 missing from Firebase Android config"
         assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for _, digest in registered_oauth)
     else:
         # Android OAuth certificate registrations are Firebase project metadata

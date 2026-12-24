@@ -62,6 +62,13 @@ interface NearbyMessageAttachmentDao {
         if (!inserted) {
             if (existing.isEmpty()) {
                 insertAll(expected)
+                updateParentMedia(
+                    message.clientMessageId,
+                    message.localMediaPath ?: expected.first().localPath,
+                    message.mediaMime ?: expected.first().mime,
+                    message.mediaSize ?: expected.sumOf { it.sizeBytes },
+                    message.mediaUrls,
+                )
             } else {
                 check(nearbyAlbumAttachmentManifestsMatch(existing, expected)) {
                     "Nearby album retry does not match the previously persisted attachment manifest."
@@ -76,6 +83,13 @@ interface NearbyMessageAttachmentDao {
                     // message whose previous files have disappeared.
                     deleteForMessage(message.clientMessageId)
                     insertAll(expected)
+                    updateParentMedia(
+                        message.clientMessageId,
+                        message.localMediaPath ?: expected.first().localPath,
+                        message.mediaMime ?: expected.first().mime,
+                        message.mediaSize ?: expected.sumOf { it.sizeBytes },
+                        message.mediaUrls,
+                    )
                 }
             }
             check(nearbyAlbumAttachmentManifestsMatch(getForMessage(message.clientMessageId), expected)) {
@@ -137,6 +151,18 @@ interface NearbyMessageAttachmentDao {
             "Nearby album attachment metadata is invalid."
         }
     }
+
+    @Query(
+        "UPDATE messages SET localMediaPath = :localPath, mediaMime = :mime, " +
+            "mediaSize = :size, mediaUrls = :mediaUrls WHERE clientMessageId = :clientMessageId",
+    )
+    suspend fun updateParentMedia(
+        clientMessageId: String,
+        localPath: String,
+        mime: String,
+        size: Long,
+        mediaUrls: String?,
+    )
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(attachments: List<NearbyMessageAttachmentEntity>)

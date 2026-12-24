@@ -498,8 +498,9 @@ private fun MessageContent(
     transcriptError: String? = null,
     onRequestTranscript: (Message) -> Unit = {},
 ) {
-    if (message.dealCard != null) {
-        DealCardBubble(card = message.dealCard, isOutgoing = isOutgoing)
+    val dealCard = message.dealCard
+    if (dealCard != null) {
+        DealCardBubble(card = dealCard, isOutgoing = isOutgoing)
         return
     }
     if (message.isPoll) {

@@ -230,6 +230,18 @@ fun ActiveCallRoute(
         state.phase == CallPhase.ENDED && state.isSavingHistory ->
             GagaLoading(message = "Saving call history…")
 
+        state.phase == CallPhase.ENDED && error != null -> GagaErrorState(
+            title = "Call history issue",
+            description = error,
+            onRetry = {
+                if (state.pendingHistoryStatus != null) viewModel.retryCallHistorySave()
+                else {
+                    viewModel.dismissEnded()
+                    onCallFinished()
+                }
+            },
+        )
+
         error != null -> GagaErrorState(
             title = "Call unavailable",
             description = error,
@@ -356,7 +368,10 @@ fun IncomingCallRoute(
         state.phase == CallPhase.ENDED && state.error != null -> GagaErrorState(
             title = "Call history issue",
             description = state.error ?: "Call ended, but its history could not be saved.",
-            onRetry = onCallFinished,
+            onRetry = {
+                if (state.pendingHistoryStatus != null) viewModel.retryCallHistorySave()
+                else onCallFinished()
+            },
         )
 
         state.phase == CallPhase.INCOMING_RINGING -> IncomingCallSurface(

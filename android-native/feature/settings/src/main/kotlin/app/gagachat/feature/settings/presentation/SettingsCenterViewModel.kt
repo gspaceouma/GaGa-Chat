@@ -44,8 +44,11 @@ class SettingsCenterViewModel @Inject constructor(
 
     private val _saveError = MutableStateFlow<String?>(null)
     val saveError: StateFlow<String?> = _saveError.asStateFlow()
+    private val _saveNotice = MutableStateFlow<String?>(null)
+    val saveNotice: StateFlow<String?> = _saveNotice.asStateFlow()
 
     fun clearSaveError() { _saveError.value = null }
+    fun clearSaveNotice() { _saveNotice.value = null }
 
     init {
         viewModelScope.launch {
@@ -78,6 +81,7 @@ class SettingsCenterViewModel @Inject constructor(
         }
         viewModelScope.launch {
             _saveError.value = null
+            _saveNotice.value = null
             try {
                 when (key) {
                 SettingsCenterPreferences.KEY_SEARCHABLE_USERNAME -> facade.setSearchableUsername(value)
@@ -92,6 +96,7 @@ class SettingsCenterViewModel @Inject constructor(
                 SettingsCenterPreferences.KEY_DATA_SAVER -> facade.setDataSaver(value)
                 else -> prefs.setToggle(key, value)
                 }
+                _saveNotice.value = "Setting saved"
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -108,6 +113,8 @@ class SettingsCenterViewModel @Inject constructor(
             return
         }
         viewModelScope.launch {
+            _saveError.value = null
+            _saveNotice.value = null
             try {
                 // Backend-enforced controls must go through the facade; writing
                 // them to the device store alone would be cosmetic.
@@ -116,6 +123,7 @@ class SettingsCenterViewModel @Inject constructor(
                 } else {
                     prefs.setChoice(key, value)
                 }
+                _saveNotice.value = "Setting saved"
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

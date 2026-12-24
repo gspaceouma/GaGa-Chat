@@ -38,6 +38,7 @@ fun WidgetsShortcutsSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Widgets & Shortcuts", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -73,6 +74,7 @@ fun BusinessTeamSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Business & Team", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -107,6 +109,7 @@ fun AntiSpamTrustSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Anti-Spam & Trust", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -143,6 +146,7 @@ fun PremiumSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Premium & Subscription", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -173,6 +177,7 @@ fun DeliveryServicesSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Delivery & Services", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -203,6 +208,7 @@ fun PersonalDashboardSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Dashboard & Navigation", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())

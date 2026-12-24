@@ -280,7 +280,7 @@ fun AdvancedTroubleshootingSettingsScreen(
                 }
             }
             SettingsGroup("RESET") {
-                ActionRow("Reset selected preferences", "Return Settings Center controls to default") { vm.resetAll() }
+                ActionRow("Reset device-only preferences", "Clear local choices; server-owned privacy and chat-retention settings stay unchanged") { vm.resetAll() }
             }
         }
     }

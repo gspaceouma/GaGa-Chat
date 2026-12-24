@@ -233,6 +233,11 @@ fun PermissionsScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            app.gagachat.core.ui.component.GagaTextButton(
+                text = "Skip for now",
+                onClick = onFinish,
+                modifier = Modifier.fillMaxWidth(),
+            )
             Spacer(Modifier.height(GagaDimens.space8))
             Text(
                 text = "You can enable these any time from your device settings.",

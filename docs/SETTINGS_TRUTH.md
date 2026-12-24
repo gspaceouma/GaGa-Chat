@@ -137,7 +137,7 @@ The registry holds 109 keys. Fourteen are `LIVE`:
 | `calls.lowDataMode` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.lowDataMode` |
 | `calls.mirrorSelfView` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen` |
 | `calls.qualityWarnings` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen.ConnectionQualityPill` |
-| `calls.speakerDefault` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.defaultSpeakerOn` |
+| `calls.speakerDefault` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.defaultSpeakerOn` / `defaultAudioRoute` (Bluetooth) |
 | `network.wifiOnlyUploads` | `MediaRepository.shouldDeferMediaUpload` |
 | `network.dataSaver` | `MediaRepository.shouldDeferMediaUpload` |
 

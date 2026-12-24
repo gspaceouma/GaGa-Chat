@@ -38,6 +38,7 @@ data class DealCardPayload(
 /** Append-only participant action against one immutable Deal Card revision. */
 @Serializable
 data class DealCardActivityEvent(
+    @SerialName("event_id") val eventId: String,
     @SerialName("deal_id") val dealId: String,
     val revision: Int,
     val type: DealCardEventType,

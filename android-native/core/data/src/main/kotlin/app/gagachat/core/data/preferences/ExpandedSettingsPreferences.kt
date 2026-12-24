@@ -77,6 +77,7 @@ class ExpandedSettingsPreferences @Inject constructor(
             TOGGLE_PREFIX + "people.searchable.phone",
             TOGGLE_PREFIX + "people.searchable.email",
             TOGGLE_PREFIX + "chats.typingIndicator",
+            TOGGLE_PREFIX + "ai.priorityRecommendations",
             CHOICE_PREFIX + "chats.disappearingDefault",
         )
         context.expandedSettingsStore.edit { preferences ->

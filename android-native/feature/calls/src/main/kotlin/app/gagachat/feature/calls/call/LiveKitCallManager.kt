@@ -232,6 +232,9 @@ class LiveKitCallManager @Inject constructor(
      */
     var defaultSpeakerOn: Boolean? = null
 
+    /** Explicit Bluetooth preference; applied only when a Bluetooth headset is connected. */
+    var defaultAudioRoute: String? = null
+
     /**
      * When true the camera is published at a low resolution instead of 720p so
      * the call survives a weak mobile connection (Settings → Calls → Low-data
@@ -561,10 +564,20 @@ class LiveKitCallManager @Inject constructor(
             _isCameraEnabled.value = false
         }
 
-        // Route audio to the loudspeaker for video calls, earpiece for audio
-        // calls — matching the behaviour users expect from a phone dialler —
-        // unless Settings → Calls → Default speaker overrides it.
-        setSpeakerOn(defaultSpeakerOn ?: isVideo)
+        // Honour an explicit Bluetooth default before applying the call-type route.
+        // If no Bluetooth headset is connected, fall back to the normal call-type
+        // default rather than selecting a non-existent device.
+        val bluetoothHandler = room.audioSwitchHandler
+        val bluetoothDevice = if (defaultAudioRoute == "bluetooth") {
+            bluetoothHandler?.availableAudioDevices?.firstOrNull { it is AudioDevice.BluetoothHeadset }
+        } else null
+        if (bluetoothHandler != null && bluetoothDevice != null) {
+            bluetoothHandler.selectDevice(bluetoothDevice)
+            refreshAudioDevices(bluetoothHandler.availableAudioDevices, bluetoothHandler.selectedAudioDevice)
+        } else {
+            // Automatic uses loudspeaker for video and earpiece for audio calls.
+            setSpeakerOn(defaultSpeakerOn ?: isVideo)
+        }
         return true
     }
 

@@ -681,7 +681,8 @@ class DefaultMessageRepository @Inject constructor(
                 senderId = senderId, type = MessageType.IMAGE, text = caption?.trim()?.takeIf { it.isNotEmpty() },
                 createdAtClient = receivedAt, status = MessageStatus.DELIVERED,
                 senderName = sender.displayName, senderAvatar = sender.avatar, localMediaPath = first.localPath,
-                mediaMime = first.mime, mediaSize = first.sizeBytes,
+                mediaMime = first.mime, mediaSize = ordered.sumOf { it.sizeBytes },
+                mediaUrls = ordered.map { it.localPath },
             )
             val rows = ordered.map { item -> NearbyMessageAttachmentEntity(
                 id = item.id, clientMessageId = clientMessageId, position = item.position, localPath = item.localPath,

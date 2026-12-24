@@ -47,7 +47,7 @@ class ColorContrastTest {
     }
 
     /**
-     * v3 gate: every user-selectable palette must clear the same 4.5:1 bar in
+     * v4 gate: every user-selectable palette must clear the same 4.5:1 bar in
      * both themes. This is what lets Appearance offer four identities without
      * shipping an unreadable combination.
      */

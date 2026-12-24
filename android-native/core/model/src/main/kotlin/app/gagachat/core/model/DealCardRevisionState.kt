@@ -13,8 +13,12 @@ data class DealCardRevisionState(
     val declinedBy: Set<String> = emptySet(),
     val appliedEventKeys: Set<String> = emptySet(),
 ) {
-    val isConfirmed: Boolean get() = confirmedBy.isNotEmpty() && declinedBy.isEmpty()
-    val isDeclined: Boolean get() = declinedBy.isNotEmpty() && confirmedBy.isEmpty()
+    /** True only when every current conversation participant confirmed this revision. */
+    fun isFullyConfirmed(participantIds: Set<String>): Boolean =
+        participantIds.isNotEmpty() && participantIds.all { it in confirmedBy } &&
+            participantIds.none { it in declinedBy }
+
+    val hasDeclined: Boolean get() = declinedBy.isNotEmpty()
 
     fun apply(event: DealCardActivityEvent): DealCardRevisionState {
         if (event.dealId.isBlank() || event.actorId.isBlank() || event.revision < 1) return this

@@ -227,6 +227,9 @@ fun ActiveCallRoute(
             },
         )
 
+        state.phase == CallPhase.ENDED && state.isSavingHistory ->
+            GagaLoading(message = "Saving call history…")
+
         error != null -> GagaErrorState(
             title = "Call unavailable",
             description = error,
@@ -235,9 +238,6 @@ fun ActiveCallRoute(
                 onCallFinished()
             },
         )
-
-        state.phase == CallPhase.ENDED && state.isSavingHistory ->
-            GagaLoading(message = "Saving call history…")
 
         conversationId == null -> GagaEmptyState(
             icon = Icons.Filled.Call,

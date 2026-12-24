@@ -91,8 +91,8 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.callWaiting",
-            status = SettingsStatus.LIVE,
-            consumer = "CallViewModel.observeCallPreferences -> prepareIncomingCall busy rejection",
+            status = SettingsStatus.PLANNED,
+            consumer = "No production consumer yet",
         ),
         SettingsEffect(
             key = "calls.lowDataMode",

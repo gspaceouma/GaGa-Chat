@@ -247,6 +247,7 @@ fun AdvancedTroubleshootingSettingsScreen(
 ) {
     val context = LocalContext.current
     val version = remember { appVersionLabel(context) }
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Troubleshooting", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())

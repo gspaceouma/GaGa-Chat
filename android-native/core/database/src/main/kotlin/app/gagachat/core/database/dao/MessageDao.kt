@@ -16,7 +16,10 @@ interface MessageDao {
 
     /** Inserts only when neither the local primary key nor unique client ID exists. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertIfAbsent(message: MessageEntity): Long      @Query("UPDATE messages SET localMediaPath = :localPath, mediaMime = :mime, mediaSize = :size, mediaDurationMs = :durationMs WHERE localId = :localId")     suspend fun updateNearbyMedia(localId: String, localPath: String, mime: String, size: Long, durationMs: Long?)
+    suspend fun insertIfAbsent(message: MessageEntity): Long
+
+    @Query("UPDATE messages SET localMediaPath = :localPath, mediaMime = :mime, mediaSize = :size, mediaDurationMs = :durationMs WHERE localId = :localId")
+    suspend fun updateNearbyMedia(localId: String, localPath: String, mime: String, size: Long, durationMs: Long?)
 
     @Upsert
     suspend fun upsertAll(messages: List<MessageEntity>)

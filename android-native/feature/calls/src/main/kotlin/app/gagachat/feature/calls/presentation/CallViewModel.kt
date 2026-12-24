@@ -75,6 +75,8 @@ data class CallUiState(
     val isLoading: Boolean = true,
     val mediaNotice: String? = null,
     val error: String? = null,
+    /** True while the terminal call record is being persisted. */
+    val isSavingHistory: Boolean = false,
     val phase: CallPhase = CallPhase.IDLE,
     val activeCall: CallSession? = null,
     /** Server call id of the in-flight call, if one exists. */
@@ -1171,6 +1173,7 @@ class CallViewModel @Inject constructor(
                 callingReady = false,
                 peers = emptyList(),
                 error = error,
+                isSavingHistory = callId != null,
             )
         }
 
@@ -1181,10 +1184,12 @@ class CallViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (t: Throwable) {
-                // The call surface is already closed. Keep a failed history write visible.
+                // Keep the call surface available until the failed write is acknowledged.
                 _state.update {
                     it.copy(error = t.message ?: "Call ended, but its history could not be saved.")
                 }
+            } finally {
+                _state.update { it.copy(isSavingHistory = false) }
             }
         }
     }

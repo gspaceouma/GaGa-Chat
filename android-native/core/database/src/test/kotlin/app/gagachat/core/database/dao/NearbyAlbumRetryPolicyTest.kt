@@ -1,6 +1,7 @@
 package app.gagachat.core.database.dao
 
 import app.gagachat.core.database.entity.MessageEntity
+import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,4 +64,36 @@ class NearbyAlbumRetryPolicyTest {
             ),
         )
     }
+    private fun attachment(localPath: String, sha256: String = "a".repeat(64)) =
+        NearbyMessageAttachmentEntity(
+            id = "attachment-1",
+            clientMessageId = "album-1",
+            position = 0,
+            localPath = localPath,
+            mime = "image/jpeg",
+            sizeBytes = 1024L,
+            sha256 = sha256,
+            createdAtEpochMillis = 1234L,
+        )
+
+    @Test
+    fun retryManifestAllowsRepairedLocalPathWhenContentIdentityIsUnchanged() {
+        assertTrue(
+            nearbyAlbumAttachmentManifestsMatch(
+                listOf(attachment("/cache/old-missing.jpg")),
+                listOf(attachment("/cache/retry-restored.jpg")),
+            ),
+        )
+    }
+
+    @Test
+    fun retryManifestRejectsChangedAttachmentContent() {
+        assertFalse(
+            nearbyAlbumAttachmentManifestsMatch(
+                listOf(attachment("/cache/old.jpg")),
+                listOf(attachment("/cache/retry.jpg", sha256 = "b".repeat(64))),
+            ),
+        )
+    }
+
 }

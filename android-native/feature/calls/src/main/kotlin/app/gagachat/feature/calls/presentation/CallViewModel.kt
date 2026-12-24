@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -582,7 +583,8 @@ class CallViewModel @Inject constructor(
                             _state.update { it.copy(
                                 callLaunched = true,
                                 mediaNotice = liveKitCallManager.lastError,
-                                askAudioRoute = callPreferences.bluetoothBehaviour.first() == CallPreferences.BLUETOOTH_ASK,
+                                askAudioRoute = (callPreferences.bluetoothBehaviour.firstOrNull()
+                                    ?: _state.value.bluetoothBehaviour) == CallPreferences.BLUETOOTH_ASK,
                             ) }
                             // Let the SDK acquire audio first so it cannot immediately
                             // interrupt ringback with its initial focus request.

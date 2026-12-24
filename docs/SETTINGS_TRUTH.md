@@ -122,10 +122,11 @@ behaviour is real.
 
 ## Current inventory
 
-The registry holds 109 keys. Thirteen are `LIVE`:
+The registry holds 109 keys. Fourteen are `LIVE`:
 
 | Key | Consumer |
 | --- | --- |
+| `people.confirmRemoveFriend` | `PeopleViewModel.confirmRemoveFriend` -> PeopleScreen / ChatInfoScreen confirmation gating |
 | `people.searchable.username` | `AccountPrivacyController.savePrivacy` -> `gaga_save_privacy` |
 | `people.searchable.phone` | `AccountPrivacyController.savePrivacy` -> `gaga_save_privacy` |
 | `people.searchable.email` | `AccountPrivacyController.savePrivacy` -> `gaga_save_privacy` |

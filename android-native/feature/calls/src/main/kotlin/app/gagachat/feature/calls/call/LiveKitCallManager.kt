@@ -517,6 +517,10 @@ class LiveKitCallManager @Inject constructor(
         _connection.value = CallConnection.CONNECTED
         _isEncrypted.value = e2eeOptions != null && newRoom.e2eeManager != null
 
+        newRoom.audioSwitchHandler?.let { handler ->
+            applyBluetoothPolicy(newRoom, handler.availableAudioDevices, handler.selectedAudioDevice)
+        }
+
         if (!publishInitialTracks(newRoom, isVideo)) {
             _connection.value = CallConnection.FAILED
             teardownRoom()

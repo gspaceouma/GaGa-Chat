@@ -22,6 +22,11 @@ import javax.crypto.spec.SecretKeySpec
  * Pairing secret must be a high-entropy value exchanged out-of-band (e.g. QR),
  * not a short numeric PIN. Call handshake() on both peers concurrently.
  */
+interface NearbyFrameChannel {
+    fun send(payload: ByteArray)
+    fun receive(): ByteArray
+}
+
 class NearbySecureChannel(
     inputStream: InputStream,
     outputStream: OutputStream,
@@ -29,7 +34,7 @@ class NearbySecureChannel(
     pairingSecret: ByteArray,
     private val random: SecureRandom = SecureRandom(),
     private val setReadTimeout: (Int) -> Unit = {},
-) : Closeable {
+) : Closeable, NearbyFrameChannel {
     constructor(socket: Socket, pairingSecret: ByteArray, random: SecureRandom = SecureRandom()) : this(
         socket.getInputStream(), socket.getOutputStream(), socket, pairingSecret, random,
         setReadTimeout = { socket.soTimeout = it },
@@ -102,7 +107,7 @@ class NearbySecureChannel(
         setReadTimeout(0)
     }
 
-    fun send(payload: ByteArray) = synchronized(sendLock) {
+    override fun send(payload: ByteArray) = synchronized(sendLock) {
         val sessionKey = sendKey ?: error("Pairing handshake has not completed.")
         require(payload.size <= MAX_PAYLOAD_BYTES) { "Nearby payload exceeds the 1 MiB limit." }
         val sequence = sendSequence++
@@ -117,7 +122,7 @@ class NearbySecureChannel(
         output.flush()
     }
 
-    fun receive(): ByteArray = synchronized(receiveLock) {
+    override fun receive(): ByteArray = synchronized(receiveLock) {
         val sessionKey = receiveKey ?: error("Pairing handshake has not completed.")
         val sequence = input.readLong()
         require(sequence == receiveSequence) { "Nearby frame replay or out-of-order delivery detected." }

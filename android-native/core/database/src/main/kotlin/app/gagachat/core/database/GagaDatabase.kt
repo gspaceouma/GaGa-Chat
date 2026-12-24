@@ -10,6 +10,7 @@ import app.gagachat.core.database.dao.CallDao
 import app.gagachat.core.database.dao.ContactPhotoOverrideDao
 import app.gagachat.core.database.dao.ConversationDao
 import app.gagachat.core.database.dao.MessageDao
+import app.gagachat.core.database.dao.NearbyMessageAttachmentDao
 import app.gagachat.core.database.dao.SavedPlaceDao
 import app.gagachat.core.database.dao.SyncStateDao
 import app.gagachat.core.database.dao.UploadDao
@@ -22,6 +23,7 @@ import app.gagachat.core.database.entity.ContactPhotoOverrideEntity
 import app.gagachat.core.database.entity.ConversationEntity
 import app.gagachat.core.database.entity.ConversationMemberEntity
 import app.gagachat.core.database.entity.MessageEntity
+import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
 import app.gagachat.core.database.entity.PendingUploadEntity
 import app.gagachat.core.database.entity.SavedPlaceEntity
 import app.gagachat.core.database.entity.SyncStateEntity
@@ -45,14 +47,16 @@ import app.gagachat.core.database.entity.UserEntity
         ContactPhotoOverrideEntity::class,
         SyncStateEntity::class,
         ChatPinnedMessageEntity::class,
+        NearbyMessageAttachmentEntity::class,
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
 )
 abstract class GagaDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun conversationDao(): ConversationDao
     abstract fun messageDao(): MessageDao
+    abstract fun nearbyMessageAttachmentDao(): NearbyMessageAttachmentDao
     abstract fun chatPinnedMessageDao(): ChatPinnedMessageDao
     abstract fun callDao(): CallDao
     abstract fun uploadDao(): UploadDao
@@ -63,6 +67,37 @@ abstract class GagaDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "gaga.db"
+
+        /**
+         * v13 → v14: store ordered, verified local files for nearby-relayed
+         * multi-attachment messages. The foreign key ties each attachment to
+         * the existing unique clientMessageId and cascades on message deletion.
+         */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `nearby_message_attachments` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`clientMessageId` TEXT NOT NULL, " +
+                        "`position` INTEGER NOT NULL, " +
+                        "`localPath` TEXT NOT NULL, " +
+                        "`mime` TEXT NOT NULL, " +
+                        "`sizeBytes` INTEGER NOT NULL, " +
+                        "`sha256` TEXT NOT NULL, " +
+                        "`createdAtEpochMillis` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`), " +
+                        "FOREIGN KEY(`clientMessageId`) REFERENCES `messages`(`clientMessageId`) ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_nearby_message_attachments_clientMessageId_position` " +
+                        "ON `nearby_message_attachments` (`clientMessageId`, `position`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_nearby_message_attachments_clientMessageId` " +
+                        "ON `nearby_message_attachments` (`clientMessageId`)",
+                )
+            }
+        }
 
         /**
          * v12 → v13: mark IMAGE messages that are stickers so they render without

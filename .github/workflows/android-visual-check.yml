@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - 'android-native/core/ui/**'
+      - 'android-native/build-logic/**'
       - 'android-native/feature/profile/**'
       - 'android-native/feature/wallet/**'
       - 'android-native/feature/settings/**'

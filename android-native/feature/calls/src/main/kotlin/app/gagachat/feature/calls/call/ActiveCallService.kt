@@ -13,6 +13,11 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
+import app.gagachat.core.data.call.CallSignalingCoordinator
+import app.gagachat.core.data.repository.CallRepository
+import app.gagachat.core.model.CallSignal
+import app.gagachat.core.model.CallSignalKind
+import app.gagachat.core.model.CallStatus
 import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
@@ -35,6 +41,8 @@ import javax.inject.Inject
 class ActiveCallService : Service() {
 
     @Inject lateinit var calls: LiveKitCallManager
+    @Inject lateinit var callSignaling: CallSignalingCoordinator
+    @Inject lateinit var callRepository: CallRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -42,31 +50,103 @@ class ActiveCallService : Service() {
     private var startedAt: Long = 0L
     private var peerName: String? = null
     private var isVideo: Boolean = false
+    private var activeCallId: String? = null
+    private var conversationId: String = ""
+    private var localUserId: String? = null
+    private var peerUserId: String? = null
+    private var isOutgoingCall: Boolean = false
+    private var endingCall: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_END -> {
-                calls.disconnect()
-                stopSelf()
+                if (!calls.isActive()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+                if (endingCall) return START_NOT_STICKY
+                endingCall = true
+                scope.launch {
+                    val callId = activeCallId
+                    val userId = localUserId
+                    val peerId = peerUserId ?: calls.peers.value.firstOrNull()?.identity
+                    if (!callId.isNullOrBlank() && !userId.isNullOrBlank() && !peerId.isNullOrBlank()) {
+                        val hangup = CallSignal(
+                            callId = callId,
+                            conversationId = conversationId,
+                            fromUserId = userId,
+                            toUserId = peerId,
+                            kind = CallSignalKind.HANGUP,
+                            payload = null,
+                            createdAt = System.currentTimeMillis(),
+                        )
+                        // The callee may still be ringing and therefore not yet
+                        // subscribed to the per-call topic. Publish to both paths
+                        // for outgoing calls; duplicate signals are idempotent.
+                        callSignaling.send(hangup)
+                        if (isOutgoingCall) callSignaling.ring(peerId, hangup)
+                    }
+                    val hadPeer = calls.hasConnected
+                    val status = if (hadPeer) CallStatus.ENDED else CallStatus.MISSED
+                    val durationMs = calls.durationSeconds.value * 1_000L
+                    val persisted = !callId.isNullOrBlank() && withTimeoutOrNull(5_000L) {
+                        runCatching { callRepository.endCall(callId, status, durationMs) }.isSuccess
+                    } == true
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    // This event closes the call UI as well. The persistence flag
+                    // prevents the ViewModel from writing a duplicate CALL_EVENT.
+                    calls.disconnect(
+                        persistedExternally = persisted,
+                        notificationAction = true,
+                    )
+                }
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_MUTE -> {
+                // A notification action can outlive the process that owned the
+                // LiveKit room. Do not leave a restarted, room-less service (or
+                // its stale notification) running when that happens.
+                if (!calls.isActive()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
                 // Toggle off the main thread's critical path; the notification is
                 // refreshed once the SDK confirms the new state.
                 scope.launch {
                     runCatching {
                         calls.setMicrophoneEnabled(!calls.isMicrophoneEnabled.value)
                     }
-                    postNotification()
+                    if (calls.isActive()) {
+                        postNotification()
+                    } else {
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                        stopSelf()
+                    }
                 }
                 return START_STICKY
             }
         }
+        // START_STICKY may restart this service with a null intent after Android
+        // kills the app process. The LiveKit room is process-owned and cannot be
+        // resumed from the notification alone, so remove the stale notification
+        // instead of presenting a phantom call.
+        if (intent == null && !calls.isActive()) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         peerName = intent?.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() } ?: peerName
         isVideo = intent?.getBooleanExtra(EXTRA_VIDEO, isVideo) ?: isVideo
+        activeCallId = intent?.getStringExtra(EXTRA_CALL_ID) ?: activeCallId
+        conversationId = intent?.getStringExtra(EXTRA_CONVERSATION_ID) ?: conversationId
+        localUserId = intent?.getStringExtra(EXTRA_USER_ID) ?: localUserId
+        peerUserId = intent?.getStringExtra(EXTRA_PEER_ID) ?: peerUserId
+        isOutgoingCall = intent?.getBooleanExtra(EXTRA_IS_OUTGOING, isOutgoingCall) ?: isOutgoingCall
 
         createChannel()
         val notification = buildNotification()
@@ -180,6 +260,11 @@ class ActiveCallService : Service() {
     companion object {
         const val EXTRA_VIDEO = "video"
         const val EXTRA_NAME = "peerName"
+        const val EXTRA_CALL_ID = "callId"
+        const val EXTRA_CONVERSATION_ID = "conversationId"
+        const val EXTRA_USER_ID = "userId"
+        const val EXTRA_PEER_ID = "peerId"
+        const val EXTRA_IS_OUTGOING = "isOutgoing"
         private const val ACTION_END = "app.gagachat.END_ACTIVE_CALL"
         private const val ACTION_TOGGLE_MUTE = "app.gagachat.TOGGLE_ACTIVE_CALL_MUTE"
         private const val CHANNEL = "gaga_active_call"

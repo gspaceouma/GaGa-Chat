@@ -108,7 +108,7 @@ class LoginViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSubmitting = false, errorMessage = "Sign-in is still processing. Please try again.") }
             }
         }
     }
@@ -144,7 +144,7 @@ class LoginViewModel @Inject constructor(
         _state.update { it.copy(recoveryBusy = true, recoveryNotice = null) }
         viewModelScope.launch {
             val result = authRepository.requestRecovery(email.trim())
-            _state.update { it.copy(recoveryBusy = false, recoveryNotice = if (result is AppResult.Failure) result.error.toUserMessage() else "If an account exists, we emailed a password-reset link. Open the email and tap the link, or copy it and paste it below.") }
+            _state.update { it.copy(recoveryBusy = false, recoveryNotice = when (result) { is AppResult.Failure -> result.error.toUserMessage(); AppResult.Loading -> "Recovery request is still processing. Check your email again shortly."; is AppResult.Success -> "If an account exists, we emailed a password-reset link. Open the email and tap the link, or copy it and paste it below." }) }
         }
     }
     fun completeRecovery(email: String, proof: String, password: String, confirmation: String) {
@@ -153,7 +153,7 @@ class LoginViewModel @Inject constructor(
         _state.update { it.copy(recoveryBusy = true, recoveryNotice = null) }
         viewModelScope.launch {
             val result = authRepository.completeRecovery(email.trim(), proof.trim(), password)
-            _state.update { it.copy(recoveryBusy = false, password = "", recoveryNotice = if (result is AppResult.Failure) "Recovery failed or the proof expired. Request a new email and retry." else "Password updated. Close this dialog and sign in with your new password.") }
+            _state.update { it.copy(recoveryBusy = false, password = "", recoveryNotice = when (result) { is AppResult.Failure -> "Recovery failed or the proof expired. Request a new email and retry."; AppResult.Loading -> "Password update is still processing. Retry after checking your connection."; is AppResult.Success -> "Password updated. Close this dialog and sign in with your new password." }) }
         }
     }
 

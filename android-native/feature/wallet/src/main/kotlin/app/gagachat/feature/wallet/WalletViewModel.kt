@@ -29,10 +29,10 @@ data class WalletInsights(
     val sentThisMonth: Long,
     val netThisMonth: Long,
     val monthCount: Int,
-    val lifetimeCount: Int,
+    val loadedCount: Int,
     val largestIncoming: Long,
 ) {
-    val hasData: Boolean get() = monthCount > 0 || lifetimeCount > 0
+    val hasData: Boolean get() = monthCount > 0 || loadedCount > 0
 }
 
 data class WalletUi(
@@ -68,7 +68,7 @@ data class WalletUi(
             sentThisMonth = sent,
             netThisMonth = received - sent,
             monthCount = month.size,
-            lifetimeCount = entries.size,
+            loadedCount = entries.size,
             largestIncoming = largest,
         )
     }
@@ -150,7 +150,11 @@ class WalletViewModel @Inject constructor(
                             _topUpMessage.value = "Refresh failed. Showing previously loaded data; pull down to try again."
                         }
                     }
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> {
+                        if (_state.value !is ScreenState.Content) {
+                            _state.value = ScreenState.Error("Wallet is still loading. Please retry.")
+                        }
+                    }
                 }
             } finally {
                 _refreshing.value = false
@@ -184,9 +188,8 @@ class WalletViewModel @Inject constructor(
         // Funding is intentionally not exposed: coins may only be credited by the
         // provider-settlement webhook after a verified payment. There is no
         // client-side balance write path, so we never fake a successful top-up.
-        _topUpMessage.value = "Coin funding isn't available yet — top-ups are credited only " +
-            "after a verified payment settlement. Use Daily Life → Money Book to record " +
-            "personal expenses."
+        _topUpMessage.value = "Coin funding is not available yet. Top-ups will appear only " +
+            "after a supported payment provider confirms settlement."
     }
 
     fun consumeTopUpMessage() { _topUpMessage.value = null }

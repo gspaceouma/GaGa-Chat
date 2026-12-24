@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,7 +95,7 @@ fun SearchDiscoverySettingsScreen(
         ) {
             SettingsNote("Search results always respect deleted messages, blocked users and Circle permissions.")
             SettingsGroup("SEARCH SCOPE") {
-                InfoRow("Universal search", "Chats, People, Circles, tasks, events and files")
+                InfoRow("Universal search", "Chats, People, Groups, events and files")
                 ToggleRow("Search inside conversations", s.toggle("search.insideConversations", true), { vm.setToggle("search.insideConversations", it) }, key = "search.insideConversations")
                 ToggleRow("Include saved messages & attachments", s.toggle("search.savedMessages", true), { vm.setToggle("search.savedMessages", it) }, key = "search.savedMessages")
                 ToggleRow("Exclude archived chats by default", s.toggle("search.excludeArchived", false), { vm.setToggle("search.excludeArchived", it) }, key = "search.excludeArchived")
@@ -110,44 +109,6 @@ fun SearchDiscoverySettingsScreen(
                 ToggleRow("Keep recent search history", s.toggle("search.keepHistory", true), { vm.setToggle("search.keepHistory", it) }, key = "search.keepHistory")
                 ComingSoonRow("Clear search history", "Search history is not stored yet")
                 InfoRow("Local search index", "Rebuilt on this device as needed")
-            }
-        }
-    }
-}
-
-/** 18. Daily Routines, Habits & Personal Goals (P1). */
-@Composable
-fun DailyRoutinesSettingsScreen(
-    onBack: () -> Unit,
-    vm: SettingsCenterViewModel = hiltViewModel(),
-) {
-    val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Daily Routines", onBack = onBack) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(bottom = GagaDimens.space32),
-        ) {
-            SettingsNote("These preferences shape GaGa Today. Habit data stays private and is never shared automatically.")
-            SettingsGroup("DAILY RHYTHM") {
-                ToggleRow("Morning briefing", s.toggle("routines.morningBriefing", false), { vm.setToggle("routines.morningBriefing", it) }, key = "routines.morningBriefing")
-                ChoiceRow("Morning briefing time", listOf("07:00", "08:00", "09:00"), s.choice("routines.morningTime", "08:00"), { vm.setChoice("routines.morningTime", it) }, key = "routines.morningTime")
-                ToggleRow("Evening review", s.toggle("routines.eveningReview", false), { vm.setToggle("routines.eveningReview", it) }, key = "routines.eveningReview")
-                ChoiceRow("Evening review time", listOf("18:00", "20:00", "21:00"), s.choice("routines.eveningTime", "20:00"), { vm.setChoice("routines.eveningTime", it) }, key = "routines.eveningTime")
-            }
-            SettingsGroup("GOALS & HABITS") {
-                ChoiceRow("Daily goals", listOf("1", "2", "3", "4", "5", "Custom"), s.choice("routines.dailyGoals", "3"), { vm.setChoice("routines.dailyGoals", it) }, key = "routines.dailyGoals")
-                ChoiceRow("Habit reminders", listOf("Daily", "Weekly", "Custom"), s.choice("routines.habitReminders", "Daily"), { vm.setChoice("routines.habitReminders", it) }, key = "routines.habitReminders")
-                ChoiceRow("Overdue task handling", listOf("Keep overdue", "Suggest reschedule"), s.choice("routines.overdueTasks", "Keep overdue"), { vm.setChoice("routines.overdueTasks", it) }, key = "routines.overdueTasks")
-                ChoiceRow("Weekend routine", listOf("Same as weekdays", "Separate"), s.choice("routines.weekend", "Same as weekdays"), { vm.setChoice("routines.weekend", it) }, key = "routines.weekend")
-                ToggleRow("Weekly planning", s.toggle("routines.weeklyPlanning", false), { vm.setToggle("routines.weeklyPlanning", it) }, key = "routines.weeklyPlanning")
-                ChoiceRow("Weekly planning day", listOf("Sunday", "Monday", "Friday"), s.choice("routines.weeklyDay", "Sunday"), { vm.setChoice("routines.weeklyDay", it) }, key = "routines.weeklyDay")
-            }
-            SettingsGroup("FOCUS & PROGRESS") {
-                ToggleRow("Focus mode", s.toggle("routines.focusMode", false), { vm.setToggle("routines.focusMode", it) }, key = "routines.focusMode", subtitle = "Mute non-priority alerts")
-                ChoiceRow("Focus duration", listOf("30 min", "1 hour", "2 hours"), s.choice("routines.focusDuration", "1 hour"), { vm.setChoice("routines.focusDuration", it) }, key = "routines.focusDuration")
-                ToggleRow("Show daily progress", s.toggle("routines.showProgress", true), { vm.setToggle("routines.showProgress", it) }, key = "routines.showProgress")
-                ChoiceRow("Habit history", listOf("Keep", "Export", "Delete"), s.choice("routines.habitHistory", "Keep"), { vm.setChoice("routines.habitHistory", it) }, key = "routines.habitHistory")
-                InfoRow("Habit categories", "Health & Wellness, Study, Work, Family, Finance, Personal Development")
             }
         }
     }
@@ -168,10 +129,7 @@ fun AiAssistantSettingsScreen(
             SettingsBanner("The assistant never sends messages, creates events, changes shared records or starts payments on its own. Your confirmation is always required.")
             SettingsGroup("ASSISTANT") {
                 ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, key = "ai.enabled", subtitle = "Off until you turn it on", icon = Icons.Outlined.SmartToy)
-                ToggleRow("AI daily summary", s.toggle("ai.dailySummary", false), { vm.setToggle("ai.dailySummary", it) }, key = "ai.dailySummary")
-                ToggleRow("Smart priority recommendations", s.toggle("ai.priorityRecommendations", false), { vm.setToggle("ai.priorityRecommendations", it) }, key = "ai.priorityRecommendations")
                 ToggleRow("Suggested replies", s.toggle("ai.suggestedReplies", false), { vm.setToggle("ai.suggestedReplies", it) }, key = "ai.suggestedReplies")
-                ToggleRow("Chat-to-action suggestions", s.toggle("ai.chatToAction", false), { vm.setToggle("ai.chatToAction", it) }, key = "ai.chatToAction")
                 ToggleRow("Summarize conversations", s.toggle("ai.summarize", false), { vm.setToggle("ai.summarize", it) }, key = "ai.summarize", subtitle = "Only conversations you choose")
             }
             SettingsGroup("LANGUAGE") {
@@ -294,10 +252,8 @@ fun MultiDeviceSettingsScreen(
             }
             SettingsGroup("SYNCHRONIZATION") {
                 ToggleRow("Sync preferences across devices", s.toggle("devices.syncPreferences", true), { vm.setToggle("devices.syncPreferences", it) }, key = "devices.syncPreferences")
-                ToggleRow("Sync tasks, drafts & reminders", s.toggle("devices.syncToday", true), { vm.setToggle("devices.syncToday", it) }, key = "devices.syncToday")
                 ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) }, key = "devices.conflictPolicy")
-                ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) }, key = "devices.reminderDevice")
-                InfoRow("Last successful sync", "Up to date")
+                                InfoRow("Last successful sync", "Up to date")
                 ComingSoonRow("Retry synchronization", "Device sync is not implemented yet")
             }
         }
@@ -322,7 +278,7 @@ fun BackupRestoreSettingsScreen(
                 InfoRow("Last successful backup", "Not yet backed up")
                 InfoRow("Destinations", "Your GaGa account")
                 InfoRow("Encryption", "Not end-to-end encrypted")
-                InfoRow("Size & categories", "Chats, People, Today, preferences")
+                InfoRow("Size & categories", "Chats, People, profile and preferences")
             }
             SettingsGroup("SCHEDULE & ACTIONS") {
                 ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) }, key = "backup.schedule")

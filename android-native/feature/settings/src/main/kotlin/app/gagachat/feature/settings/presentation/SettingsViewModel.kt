@@ -44,6 +44,7 @@ data class SettingsUiState(
     val securityBusy: Boolean = false,
     val securityNotice: String? = null,
     val sessions: List<app.gagachat.core.model.AccountSession> = emptyList(),
+    val sessionsLoading: Boolean = false,
     val privacy: AccountPrivacy = AccountPrivacy(),
     val privacyLoading: Boolean = true,
     val privacySaving: Boolean = false,
@@ -395,25 +396,60 @@ class SettingsViewModel @Inject constructor(
 
     fun changePassword(current: String, password: String, confirmation: String) = viewModelScope.launch {
         if (_state.value.securityBusy) return@launch
-        if (password.length < 8 || password != confirmation) { _state.update { it.copy(securityNotice = "Enter matching passwords of at least 8 characters.") }; return@launch }
+        if (password.length < 8 || password != confirmation) {
+            _state.update { it.copy(securityNotice = "Enter matching passwords of at least 8 characters.") }
+            return@launch
+        }
         _state.update { it.copy(securityBusy = true, securityNotice = null) }
-        val result = authRepository.changePassword(current, password)
-        _state.update { it.copy(securityBusy = false, securityNotice = if (result is AppResult.Failure) result.error.message ?: "Password change failed" else "Password updated") }
+        try {
+            val notice = when (val result = authRepository.changePassword(current, password)) {
+                is AppResult.Success -> "Password updated"
+                is AppResult.Failure -> result.error.message ?: "Password change failed"
+                is AppResult.Loading -> "Password update is still processing. Check your account before retrying."
+            }
+            _state.update { it.copy(securityNotice = notice) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            _state.update { it.copy(securityNotice = "Password change failed. Retry when connected.") }
+        } finally {
+            _state.update { it.copy(securityBusy = false) }
+        }
     }
+
     fun loadSessions() = viewModelScope.launch {
-        try { _state.update { it.copy(sessions = api.getAccountSessions(), securityNotice = null) } }
-        catch (e: Exception) { if (e is CancellationException) throw e; _state.update { it.copy(securityNotice = "Could not load sessions. Retry when connected.") } }
+        _state.update { it.copy(sessionsLoading = true, securityNotice = null) }
+        try {
+            _state.update { it.copy(sessions = api.getAccountSessions()) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            _state.update { it.copy(securityNotice = "Could not load sessions. Retry when connected.") }
+        } finally {
+            _state.update { it.copy(sessionsLoading = false) }
+        }
     }
+
     fun revokeSession(id: String?, password: String) = viewModelScope.launch {
         if (_state.value.securityBusy) return@launch
         _state.update { it.copy(securityBusy = true, securityNotice = null) }
         try {
             when (val verified = authRepository.reauthenticate(password)) {
-                is AppResult.Failure -> _state.update { it.copy(securityNotice = verified.error.message ?: "Authentication failed") }
-                else -> { api.revokeAccountSession(id); loadSessions() }
+                is AppResult.Success -> {
+                    api.revokeAccountSession(id)
+                    loadSessions()
+                }
+                is AppResult.Failure -> _state.update {
+                    it.copy(securityNotice = verified.error.message ?: "Authentication failed")
+                }
+                is AppResult.Loading -> _state.update {
+                    it.copy(securityNotice = "Verification is still processing. No session was revoked; check your connection and retry.")
+                }
             }
-        } catch (e: Exception) { if (e is CancellationException) throw e; _state.update { it.copy(securityNotice = "Could not revoke session. Retry when connected.") } }
-        finally { _state.update { it.copy(securityBusy = false) } }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            _state.update { it.copy(securityNotice = "Could not revoke session. Retry when connected.") }
+        } finally {
+            _state.update { it.copy(securityBusy = false) }
+        }
     }
 
     fun signOut() {

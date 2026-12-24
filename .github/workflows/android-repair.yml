@@ -72,8 +72,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      - name: Test compact APK payload comparison
-        run: python3 -m unittest discover -s android-native/ci -p 'test_verify_compact_apk.py' -v
       - name: Verify production artifact gate regression tests
         run: python3 -m unittest discover -s android-native/ci -p 'test_verify_production_release.py' -v
       - name: Verify release version consistency
@@ -133,13 +131,15 @@ jobs:
         run: python3 android-native/ci/verify_firebase_release_config.py
       - name: Check Firebase Android OAuth clients and Admin-key separation
         run: python3 -m unittest discover -s android-native/ci -p 'test_firebase_public_client_config.py' -v
+      - name: Test compact APK payload comparison
+        run: python3 -m unittest discover -s android-native/ci -p 'test_verify_compact_apk.py' -v
       - name: Record build commit without distributing source
         run: |
           mkdir -p deliverables
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :feature:settings:testReleaseUnitTest :feature:groups:testReleaseUnitTest :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
       - name: Verify merged release manifest excludes Advertising ID
         run: |
           python3 - <<'PY'
@@ -238,6 +238,10 @@ jobs:
             android-native/feature/auth/build/test-results/testReleaseUnitTest/
             android-native/feature/home/build/reports/tests/testReleaseUnitTest/
             android-native/feature/home/build/test-results/testReleaseUnitTest/
+            android-native/feature/groups/build/reports/tests/testReleaseUnitTest/
+            android-native/feature/groups/build/test-results/testReleaseUnitTest/
+            android-native/feature/settings/build/reports/tests/testReleaseUnitTest/
+            android-native/feature/settings/build/test-results/testReleaseUnitTest/
             android-native/feature/calls/build/reports/tests/testReleaseUnitTest/
             android-native/feature/calls/build/test-results/testReleaseUnitTest/
             android-native/core/network/build/reports/tests/testReleaseUnitTest/

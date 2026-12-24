@@ -41,7 +41,11 @@ class SavedMessagesViewModel @Inject constructor(
             is AppResult.Failure -> if (repository.savedMessages.value.isNotEmpty()) {
                 show(repository.savedMessages.value); notice.value = result.error.toUserMessage()
             } else _state.value = result.error.toScreenStateError(networkMonitor.isCurrentlyOnline())
-            AppResult.Loading -> Unit
+            AppResult.Loading -> if (repository.savedMessages.value.isNotEmpty()) {
+                show(repository.savedMessages.value)
+            } else {
+                _state.value = ScreenState.Error("Saved messages are still loading. Please retry.")
+            }
         }
     }
     fun delete(id: String, done: () -> Unit) = mutate {

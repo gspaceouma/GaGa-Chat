@@ -1,0 +1,66 @@
+package app.gagachat.core.database.dao
+
+import app.gagachat.core.database.entity.MessageEntity
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NearbyAlbumRetryPolicyTest {
+    private fun album(
+        conversationId: String = "chat-1",
+        senderId: String = "sender-1",
+        status: String = "DELIVERED",
+    ): MessageEntity = MessageEntity(
+        localId = "album-1",
+        clientMessageId = "album-1",
+        serverMessageId = null,
+        conversationId = conversationId,
+        senderId = senderId,
+        type = "IMAGE",
+        text = "Album",
+        mediaUrl = null,
+        thumbnailUrl = null,
+        replyToMessageId = null,
+        createdAtClient = 1234L,
+        createdAtServer = null,
+        sortTimestamp = 1234L,
+        status = status,
+        editedAt = null,
+        deletedAt = null,
+        senderName = null,
+        senderAvatar = null,
+        uploadProgress = null,
+        localMediaPath = "/private/album.jpg",
+        mediaMime = "image/jpeg",
+        mediaSize = 1024L,
+        mediaDurationMs = null,
+        latitude = null,
+        longitude = null,
+    )
+
+    @Test
+    fun realtimeStatusChangeDoesNotInvalidateStableAlbumRetry() {
+        assertTrue(
+            nearbyAlbumParentsMatch(
+                album(status = "SENT"),
+                album(status = "DELIVERED"),
+            ),
+        )
+    }
+
+    @Test
+    fun conversationAndSenderStillIdentifyTheAlbumUnambiguously() {
+        assertFalse(
+            nearbyAlbumParentsMatch(
+                album(conversationId = "chat-1"),
+                album(conversationId = "chat-2"),
+            ),
+        )
+        assertFalse(
+            nearbyAlbumParentsMatch(
+                album(senderId = "sender-1"),
+                album(senderId = "sender-2"),
+            ),
+        )
+    }
+}

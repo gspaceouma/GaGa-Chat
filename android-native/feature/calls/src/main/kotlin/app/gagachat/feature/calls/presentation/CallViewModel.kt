@@ -567,6 +567,9 @@ class CallViewModel @Inject constructor(
                             userId = currentUserId,
                             userName = session.displayName ?: "GaGa User",
                             isVideo = isVideo,
+                            conversationId = conversationId,
+                            peerUserId = peerId,
+                            isOutgoing = true,
                         )
                         if (joined) {
                             _state.update { it.copy(callLaunched = true, mediaNotice = liveKitCallManager.lastError) }
@@ -585,7 +588,10 @@ class CallViewModel @Inject constructor(
                     is AppResult.Failure ->
                         _state.update { it.copy(phase = CallPhase.ENDED, error = result.error.toUserMessage()) }
 
-                    AppResult.Loading -> Unit
+                    AppResult.Loading -> {
+                        liveKitCallManager.disconnect()
+                        finalizeCall(CallStatus.FAILED, "Call setup did not complete. Please try again.")
+                    }
                 }
             } catch (timeout: TimeoutCancellationException) {
                 liveKitCallManager.disconnect()
@@ -682,6 +688,9 @@ class CallViewModel @Inject constructor(
                     userId = session.userId,
                     userName = session.displayName ?: "GaGa User",
                     isVideo = _state.value.isVideoCall,
+                    conversationId = _state.value.conversationId,
+                    peerUserId = _state.value.peerId,
+                    isOutgoing = false,
                 )
                 if (joined) {
                     _state.update { it.copy(callLaunched = true, mediaNotice = liveKitCallManager.lastError) }
@@ -938,7 +947,9 @@ class CallViewModel @Inject constructor(
                             addParticipantError = result.error.toUserMessage(),
                         )
                     }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update {
+                    it.copy(isAddingParticipant = false, addParticipantError = "The invite was not completed. Please retry.")
+                }
             }
         }
     }
@@ -991,19 +1002,22 @@ class CallViewModel @Inject constructor(
     // ---- Internals ---------------------------------------------------------
 
     private fun onCallEnded(info: CallEndedInfo) {
-        if (activeCallId == null || info.initiatedLocally) return
-        // `endCall()` / `rejectCall()` already finalised the call synchronously, so
-        // this only has work to do when the room died on its own (peer hung up,
-        // network dropped, SFU failure).
+        val currentCallId = activeCallId ?: return
+        if (info.callId != null && info.callId != currentCallId) return
+        if (info.initiatedLocally && !info.notificationAction) return
+        // A notification action can disconnect the room outside this ViewModel's
+        // endCall() path. Handle locally initiated room termination too; ordinary
+        // in-app hangups clear activeCallId synchronously before this collector
+        // runs, so they cannot be finalized twice.
         val status = when {
             info.error != null -> CallStatus.FAILED
             // A call that actually connected (the peer joined the room) is ENDED
             // even if it lasted under a second; only a call that never connected
             // is MISSED. Using elapsedSeconds here misread short calls.
-            _state.value.hasConnected -> CallStatus.ENDED
+            info.wasConnected || _state.value.hasConnected -> CallStatus.ENDED
             else -> CallStatus.MISSED
         }
-        finalizeCall(status, error = info.error)
+        finalizeCall(status, error = info.error, persistHistory = !info.persistedExternally)
     }
 
     /** Publishes a signalling message for the in-flight call. Best effort. */
@@ -1118,7 +1132,11 @@ class CallViewModel @Inject constructor(
     }
 
     /** Persists the final status + duration and resets the UI to the ended state. */
-    private fun finalizeCall(status: CallStatus, error: String? = null) {
+    private fun finalizeCall(
+        status: CallStatus,
+        error: String? = null,
+        persistHistory: Boolean = true,
+    ) {
         setupJob?.cancel()
         setupJob = null
         cancelRingTimeout()
@@ -1153,7 +1171,7 @@ class CallViewModel @Inject constructor(
             )
         }
 
-        if (callId == null) return
+        if (callId == null || !persistHistory) return
         viewModelScope.launch {
             runCatching { callRepository.endCall(callId, effectiveStatus, durationMs) }
         }

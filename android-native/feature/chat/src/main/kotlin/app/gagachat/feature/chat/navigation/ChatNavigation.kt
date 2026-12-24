@@ -21,8 +21,7 @@ fun NavGraphBuilder.chatScreen(
     navController: NavController,
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
-    onDailyAction: (String, String, String, String) -> Unit = { _, _, _, _ -> },
-    onTransferCoins: () -> Unit = {},
+    onTransferCoins: (recipientId: String, recipientName: String) -> Unit = { _, _ -> },
     onOpenPaymentHistory: () -> Unit = {},
 ) {
     composable(
@@ -30,7 +29,6 @@ fun NavGraphBuilder.chatScreen(
         arguments = listOf(navArgument(ChatRoutes.ARG_CONVERSATION_ID) { type = NavType.StringType }),
     ) {
         ChatRoute(
-            onDailyAction = onDailyAction,
             onNavigateBack = { navController.popBackStack() },
             onStartCall = onStartCall,
             onOpenProfile = onOpenProfile,

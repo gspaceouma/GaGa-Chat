@@ -325,7 +325,14 @@ class DefaultMediaRepository @Inject constructor(
      * instead of a spinner that never resolves.
      */
     private suspend fun reconcileOrphanedMedia() {
-        runCatching { messageDao.failOrphanedMedia(timeProvider.nowMillis() - ORPHAN_GRACE_MS) }
+        try {
+            messageDao.failOrphanedMedia(timeProvider.nowMillis() - ORPHAN_GRACE_MS)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Queue reconciliation is a safety net; the durable worker can retry
+            // it on the next pass without cancelling an otherwise healthy upload.
+        }
     }
 
     private suspend fun drainQueue() = withContext(dispatchers.io) {

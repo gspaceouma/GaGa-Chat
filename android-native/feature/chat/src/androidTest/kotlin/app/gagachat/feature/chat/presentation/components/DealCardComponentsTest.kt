@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 
@@ -38,6 +39,6 @@ class DealCardComponentsTest {
 
         compose.onNodeWithText("Send Deal Card").performClick()
         compose.onNodeWithText("Item name must contain 1–120 characters.").assertIsDisplayed()
-        assert(!sent)
+        assertFalse(sent)
     }
 }

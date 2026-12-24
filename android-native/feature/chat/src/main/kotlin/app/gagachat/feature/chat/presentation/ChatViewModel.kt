@@ -1165,13 +1165,25 @@ class ChatViewModel @Inject constructor(
                 }
                 is AppResult.Success -> if (nearbyFirst) {
                     try {
-                        val sources = result.data.mediaUrls.orEmpty().map { localPath ->
+                        val paths = result.data.mediaUrls.ifEmpty { resolved.map { it.first } }
+                        val sources = paths.mapIndexed { index, localPath ->
+                            val original = resolved.getOrNull(index)
                             NearbyMediaAlbumSource(
                                 localPath = localPath,
-                                mimeType = result.data.mediaMime ?: "image/jpeg",
+                                // Recompression writes JPEG; unchanged files retain their
+                                // original provider MIME type.
+                                mimeType = if (original != null && localPath == original.first) {
+                                    original.second
+                                } else {
+                                    "image/jpeg"
+                                },
                             )
                         }
-                        val nearby = nearbyMessageTransport.sendPendingMediaAlbum(result.data, sources)
+                        val nearby = if (sources.size == 1) {
+                            nearbyMessageTransport.sendPendingMedia(result.data)
+                        } else {
+                            nearbyMessageTransport.sendPendingMediaAlbum(result.data, sources)
+                        }
                         if (nearby.isSuccess) {
                             notice.value = "Album delivered over nearby connection. Cloud synchronization will continue."
                         }

@@ -3,15 +3,15 @@ package app.gagachat.core.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * GaGa Chat design tokens (design system v3 — "Emerald").
+ * GaGa Chat design tokens (design system v4 — "GaGa Logo Green").
  *
  * The v3 identity is a layered, four-palette language. [GagaPalette.EMERALD] is
- * the default and the identity the app ships with: a deep emerald primary, a
+ * the default and the identity the app ships with: the exact GaGa logo-green primary, a
  * warm gold secondary and a clear ocean-blue tertiary over soft green-tinted
  * neutrals. Aurora (iris violet), Midnight (cobalt) and Sunset (terracotta)
  * remain first-class alternatives the user can pick in Settings → Appearance.
  *
- * Every value here is the *Emerald* baseline. Other palettes resolve through
+ * Every value here is the *GaGa Logo Green* baseline. Other palettes resolve through
  * [colorSchemeFor] / [extraColorsFor] in `Palette.kt`, so a screen that reads
  * `MaterialTheme.colorScheme` or `GagaTheme.accents` re-tints automatically.
  *
@@ -21,20 +21,20 @@ import androidx.compose.ui.graphics.Color
  */
 
 // ---------------------------------------------------------------------------
-// Brand — Emerald
+// Brand — GaGa Logo Green
 // ---------------------------------------------------------------------------
-val GagaEmerald = Color(0xFF007A00)
-val GagaEmeraldDeep = Color(0xFF006B00)
-val GagaEmeraldDark = Color(0xFF006B00)
-val GagaEmeraldLight = Color(0xFF8BFF8B)
-val GagaEmeraldContainer = Color(0xFFD9FFD9)
+val GagaEmerald = Color(0xFF00C300)
+val GagaEmeraldDeep = Color(0xFF00C300)
+val GagaEmeraldDark = Color(0xFF00C300)
+val GagaEmeraldLight = Color(0xFFB8FFB8)
+val GagaEmeraldContainer = Color(0xFFE0FFE0)
 
 /** Historical alias kept for source compatibility; prefer [GagaEmerald]. */
 val GagaIris = GagaEmerald
 
 /**
  * Legacy token name retained because dozens of call sites read it as "the brand
- * accent". It now resolves to the v3 emerald primary; new code should prefer
+ * accent". It now resolves to the GaGa logo-green primary; new code should prefer
  * `MaterialTheme.colorScheme.primary` or [GagaEmerald].
  */
 val GagaGreen = GagaEmerald
@@ -98,13 +98,13 @@ val IncomingBubbleDark = Color(0xFF1B2C23)
 // ---------------------------------------------------------------------------
 // Status / semantic
 // ---------------------------------------------------------------------------
-val StatusOnline = Color(0xFF007A00)
+val StatusOnline = Color(0xFF00C300)
 val StatusAway = Color(0xFF8A5A00)
 val StatusBusy = Color(0xFFB3261E)
 val StatusOffline = Color(0xFF5E7066)
 val ErrorRed = Color(0xFFB3261E)
 val WarningAmber = Color(0xFFF5A623)
-val SuccessGreen = Color(0xFF007A00)
+val SuccessGreen = Color(0xFF00C300)
 
 // ---------------------------------------------------------------------------
 // Supporting accent ramp (light theme values)
@@ -112,7 +112,7 @@ val SuccessGreen = Color(0xFF007A00)
 // Ten hues, one per semantic job. Dark-theme counterparts live below and are
 // deliberately *lighter* tints: on a dark surface a dark accent would be
 // auto-corrected to near-white by readableAccent and lose its hue.
-val AccentBrandLight = Color(0xFF007A00)      // chats, security, support
+val AccentBrandLight = Color(0xFF00C300)      // chats, security, support
 val AccentOceanLight = Color(0xFF1B5FA8)      // calls, search, profile
 val AccentSkyLight = Color(0xFF0E7C8C)        // add friends, sent requests
 val AccentVioletLight = Color(0xFF6B3FD4)     // GaGa AI, QR, accessibility
@@ -150,9 +150,9 @@ val GagaOnGold = Color(0xFF4A2B00)
 // navigation pill and brand headers. The aurora ramp is reserved for hero
 // surfaces so it stays special instead of decorating every card.
 val BrandGradientStartLight = Color(0xFF00C300)
-val BrandGradientEndLight = Color(0xFF007A00)
+val BrandGradientEndLight = Color(0xFF00C300)
 val BrandGradientStartDark = Color(0xFF00C300)
-val BrandGradientEndDark = Color(0xFF007A00)
+val BrandGradientEndDark = Color(0xFF00C300)
 
 val AuroraGradientStartLight = Color(0xFF00C300)
 val AuroraGradientMidLight = Color(0xFF0E7C8C)

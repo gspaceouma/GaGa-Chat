@@ -56,8 +56,8 @@ fun WelcomeCompleteScreen(
 ) {
     val recaps = listOf(
         Recap(Icons.Outlined.ChatBubble, GagaGreen, "Message and call your friends in real time"),
-        Recap(Icons.AutoMirrored.Outlined.EventNote, GagaTeal, "Turn chats into tasks, events and reminders"),
-        Recap(Icons.Filled.TaskAlt, GagaTheme.accents.violet, "Split bills, share location and check in safe"),
+        Recap(Icons.AutoMirrored.Outlined.EventNote, GagaTeal, "Keep people and group conversations together"),
+        Recap(Icons.Filled.TaskAlt, GagaTheme.accents.violet, "Share photos, videos, documents and location"),
     )
 
     Column(

@@ -636,7 +636,17 @@ class DefaultMessageRepository @Inject constructor(
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
             val raced = runCatching { messageDao.getByClientMessageId(clientMessageId) }.getOrNull()
-            if (raced != null && raced.conversationId == conversationId && raced.senderId == senderId) {
+            val racedPath = raced?.localMediaPath?.let(::java.io.File)
+            if (
+                raced != null &&
+                raced.conversationId == conversationId &&
+                raced.senderId == senderId &&
+                raced.toDomain().type == messageType &&
+                racedPath != null &&
+                racedPath.isFile &&
+                racedPath.canRead() &&
+                racedPath.length() == raced.mediaSize
+            ) {
                 AppResult.Success(raced.toDomain())
             } else {
                 AppResult.Failure(ErrorMapper.map(t))

@@ -30,8 +30,6 @@ import app.gagachat.core.network.dto.ChatReadRow
 import app.gagachat.core.network.dto.EpochMillisSerializer
 import app.gagachat.core.network.dto.MessageInsert
 import app.gagachat.core.network.dto.MessageRow
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.encodeToJsonElement
 import app.gagachat.core.network.error.ErrorMapper
 import app.gagachat.core.network.rest.SupabaseRestApi
 import app.gagachat.sync.outbox.OutboxScheduler
@@ -1542,7 +1540,7 @@ class DefaultMessageRepository @Inject constructor(
         val obj = buildJsonObject {
             message.dealCard?.let { card ->
                 if (DealCardValidator.validate(card).isEmpty()) {
-                    put("deal_card", reactionsJson.encodeToJsonElement(card))
+                    put("deal_card", reactionsJson.parseToJsonElement(reactionsJson.encodeToString(card)))
                 }
             }
             if (message.type == MessageType.LOCATION) {

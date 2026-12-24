@@ -1026,6 +1026,9 @@ class CallViewModel @Inject constructor(
                 hasConnected = false,
                 callLaunched = false,
                 error = null,
+                pendingHistoryStatus = null,
+                pendingHistoryDurationMs = null,
+                isSavingHistory = false,
             )
         }
     }

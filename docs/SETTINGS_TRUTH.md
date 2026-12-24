@@ -122,7 +122,7 @@ behaviour is real.
 
 ## Current inventory
 
-The registry holds 109 keys. Eight are `LIVE`:
+The registry holds 109 keys. Fourteen are `LIVE`:
 
 | Key | Consumer |
 | --- | --- |
@@ -132,6 +132,12 @@ The registry holds 109 keys. Eight are `LIVE`:
 | `chats.typingIndicator` | `MessageRepository.sendTyping` -> `AccountPrivacy.typingIndicator` |
 | `chats.enterToSend` | `ChatViewModel.enterToSend` |
 | `chats.linkPreviews` | `ChatViewModel.linkPreviewsEnabled` |
+| `chats.disappearingDefault` | `SettingsCenterPreferences.setDisappearingDefault` -> `gaga_save_chat_defaults` |
+| `calls.callWaiting` | `CallViewModel.observeCallPreferences` -> busy rejection for a second incoming call |
+| `calls.lowDataMode` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.lowDataMode` |
+| `calls.mirrorSelfView` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen` |
+| `calls.qualityWarnings` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen.ConnectionQualityPill` |
+| `calls.speakerDefault` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.defaultSpeakerOn` |
 | `network.wifiOnlyUploads` | `MediaRepository.shouldDeferMediaUpload` |
 | `network.dataSaver` | `MediaRepository.shouldDeferMediaUpload` |
 

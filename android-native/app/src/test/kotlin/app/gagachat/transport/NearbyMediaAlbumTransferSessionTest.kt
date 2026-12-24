@@ -78,6 +78,35 @@ class NearbyMediaAlbumTransferSessionTest {
     }
 
     @Test
+    fun retryWithSameMessageIdKeepsAttachmentTransferIdsStable() {
+        val first = File.createTempFile("gaga-album-retry-a", ".jpg")
+        val second = File.createTempFile("gaga-album-retry-b", ".jpg")
+        first.writeBytes(byteArrayOf(1, 2, 3, 4))
+        second.writeBytes(byteArrayOf(5, 6, 7, 8))
+        try {
+            val sender = NearbyMediaAlbumTransferSession(
+                QueueChannel(ArrayDeque()), "sender", "recipient", "conversation",
+            )
+            fun send() = sender.sendAlbum(
+                listOf(
+                    NearbyMediaAlbumTransferSession.Source(first, "image/jpeg"),
+                    NearbyMediaAlbumTransferSession.Source(second, "image/jpeg"),
+                ),
+                clientMessageId = "stable-album-message",
+            )
+            val initial = send()
+            val retry = send()
+            assertEquals(
+                initial.items.map { it.transferId },
+                retry.items.map { it.transferId },
+            )
+        } finally {
+            first.delete()
+            second.delete()
+        }
+    }
+
+    @Test
     fun senderRejectsImageMutationDuringStreaming() {
         val image = File.createTempFile("gaga-album-mutating", ".jpg")
         val original = ByteArray(NearbyMediaFrame.CHUNK_BYTES * 2) { (it % 251).toByte() }

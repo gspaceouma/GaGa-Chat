@@ -22,7 +22,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.decodeFromJsonElement
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -123,7 +122,7 @@ fun MessageRow.toDomain(): Message {
         sticker = meta?.boolean("sticker") ?: false,
         mentions = meta?.mentionList("mentions") ?: emptyList(),
         dealCard = meta?.get("deal_card")?.let { element ->
-            runCatching { dealCardJson.decodeFromJsonElement<DealCardPayload>(element) }.getOrNull()
+            runCatching { dealCardJson.decodeFromString<DealCardPayload>(element.toString()) }.getOrNull()
         },
     )
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -41,7 +42,7 @@ fun MediaActionsSheet(isImage: Boolean, onDismiss: () -> Unit, onSave: () -> Uni
     ModalBottomSheet(onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())
+        Column(Modifier.testTag("media-actions-sheet").fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
             Text(if (isImage) "Photo" else "Video", style = MaterialTheme.typography.titleLarge)
             Text("Choose what to do with this ${if (isImage) "photo" else "video"}",

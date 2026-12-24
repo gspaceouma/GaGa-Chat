@@ -409,6 +409,12 @@ fun PrivacySettingsScreen(
             GagaSettingsRow(title = "Read receipts", subtitle = "Share read state in direct and group chats", trailing = { Switch(checked = state.privacy.readReceipts, enabled = !state.privacyLoading && !state.privacySaving && state.privacyError == null, onCheckedChange = viewModel::setReadReceiptsEnabled) })
             GagaSettingsRow(title = "Typing indicator", subtitle = "Share typing activity; indicators expire automatically", trailing = { Switch(checked = state.privacy.typingIndicator, enabled = !state.privacyLoading && !state.privacySaving && state.privacyError == null, onCheckedChange = { viewModel.savePrivacyBoolean("typing_indicator", it) }) })
             GagaSettingsRow(title = "Blocked users", subtitle = "Manage blocked accounts", leadingIcon = Icons.Outlined.Lock, onClick = onOpenBlocked)
+            GagaSectionHeader("Analytics and diagnostics")
+            GagaSettingsRow(
+                title = "Share app usage analytics",
+                subtitle = "Optional. Helps improve GaGa through app usage events. It never includes chat messages, calls or shared media. Off by default; you can change this anytime.",
+                trailing = { Switch(checked = state.analyticsConsent, onCheckedChange = viewModel::setAnalyticsConsent) },
+            )
             GagaSectionHeader("Discovery")
             for ((key, title, value) in listOf(Triple("discover_phone", "Find me by phone", state.privacy.discoverPhone), Triple("discover_email", "Find me by email", state.privacy.discoverEmail), Triple("discover_id", "Find me by exact GaGa ID", state.privacy.discoverId), Triple("recommendations", "Include me in people recommendations", state.privacy.recommendations))) {
                 GagaSettingsRow(title = title, subtitle = "Independent of contact-detail visibility", trailing = { Switch(checked = value, enabled = !state.privacyLoading && !state.privacySaving && state.privacyError == null, onCheckedChange = { viewModel.savePrivacyBoolean(key, it) }) })

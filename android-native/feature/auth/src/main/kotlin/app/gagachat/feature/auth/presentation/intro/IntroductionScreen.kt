@@ -77,21 +77,21 @@ fun IntroductionRoute(
             tint = GagaGreen,
             eyebrow = "Connect with People",
             title = "Real-time chat & calls",
-            description = "Message friends, start group chats, make HD voice and video calls, and share photos, videos and files — instantly and securely.",
+            description = "Send messages, make voice and video calls, and keep conversations with friends and groups in one place.",
         ),
         IntroPage(
             icon = Icons.AutoMirrored.Outlined.EventNote,
             tint = GagaTeal,
-            eyebrow = "Organize Daily Life",
-            title = "Your day, from your chats",
-            description = "Turn any message into a task, event, reminder, budget or shopping list. GaGa keeps your plans, money and to-dos in one tidy place.",
+            eyebrow = "Keep conversations together",
+            title = "People and group chats",
+            description = "Find people, start group conversations and keep important chats easy to reach.",
         ),
         IntroPage(
             icon = Icons.Filled.TaskAlt,
             tint = GagaTheme.accents.violet,
-            eyebrow = "Get Things Done",
-            title = "Everything in one app",
-            description = "Split bills with friends, share your live location, check in safe, and track goals — without ever leaving the conversation.",
+            eyebrow = "Share what matters",
+            title = "Photos, files and location",
+            description = "Share photos, videos and documents, or choose to share your location directly in a conversation.",
         ),
     )
 

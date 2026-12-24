@@ -56,18 +56,19 @@ class OtpViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isSending = false, infoMessage = "We emailed a sign-in link to $identifierLabel") }
+                    _state.update { it.copy(isSending = false, infoMessage = if (pendingPhone != null) "We sent an SMS verification code to $identifierLabel" else "We emailed a sign-in link to $identifierLabel") }
                     startCooldown()
                 }
                 is AppResult.Failure -> _state.update {
                     it.copy(isSending = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSending = false) }
             }
         }
     }
 
     fun verify(proof: String = _state.value.code) {
+        if (_state.value.isVerifying || _state.value.isAuthenticated) return
         val value = proof.trim()
         if (value.isEmpty()) {
             _state.update { it.copy(errorMessage = "Enter the code or paste the sign-in link") }
@@ -80,37 +81,37 @@ class OtpViewModel @Inject constructor(
         }
         _state.update { it.copy(isVerifying = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = authRepository.verifyEmailOtp(email = pendingEmail, proof = value)
+            val result = if (pendingPhone != null) authRepository.verifyOtp(email = null, phone = pendingPhone, token = value) else authRepository.verifyEmailOtp(email = pendingEmail, proof = value)
             when (result) {
                 is AppResult.Success -> _state.update { it.copy(isVerifying = false, isAuthenticated = true) }
                 is AppResult.Failure -> _state.update {
                     it.copy(isVerifying = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isVerifying = false) }
             }
         }
     }
 
     fun resend() {
-        if (_state.value.resendCooldownSeconds > 0) return
+        if (_state.value.isResending || _state.value.resendCooldownSeconds > 0) return
         _state.update { it.copy(isResending = true, errorMessage = null) }
         viewModelScope.launch {
             when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {
                 is AppResult.Success -> {
-                    _state.update { it.copy(isResending = false, infoMessage = "A new sign-in link was sent") }
+                    _state.update { it.copy(isResending = false, infoMessage = if (pendingPhone != null) "A new SMS code was sent" else "A new sign-in link was sent") }
                     startCooldown()
                 }
                 is AppResult.Failure -> _state.update {
                     it.copy(isResending = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isResending = false) }
             }
         }
     }
 
     private fun startCooldown() {
         viewModelScope.launch {
-            for (s in 30 downTo 1) {
+            for (s in 60 downTo 1) {
                 _state.update { it.copy(resendCooldownSeconds = s) }
                 delay(1000)
             }

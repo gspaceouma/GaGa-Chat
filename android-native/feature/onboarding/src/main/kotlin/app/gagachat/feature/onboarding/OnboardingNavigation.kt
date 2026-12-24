@@ -49,6 +49,7 @@ fun OnboardingNavHost(onFinished: () -> Unit) {
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onContinue = { navController.navigate(OnboardingRoutes.PERMISSIONS) },
+                onSkip = { navController.navigate(OnboardingRoutes.PERMISSIONS) },
             )
         }
         composable(OnboardingRoutes.PERMISSIONS) {

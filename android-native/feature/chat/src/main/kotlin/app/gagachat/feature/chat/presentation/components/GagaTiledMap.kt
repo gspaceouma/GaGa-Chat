@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
+import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -84,6 +85,31 @@ private const val TILE_DP = 256
 /** Tile top-left position relative to the viewport centre, in dp. */
 internal fun mapTileOffsetDp(tileIndex: Int, centerCoordinate: Double): Double =
     (tileIndex - centerCoordinate) * TILE_DP
+
+/** Request the centre tile first, then expand outward so the pin's map is visible
+ * before peripheral tiles finish loading on slow or rate-limited connections. */
+internal fun mapTileRequestOrder(halfX: Int, halfY: Int): List<Pair<Int, Int>> =
+    buildList {
+        for (dy in -halfY..halfY) {
+            for (dx in -halfX..halfX) add(dx to dy)
+        }
+    }.sortedWith(
+        compareBy<Pair<Int, Int>> { abs(it.first) + abs(it.second) }
+            .thenBy { abs(it.second) }
+            .thenBy { abs(it.first) }
+            .thenBy { it.second }
+            .thenBy { it.first },
+    )
+
+/** Load a useful 3×3 neighbourhood immediately; queue the remaining viewport
+ * tiles in small batches so Compose screenshot/idle passes and slow networks
+ * never leave the map showing only its centre tile for an extended period. */
+internal fun mapTileInitialRequestOffsets(halfX: Int, halfY: Int): List<Pair<Int, Int>> {
+    val immediate = mapTileRequestOrder(1, 1)
+    return immediate.filter { (dx, dy) ->
+        dx in -halfX..halfX && dy in -halfY..halfY
+    }
+}
 
 /**
  * Zoom range. The floor keeps the whole world in view without the projection
@@ -169,14 +195,37 @@ fun GagaTiledMap(
         val (centerX, centerY) = mapWorld(centerLat, centerLon, zoomLevel)
         val maxTile = 1 shl zoomLevel
 
-        // Cover the viewport with whole tiles plus a one-tile ring, so a fast
-        // fling never exposes the background. The old fixed 3x3 window left
-        // blank gutters as soon as the map was taller or wider than 768dp.
-        val halfX = ceil(wPx / (2f * tilePx)).toInt() + 1
-        val halfY = ceil(hPx / (2f * tilePx)).toInt() + 1
+        // Cover the viewport with the tiles it can actually display plus a compact
+        // one-tile safety margin. Keep the request fan-out bounded: the former
+        // extra ring on both axes could enqueue 49+ raster requests for a single
+        // location preview, leaving visible gaps while the tile server throttled
+        // or queued the rest.
+        val halfX = ceil(wPx / (2f * tilePx)).toInt()
+        val halfY = ceil(hPx / (2f * tilePx)).toInt()
 
         // Smooth zoom: scale the layer by the in-flight fraction.
         val layerScale = 2.0.pow(fractional.toDouble()).toFloat()
+
+        val tileRequestOrder = remember(halfX, halfY) {
+            mapTileRequestOrder(halfX, halfY)
+        }
+        val centerTileX = floor(centerX).toInt()
+        val centerTileY = floor(centerY).toInt()
+
+        // Compose starts every AsyncImage request as soon as it enters the tree.
+        // Merely sorting the children does not serialize network work. Add tiles
+        // in a short centre-out queue so a large viewport cannot burst 20–30
+        // requests at once against the public raster endpoint.
+        var activeTileOffsets by remember { mutableStateOf(listOf(0 to 0)) }
+        LaunchedEffect(centerTileX, centerTileY, zoomLevel, halfX, halfY) {
+            val initialBatch = mapTileInitialRequestOffsets(halfX, halfY)
+            activeTileOffsets = initialBatch
+            val initialSet = initialBatch.toSet()
+            tileRequestOrder.filterNot { it in initialSet }.chunked(8).forEach { batch ->
+                delay(120)
+                activeTileOffsets = activeTileOffsets + batch
+            }
+        }
 
         Box(
             Modifier
@@ -187,15 +236,14 @@ fun GagaTiledMap(
                     scaleY = layerScale
                 },
         ) {
-            for (dy in -halfY..halfY) {
-                for (dx in -halfX..halfX) {
-                    val tx = floor(centerX).toInt() + dx
-                    val ty = floor(centerY).toInt() + dy
-                    // No vertical wrap: past the poles there is no map.
-                    if (ty < 0 || ty >= maxTile) continue
-                    val wrapped = ((tx % maxTile) + maxTile) % maxTile
-                    val url = tileUrl(zoomLevel, wrapped, ty)
-                    AsyncImage(
+            for ((dx, dy) in activeTileOffsets) {
+                val tx = centerTileX + dx
+                val ty = centerTileY + dy
+                // No vertical wrap: past the poles there is no map.
+                if (ty < 0 || ty >= maxTile) continue
+                val wrapped = ((tx % maxTile) + maxTile) % maxTile
+                val url = tileUrl(zoomLevel, wrapped, ty)
+                AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(url)
                             .memoryCacheKey(url)
@@ -222,7 +270,6 @@ fun GagaTiledMap(
                             )
                             .size(TILE_DP.dp),
                     )
-                }
             }
         }
 

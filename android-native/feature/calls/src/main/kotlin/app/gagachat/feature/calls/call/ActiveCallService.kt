@@ -17,6 +17,7 @@ import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -48,7 +49,7 @@ class ActiveCallService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_END -> {
-                calls.disconnect()
+                calls.disconnect(initiatedLocally = false)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -56,8 +57,12 @@ class ActiveCallService : Service() {
                 // Toggle off the main thread's critical path; the notification is
                 // refreshed once the SDK confirms the new state.
                 scope.launch {
-                    runCatching {
+                    try {
                         calls.setMicrophoneEnabled(!calls.isMicrophoneEnabled.value)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Keep the existing route and let the notification remain usable.
                     }
                     postNotification()
                 }

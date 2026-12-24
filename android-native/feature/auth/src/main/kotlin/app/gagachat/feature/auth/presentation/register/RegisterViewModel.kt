@@ -2,6 +2,7 @@ package app.gagachat.feature.auth.presentation.register
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.gagachat.core.common.result.AppError
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.ui.util.toUserMessage
@@ -16,6 +17,7 @@ import javax.inject.Inject
 data class RegisterUiState(
     val displayName: String = "",
     val identifier: String = "",
+    val phoneNumber: String = "",
     val password: String = "",
     val confirmPassword: String = "",
     val displayNameError: String? = null,
@@ -26,6 +28,7 @@ data class RegisterUiState(
     val errorMessage: String? = null,
     val isAuthenticated: Boolean = false,
     val needsOtp: Boolean = false,
+    val emailVerificationSent: Boolean = false,
 )
 
 @HiltViewModel
@@ -38,6 +41,19 @@ class RegisterViewModel @Inject constructor(
 
     fun onDisplayNameChange(value: String) = _state.update { it.copy(displayName = value, displayNameError = null) }
     fun onIdentifierChange(value: String) = _state.update { it.copy(identifier = value, identifierError = null) }
+    fun onPhoneNumberChange(value: String) = _state.update { it.copy(phoneNumber = value, errorMessage = null) }
+
+    fun continueWithPhoneOtp(onContinue: (String) -> Unit) {
+        val current = _state.value
+        val phone = current.phoneNumber.trim().replace(" ", "")
+        if (current.isSubmitting) return
+        if (!Regex("^\\+[1-9][0-9]{7,14}$").matches(phone)) {
+            _state.update { it.copy(errorMessage = "Enter a valid international phone number, including country code.") }
+            return
+        }
+        onContinue(phone)
+    }
+
     fun onPasswordChange(value: String) = _state.update { it.copy(password = value, passwordError = null) }
     fun onConfirmPasswordChange(value: String) = _state.update { it.copy(confirmPassword = value, confirmPasswordError = null) }
 
@@ -69,10 +85,18 @@ class RegisterViewModel @Inject constructor(
             )
             when (result) {
                 is AppResult.Success -> _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
-                is AppResult.Failure -> _state.update {
-                    it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
+                is AppResult.Failure -> {
+                    val verificationPending = result.error is AppError.Validation &&
+                        result.error.message?.startsWith("Account created. Check your email") == true
+                    _state.update {
+                        it.copy(
+                            isSubmitting = false,
+                            emailVerificationSent = verificationPending,
+                            errorMessage = if (verificationPending) null else result.error.toUserMessage(),
+                        )
+                    }
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSubmitting = false) }
             }
         }
     }

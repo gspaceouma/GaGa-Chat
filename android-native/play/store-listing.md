@@ -1,19 +1,19 @@
-# GaGa Chat — Google Play listing candidate (2.11.1, versionCode 92)
+# GaGa Chat — Google Play listing candidate (2.8.19)
 
-**Status:** Draft for the owner's Play Console account. This listing is aligned to the communications-first 2.11.1 candidate. Do not publish until the final production-branch AAB, upload-key registration, real screenshots, device QA, Play Console declarations and account testing requirements are verified.
+**Status:** Draft for the *new* Ouma GaGa personal Play Console account. Do not publish until the Play app exists, the upload key is registered, real screenshots are captured, two-device QA passes, and the data-safety declarations match live Firebase/Supabase behavior.
 
 ## App name
 GaGa Chat: Messages & Calls
 
 ## Short description
-Private chats, group conversations, voice and video calls, and media sharing.
+Chat, call, share media and organize everyday plans with GaGa Today.
 
 ## Full description
-GaGa Chat brings your one-to-one conversations, group chats and calls together in one communication app.
+GaGa Chat combines everyday conversations with useful tools for organizing your day.
 
 CHAT & CONNECT
 • Send text messages and voice notes.
-• Share photos, videos and documents in conversations.
+• Share photos, videos and documents.
 • Keep in touch in one-to-one and group conversations.
 • Reply to messages, react, forward and search chats.
 • Find friends and connect using QR codes.
@@ -21,45 +21,57 @@ CHAT & CONNECT
 VOICE & VIDEO CALLS
 • Make voice or video calls over Wi-Fi or mobile data.
 • Manage microphone, speaker and camera from the call screen.
-• Review call history and configure available notification and ringtone settings.
+• See missed-call history and control notification and ringtone settings.
 
-GROUPS
-• Keep conversations with friends, family and teammates organized.
-• Share messages and supported media with group members.
+GAGA TODAY
+• See tasks, reminders and upcoming events in one workspace.
+• Create a task or reminder without losing track of a conversation.
+• Use suggestions to turn a message into a task, event, reminder or shared-expense plan.
+• Confirm each proposed action yourself before GaGa creates it.
 
-PRIVACY & CONTROL
-• Review privacy settings, message requests and blocked users.
-• Configure available notification, sound and appearance preferences.
-• Choose light or dark appearance.
+ORGANIZE TOGETHER
+• Use groups to stay connected with friends, family and teammates.
+• Create lists and keep track of plans.
+• Share selected locations only when you choose to.
 
-GaGa is evolving. Feature availability can vary by app version, device, network and account. Calling, message delivery and media uploads depend on connectivity and device settings.
+YOUR EXPERIENCE
+• Choose light or dark appearance and adjust layout or text size.
+• Set Android notification channels for message and group sounds.
+• Control in-app message sound, call ringtone and vibration preferences.
+• Manage privacy settings, message requests and blocked users.
 
-Privacy policy: https://gagachat.app/privacy.html
+GaGa is evolving. Some features and integrations shown in development previews may not be available to all users. Calling, delivery and upload quality depend on internet connectivity and device settings.
+
+Privacy information: https://gagachat.app/privacy.html
 Website: https://gagachat.app/
 
-**Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, cryptocurrency custody or worldwide reliability unless separately implemented, tested and disclosed. Wallet/payment functions must be described only after the live release functionality and required financial-services declarations have been verified. GaGa Today and Today-related features are not part of this release listing.
+**Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, or worldwide reliability unless separately implemented, tested and disclosed. Wallet and China Direct previews are not advertised as available financial or e-commerce services.
 
-## What's new — version 2.11.1 (versionCode 92)
-• Communications-first release candidate focused on chats, groups and calling.
-• Improvements to messaging and call reliability.
-• Updated privacy and release-readiness checks.
-• UI refinements while retaining GaGa's branded appearance.
+## What's new (version 2.9.0, versionCode 82)
+
+• A simpler bottom bar: just Chats, Calls and Me. Groups, Wallet and Security are one tap away inside Chats and your profile, so each tab is bigger and easier to hit.
+• Your QR code now carries the GaGa logo in the middle and still scans reliably — save it or share it as an image.
+• Sharing a profile now sends a branded card with the person's name, photo and a gagachat.app link that opens straight in the app.
+• A redesigned wallet activity screen: search your history, filter by sent or received, and open a receipt for any entry.
+• Calls are more reliable: a watchdog recovers calls that the system interrupts, and the ongoing-call notification now has a mute toggle and a live timer.
+• Crash reporting and background-failure monitoring so problems get fixed faster.
+• Location sharing in chat is clearer, with a preview before you send and a safer confirmation flow.
 
 ## Play Console initial app setup
 - App or game: **App**
 - Default language: **English**
 - App name: **GaGa Chat: Messages & Calls**
-- Pricing: **Free**, only if the owner confirms the distributed app does not require paid access.
+- Pricing: **Free** (only if the owner confirms the distributed app does not require paid access)
 - Category: **Communication**
-- Contact email: the owner's verified Play contact email.
+- Contact email: the owner's **verified Play contact email**, unless a separate support inbox is independently verified.
 - Website: https://gagachat.app/
-- Privacy policy: https://gagachat.app/privacy.html (test externally in a normal browser first).
-- Content rating, target audience, ads, Data safety, permissions and financial-features declarations: complete from observed live functionality, permissions and third-party processing; do not pre-answer from this draft.
+- Privacy policy: https://gagachat.app/privacy.html (**test externally in a normal browser first**).
+- Content rating, target audience, ad status and Data safety: **complete from observed live functionality, permissions and third-party processing; do not pre-answer from this draft**.
 
 ## Remaining asset gates
 - Existing repo assets: `android-native/play/icon-512.png` (512×512), `android-native/play/feature-graphic-1024x500.png` (1024×500).
-- Still required: 2–8 real, non-sensitive screenshots captured from the final signed 2.11.1 build. Show the actual release UI (Chats, a chat conversation, Groups, Calls and Profile/privacy settings); do not show Today or development-only screens.
+- Still required: **2–8 real, non-sensitive screenshots** from the final signed 2.8.19 build, covering Chats/Momentum, chatroom, Today, Calls and Settings.
 - Verify current installed launcher icon matches the Play icon.
-- Upload only the signed AAB produced from the final production-branch commit after verifying its package, versionCode and signing identity.
-- Verify Play Console upload-key acceptance and Play App Signing configuration before upload.
-- If this is a new personal Play Console account subject to Google's testing rule, complete the required closed test and continuous tester opt-in period before applying for production access.
+- A signed AAB is required; **do not upload** any `*-unsigned.aab` generated by ordinary CI.
+- Correct versionCode and signing certificate must be verified after the Play app is created and the upload key strategy is agreed.
+- New personal Play Console accounts ordinarily need a closed test with at least 12 continuously opted-in testers for at least 14 days before applying for production access.

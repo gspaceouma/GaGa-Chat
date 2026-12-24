@@ -65,7 +65,7 @@ fun MessengerChatBackdrop(
     content: @Composable BoxScope.() -> Unit,
 ) {
     // Derive the conversation canvas from the active GaGa palette instead
-    // of a fixed blue/green/purple gradient. This keeps Aurora, Emerald,
+    // of a fixed blue/green/purple gradient. This keeps Aurora, GaGa Logo Green,
     // Midnight and Sunset visually coherent in both light and dark modes.
     val scheme = MaterialTheme.colorScheme
     val stops = if (dark) {

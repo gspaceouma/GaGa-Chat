@@ -167,6 +167,13 @@ class SettingsPreferences @Inject constructor(
     }
     suspend fun setNotificationPreview(value: NotificationPreview) = context.settingsDataStore.edit { it[previewKey] = value.name }
 
+    private val analyticsConsentKey = booleanPreferencesKey("analytics_consent")
+    /** Optional app-usage analytics; off until the user explicitly opts in. */
+    val analyticsConsent: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[analyticsConsentKey] ?: false }
+    suspend fun setAnalyticsConsent(enabled: Boolean) =
+        context.settingsDataStore.edit { it[analyticsConsentKey] = enabled }
+
     private val notificationsKey = booleanPreferencesKey("notifications_enabled")
     private val messageSoundsKey = booleanPreferencesKey("message_sounds")
     private val readReceiptsKey = booleanPreferencesKey("read_receipts")
@@ -224,7 +231,7 @@ class SettingsPreferences @Inject constructor(
                 ThemeMode.LIGHT.name -> ThemeMode.LIGHT
                 ThemeMode.DARK.name -> ThemeMode.DARK
                 ThemeMode.SYSTEM.name -> ThemeMode.SYSTEM
-                // Fresh installs ship the Emerald Light identity; the user can
+                // Fresh installs ship the GaGa Logo Green light identity; the user can
                 // still switch to Dark or Follow-system in Appearance.
                 else -> ThemeMode.LIGHT
             }

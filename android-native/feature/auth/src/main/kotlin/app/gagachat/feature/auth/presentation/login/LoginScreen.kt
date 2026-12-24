@@ -113,7 +113,7 @@ fun LoginRoute(
                 Spacer(Modifier.height(GagaDimens.space16))
             }
             Spacer(Modifier.height(GagaDimens.space24))
-            GagaBrandHeader(logoSize = 96.dp, tagline = "Chat. Organize. Get things done.")
+            GagaBrandHeader(logoSize = 76.dp, tagline = "Chat. Call. Share.")
             Spacer(Modifier.height(GagaDimens.space32))
 
             Text(
@@ -124,13 +124,14 @@ fun LoginRoute(
             )
             Spacer(Modifier.height(GagaDimens.space4))
             Text(
-                text = "Sign in to continue to GaGa Chat",
+                text = "Use your email and password, or request a secure sign-in link.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(GagaDimens.space24))
 
+Spacer(Modifier.height(GagaDimens.space8))
             GagaTextField(
                 value = state.identifier,
                 onValueChange = viewModel::onIdentifierChange,
@@ -163,7 +164,7 @@ fun LoginRoute(
             GagaTextButton(text = "Forgot password?", onClick = { recoveryEmail = state.identifier; recoveryVisible = true })
             Spacer(Modifier.height(GagaDimens.space12))
             GagaTextButton(
-                text = "Email me a sign-in code instead",
+                text = "Email me a sign-in link instead",
                 onClick = {
                     viewModel.continueWithEmailCode { onNavigateToOtp(it, "email") }
                 },

@@ -60,6 +60,7 @@ data class SettingsUiState(
     val callToneStyle: CallToneStyle = CallToneStyle.GTA,
     val readReceiptsEnabled: Boolean = true,
     val shareLastSeenEnabled: Boolean = true,
+    val analyticsConsent: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val themePalette: GagaPalette = GagaPalette.EMERALD,
     val chatBackground: ChatBackground = ChatBackground.DEFAULT,
@@ -151,6 +152,7 @@ class SettingsViewModel @Inject constructor(
     private fun observePreferences() {
         viewModelScope.launch { settingsPreferences.notificationPreview.collect { value -> _state.update { it.copy(preview = value) } } }
         viewModelScope.launch { settingsPreferences.accountPrivacy.collect { value -> _state.update { it.copy(privacy = value) } } }
+        viewModelScope.launch { settingsPreferences.analyticsConsent.collect { value -> _state.update { it.copy(analyticsConsent = value) } } }
         viewModelScope.launch {
             settingsPreferences.notificationsEnabled.collect { v ->
                 _state.update { it.copy(notificationsEnabled = v) }
@@ -287,6 +289,9 @@ class SettingsViewModel @Inject constructor(
             finally { _state.update { it.copy(privacySaving = false) } }
         }
     }
+
+    fun setAnalyticsConsent(enabled: Boolean) =
+        viewModelScope.launch { settingsPreferences.setAnalyticsConsent(enabled) }
 
     fun setNotificationsEnabled(enabled: Boolean) =
         viewModelScope.launch { settingsPreferences.setNotificationsEnabled(enabled) }

@@ -223,9 +223,9 @@ class AppUpdateVersionTest {
     }
 
     @Test fun releaseStorageIsLimitedToOurExactSupabaseProject() {
-        assertTrue(AppUpdateDownloader.isAllowedHost("fcjgbbmfqdkucfpqjxae.supabase.co"))
+        assertTrue(AppUpdateDownloader.isAllowedHost("zgahmufhyiioewsxotjr.supabase.co"))
         assertFalse(AppUpdateDownloader.isAllowedHost("another-project.supabase.co"))
-        assertFalse(AppUpdateDownloader.isAllowedHost("fcjgbbmfqdkucfpqjxae.supabase.co.evil.example"))
+        assertFalse(AppUpdateDownloader.isAllowedHost("zgahmufhyiioewsxotjr.supabase.co.evil.example"))
     }
 
     @Test fun githubReleaseHostsAreAllowed() {

@@ -16,6 +16,7 @@ import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.sync.RealtimeCoordinator
 import app.gagachat.diagnostics.CrashReporter
 import app.gagachat.diagnostics.CrashlyticsSink
+import com.google.firebase.analytics.FirebaseAnalytics
 import app.gagachat.push.NotificationChannels
 import app.gagachat.updates.UpdateScheduler
 import app.gagachat.core.data.updates.UpdatePreferences
@@ -98,6 +99,14 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
             settingsPreferences.callToneStyle.collect { style ->
                 runCatching { NotificationChannels.applyCallToneStyle(this@GagaApplication, style) }
                     .onFailure { Log.w(TAG, "Call ringtone channel sync failed", it) }
+            }
+        }
+        // Firebase Analytics is opt-in. The manifest disables collection by default;
+        // this DataStore preference is the only path that enables it.
+        applicationScope.launch {
+            settingsPreferences.analyticsConsent.collect { enabled ->
+                runCatching { FirebaseAnalytics.getInstance(this@GagaApplication).setAnalyticsCollectionEnabled(enabled) }
+                    .onFailure { Log.w(TAG, "Analytics consent setting could not be applied", it) }
             }
         }
         // Connect the realtime fast path for the app lifetime. Safe to call

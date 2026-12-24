@@ -107,21 +107,16 @@ def validate_registry(registry: dict) -> list[str]:
     if not re.fullmatch(r"[0-9a-f]{40}", sha1):
         raise IdentityError("active identity sha1 is not a 40-char hex digest")
 
-    # The signing SHA-1 must be registered with Firebase or Google Sign-In
-    # breaks. That requirement only applies when the target project actually
-    # provides Identity Platform: a free-plan project has no OAuth clients, and
-    # Google Sign-In is compiled out of such a build.
+    # Certificate registration is Firebase project metadata, independent of
+    # whether the app currently exposes Google Sign-In. Keep the production
+    # signing identity registered so a later opt-in to Google Sign-In does not
+    # ship with a missing SHA-1. The capability flag controls feature exposure,
+    # not whether valid OAuth client registrations may exist.
     registered = firebase_oauth_sha1s()
-    if google_sign_in_enabled():
-        if sha1 not in registered:
-            raise IdentityError(
-                "active signing SHA-1 is not registered as a Firebase Android OAuth "
-                "client; Google Sign-In would fail on every device"
-            )
-    elif registered:
+    if sha1 not in registered:
         raise IdentityError(
-            "google_sign_in is disabled but Firebase OAuth clients are still "
-            "listed; enable the capability or clear the stale registrations"
+            "active signing SHA-1 is not registered as a Firebase Android OAuth "
+            "client; Google Sign-In would fail if enabled"
         )
     pending = firebase_pending_sha1s()
 

@@ -5,7 +5,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, production/2.11.0-source, codex/gaga-livekit-call-repair, codex/chatroom-completion-2.8.25, codex/gaga-remediation-2.8.26]
+    branches: [main, codex/gaga-livekit-call-repair, codex/chatroom-completion-2.8.25, codex/gaga-remediation-2.8.26, integration/build93-auth-b17c-improvements]
     tags: ['android-*']
   pull_request:
     paths:
@@ -72,12 +72,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Test compact APK payload comparison
+        run: python3 -m unittest discover -s android-native/ci -p 'test_verify_compact_apk.py' -v
       - name: Verify production artifact gate regression tests
         run: python3 -m unittest discover -s android-native/ci -p 'test_verify_production_release.py' -v
       - name: Verify release version consistency
         run: python3 -m unittest discover -s android-native/ci -p 'test_release_version_consistency.py' -v
       - name: Enforce Google Play update-install policy
         run: python3 -m unittest discover -s android-native/ci -p 'test_play_update_policy.py' -v
+      - name: Verify Advertising ID is excluded by app policy
+        run: python3 -m unittest discover -s android-native/ci -p 'test_play_advertising_id.py' -v
       - name: Verify the active signing identity and certificate pins
         run: python3 -m unittest discover -s android-native/ci -p 'test_signing_identity.py' -v
       - name: Validate Firebase public configuration
@@ -135,20 +139,42 @@ jobs:
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:database:testReleaseUnitTest :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+      - name: Verify merged release manifest excludes Advertising ID
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          root = pathlib.Path('android-native/app/build/intermediates/merged_manifest/release')
+          manifests = list(root.rglob('AndroidManifest.xml')) if root.exists() else []
+          assert manifests, 'Release merged manifest was not generated; cannot verify Advertising ID policy'
+          android = '{http://schemas.android.com/apk/res/android}'
+          ad_id = 'com.google.android.gms.permission.AD_ID'
+          for path in manifests:
+              manifest = ET.parse(path).getroot()
+              permissions = {
+                  node.get(android + 'name')
+                  for node in manifest
+                  if node.tag in ('uses-permission', 'uses-permission-sdk-23')
+              }
+              assert ad_id not in permissions, f'Advertising ID permission leaked into merged manifest: {path}'
+          print('Verified: Advertising ID permission is absent from the merged release manifest.')
+          PY
       - name: Package release artifacts
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
         run: |
           mkdir -p deliverables
           cp android-native/app/build/outputs/apk/release/app-release-unsigned.apk deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk
           cp android-native/app/build/outputs/bundle/release/app-release.aab deliverables/GaGa-${GAGA_VERSION}-release-unsigned.aab
       - name: Build and validate size-limited direct-download APK
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
         run: |
           cd android-native
-          gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
+          gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
           cd ..
           cp android-native/app/build/outputs/apk/release/app-release-unsigned.apk deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk
           python3 android-native/ci/verify_compact_apk.py --normal deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk --compact deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt"
       - name: Sign only with the matching release key
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
         env:
           KEYSTORE_BASE64: ${{ secrets.GAGA_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.GAGA_RELEASE_STORE_PASSWORD }}
@@ -181,21 +207,22 @@ jobs:
           jarsigner -keystore "$keyfile" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD deliverables/GaGa-${GAGA_VERSION}-release.aab "$KEY_ALIAS"
           "$signer" verify --verbose --print-certs deliverables/GaGa-${GAGA_VERSION}-release.apk > deliverables/signature-verification.txt
       - name: Checksums
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
         run: cd deliverables && sha256sum *.apk *.aab > SHA256SUMS.txt
       - name: Production release gate (never upload an unsigned build as Play-ready)
         if: always()
         env:
-          GAGA_PRODUCTION_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build-92-candidate') || (github.event_name == 'push' && github.ref == 'refs/heads/production/2.11.0-source') }}
+          GAGA_PRODUCTION_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
         run: |
+          mkdir -p deliverables
+          if [ "$GAGA_PRODUCTION_RELEASE" != 'true' ]; then
+            echo 'Validation-only run: no release APK/AAB packaging or signing was authorized.' > deliverables/PRODUCTION-READINESS.txt
+            exit 0
+          fi
           if [ -f deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk ] && [ -f deliverables/GaGa-${GAGA_VERSION}-release-unsigned.aab ]; then
-            if [ "$GAGA_PRODUCTION_RELEASE" = 'true' ]; then
-              python3 android-native/ci/verify_production_release.py --artifacts deliverables --version "$GAGA_VERSION" --strict
-            else
-              python3 android-native/ci/verify_production_release.py --artifacts deliverables --version "$GAGA_VERSION"
-            fi
+            python3 android-native/ci/verify_production_release.py --artifacts deliverables --version "$GAGA_VERSION" --strict
           else
-            mkdir -p deliverables
-            echo 'BUILD FAILED: signed/unsigned Android artifacts were not generated.' > deliverables/PRODUCTION-READINESS.txt
+            echo 'BUILD FAILED: release artifacts were not generated for an authorized production-release run.' > deliverables/PRODUCTION-READINESS.txt
             exit 1
           fi
       - uses: actions/upload-artifact@v4

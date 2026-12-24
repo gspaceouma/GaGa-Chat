@@ -1,7 +1,7 @@
 # Frontend theme audit — screen by screen (2.9.0)
 
 This audit walks every screen in the native Android app and records how it gets
-its colours. The goal is a single, consistent **Emerald Light** identity: no
+its colours. The goal is a single, consistent **GaGa Logo Green** identity: no
 screen may invent its own brand colour, and every screen must read from the
 shared theme (`MaterialTheme.colorScheme`, `GagaTheme.accents`,
 `GagaTheme.brandGradient`, `GagaDimens`) so light/dark mode and the palette
@@ -72,7 +72,7 @@ Legend:
 
 | Screen | Scaffold | Scheme | Accents | Literal | Notes |
 |---|---|---|---|---|---|
-| `ActiveCallScreen` | full-bleed | 10 | – | 34 | Always-dark call canvas. `CallBackground` and the group tile were re-tinted from WhatsApp teal to **Emerald** near-black (`#07120C` / `#14211A`). White chrome on dark video is intentional. |
+| `ActiveCallScreen` | full-bleed | 10 | – | 34 | Always-dark call canvas. `CallBackground` and the group tile now use neutral charcoal instead of green-tinted near-black (`#111111` / `#202020`). White chrome on dark video is intentional. |
 
 ## Wallet
 
@@ -113,7 +113,7 @@ Legend:
    system dialog, and remembers the answer. If the user permanently denies, the
    dialog offers a direct link to the app's notification settings.
 2. **Call canvas re-tinted** — `ActiveCallScreen`'s hardcoded WhatsApp-teal
-   `#0B141A` / `#1B1B1D` became Emerald near-black `#07120C` / `#14211A`, so the
+   `#0B141A` / `#1B1B1D` now use neutral charcoal `#111111` / `#202020`, so the
    call screen matches the rest of the app.
 3. **Notifications settings banner** — `NotificationsSettingsScreen` now shows a
    prominent `errorContainer` banner with an **Enable** action whenever the OS

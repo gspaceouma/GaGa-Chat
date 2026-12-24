@@ -168,7 +168,7 @@ private val AuroraDarkSpec = PaletteSpec(
 private val EmeraldLightSpec = PaletteSpec(
     // The exact logo green is the brand accent; neutral charcoal is used for
     // readable text and icon foregrounds on bright or pale surfaces.
-    primary = hex(0xFF00C300), onPrimary = hex(0xFF001500),
+    primary = hex(0xFF202820), onPrimary = hex(0xFFFFFFFF),
     primaryContainer = hex(0xFFE0FFE0), onPrimaryContainer = hex(0xFF102010),
     secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
     secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
@@ -179,12 +179,12 @@ private val EmeraldLightSpec = PaletteSpec(
     surfaceVariant = hex(0xFFF0F2F0), onSurfaceVariant = hex(0xFF454A45),
     outline = hex(0xFF626962), outlineVariant = hex(0xFFD7DCD7),
     surfaceContainerLowest = hex(0xFFFFFFFF), surfaceContainerLow = hex(0xFFFAFBFA),
-    surfaceContainer = hex(0xFFF2F4F2), surfaceContainerHigh = hex(0xFFECEFEE),
+    surfaceContainer = hex(0xFFF2F4F2), surfaceContainerHigh = hex(0xFFECEFEC),
     surfaceContainerHighest = hex(0xFFE6E9E6),
     error = hex(0xFFB3261E), onError = hex(0xFFFFFFFF),
     errorContainer = hex(0xFFF9DEDC), onErrorContainer = hex(0xFF410E0B),
     inverseSurface = hex(0xFF1B2B22), inverseOnSurface = hex(0xFFEDF6F0),
-    inversePrimary = hex(0xFF00C300),
+    inversePrimary = hex(0xFF202820),
     outgoingBubble = hex(0xFFDFF5DF), onOutgoingBubble = hex(0xFF06291A),
     incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF171A17),
     statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
@@ -216,7 +216,7 @@ private val EmeraldDarkSpec = PaletteSpec(
     surfaceContainerHighest = hex(0xFF323832),
     error = hex(0xFFFFB4AB), onError = hex(0xFF690005),
     errorContainer = hex(0xFF93000A), onErrorContainer = hex(0xFFFFDAD6),
-    inverseSurface = hex(0xFFE8ECE8), inverseOnSurface = hex(0xFF1B2B22),
+    inverseSurface = hex(0xFFE8ECE8), inverseOnSurface = hex(0xFF171A17),
     inversePrimary = hex(0xFF00C300),
     outgoingBubble = hex(0xFF202820), onOutgoingBubble = hex(0xFFE7FFE7),
     incomingBubble = hex(0xFF242924), onIncomingBubble = hex(0xFFDFE9E3),

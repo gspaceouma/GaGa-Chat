@@ -392,6 +392,15 @@ class CallViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            callPreferences.bluetoothBehaviour.collect { value ->
+                liveKitCallManager.bluetoothBehaviour = when (value) {
+                    CallPreferences.BLUETOOTH_PREFER -> "prefer_bluetooth"
+                    CallPreferences.BLUETOOTH_PHONE_ONLY -> "phone_only"
+                    else -> "automatic"
+                }
+            }
+        }
+        viewModelScope.launch {
             callPreferences.qualityWarningsEnabled.collect { enabled ->
                 _state.update { it.copy(showQualityWarnings = enabled) }
             }

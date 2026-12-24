@@ -576,11 +576,6 @@ class DefaultMessageRepository @Inject constructor(
                 ) {
                     return@withContext AppResult.Success(existing.toDomain())
                 }
-                if (!existing.mediaUrl.isNullOrBlank()) {
-                    // A cloud-synced copy is already available to the recipient;
-                    // it is safe to acknowledge without a second local copy.
-                    return@withContext AppResult.Success(existing.toDomain())
-                }
                 // A previous receive may have committed the message row just
                 // before the process/storage interruption removed its file.
                 // Reuse the same client ID and repair the local path instead of

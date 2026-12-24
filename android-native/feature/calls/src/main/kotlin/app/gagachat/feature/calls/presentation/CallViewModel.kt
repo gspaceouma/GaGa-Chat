@@ -945,23 +945,38 @@ class CallViewModel @Inject constructor(
         }
         _state.update { it.copy(isAddingParticipant = true, addParticipantError = null) }
         viewModelScope.launch {
-            when (val result = callRepository.addParticipant(callId, userId)) {
-                is AppResult.Success ->
-                    _state.update {
-                        it.copy(
-                            isAddingParticipant = false,
-                            mediaNotice = "Participant added to the call.",
-                            participantAddCount = it.participantAddCount + 1,
-                        )
-                    }
-                is AppResult.Failure ->
-                    _state.update {
-                        it.copy(
-                            isAddingParticipant = false,
-                            addParticipantError = result.error.toUserMessage(),
-                        )
-                    }
-                AppResult.Loading -> Unit
+            try {
+                when (val result = callRepository.addParticipant(callId, userId)) {
+                    is AppResult.Success ->
+                        _state.update {
+                            it.copy(
+                                isAddingParticipant = false,
+                                mediaNotice = "Participant added to the call.",
+                                participantAddCount = it.participantAddCount + 1,
+                            )
+                        }
+                    is AppResult.Failure ->
+                        _state.update {
+                            it.copy(
+                                isAddingParticipant = false,
+                                addParticipantError = result.error.toUserMessage(),
+                            )
+                        }
+                    AppResult.Loading -> Unit
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(
+                        isAddingParticipant = false,
+                        addParticipantError = "Couldn't add that participant. Check your connection and retry.",
+                    )
+                }
+            } finally {
+                _state.update { current ->
+                    if (current.isAddingParticipant) current.copy(isAddingParticipant = false) else current
+                }
             }
         }
     }

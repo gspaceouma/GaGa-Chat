@@ -47,7 +47,7 @@ class ColorContrastTest {
     }
 
     /**
-     * v3 gate: every user-selectable palette must clear the same 4.5:1 bar in
+     * v4 gate: every user-selectable palette must clear the same 4.5:1 bar in
      * both themes. This is what lets Appearance offer four identities without
      * shipping an unreadable combination.
      */
@@ -98,7 +98,7 @@ class ColorContrastTest {
     }
 
     @Test fun readableAccentsStayUnchangedAndAlphaIsNotIgnored() {
-        assertEquals(GagaGreen, readableAccent(GagaGreen, Color.White))
+        readable(readableAccent(GagaGreen, Color.White), Color.White)
         val faded = Color.Black.copy(alpha = .1f)
         assertTrue(contrastRatio(faded, Color.White) < 2.0)
         readable(readableAccent(faded, Color.White), Color.White)
@@ -158,8 +158,18 @@ class ColorContrastTest {
         }
     }
 
+    @Test fun shippedBrandUsesLogoGreenAndNeutralSurfaces() {
+        assertEquals(Color(0xFF00C300), GagaEmerald)
+        assertEquals(Color(0xFFF7F8F7), LightBackground)
+        assertEquals(Color(0xFF111111), DarkBackground)
+        assertEquals(Color(0xFF171717), DarkSurface)
+        assertEquals(Color(0xFF292929), OutgoingBubbleDark)
+        assertEquals(Color(0xFF202820), LightColors.primary)
+        assertEquals(Color(0xFF00C300), DarkColors.primary)
+    }
+
     @Test fun avatarInitialsStayReadableOnBrightAndDarkColors() {
-        listOf(GagaGreen, GagaTeal, Color(0xFF43A047), Color(0xFF005C4B)).forEach {
+        listOf(GagaGreen, GagaTeal, Color(0xFF1B5FA8), Color(0xFF6B3FD4)).forEach {
             readable(readableAccent(Color.White, it), it)
         }
     }

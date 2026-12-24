@@ -11,6 +11,18 @@ data class SignUpRequest(
     val data: Map<String, String>? = null,
 )
 
+/**
+ * GoTrue sign-up response may omit session tokens while email confirmation is pending.
+ */
+@Serializable
+data class SignUpResponse(
+    @SerialName("access_token") val accessToken: String? = null,
+    @SerialName("expires_in") val expiresIn: Long = 3600,
+    @SerialName("expires_at") val expiresAt: Long? = null,
+    @SerialName("refresh_token") val refreshToken: String? = null,
+    val user: AuthUser? = null,
+)
+
 @Serializable
 data class SignInRequest(
     val email: String? = null,

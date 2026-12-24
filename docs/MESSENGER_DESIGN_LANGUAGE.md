@@ -36,8 +36,8 @@ rhythm. These tests run on the JVM without an emulator.
 
 Gradients are index-based so a screen never hardcodes a colour pair:
 
-- `quickActionGradients` — emerald, ocean, violet, plum, sky
-- `walletActionGradients` — emerald, ocean, violet, amber
+- `quickActionGradients` — GaGa logo green, ocean, violet, plum, sky
+- `walletActionGradients` — GaGa logo green, ocean, violet, amber
 - `lightCanvas` / `darkCanvas` — three-stop soft chat backdrop
 
 ## Composable catalogue

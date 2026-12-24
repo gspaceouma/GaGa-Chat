@@ -89,24 +89,24 @@ private fun rememberInitials(name: String?): String {
     }
 }
 
-// Deterministic per-name avatar fill. Every entry keeps white initials at
-// >= 4.9:1 (checked by ColorContrastTest.avatarInitialsStayReadableOnBrightAndDarkColors).
-// The green family stays dominant so the app still reads as GaGa, with a few
-// supporting hues from the accent ramp so a long list is not a wall of green.
+// Deterministic per-name avatar fill. Initials use readableAccent so the
+// foreground automatically reaches WCAG contrast on both bright and dark fills.
+// GaGa logo green is one distinct fallback; the supporting brand hues keep
+// long contact lists varied without reintroducing bottle-green shades.
 private val avatarPalette = listOf(
-    Color(0xFF087F4B),
-    Color(0xFF00A884),
-    Color(0xFF00897B),
-    Color(0xFF2E7D32),
-    Color(0xFF43A047),
-    Color(0xFF00838F),
-    Color(0xFF00695C),
-    Color(0xFF558B2F),
-    Color(0xFF1B6FD0),
-    Color(0xFF6B4FD8),
-    Color(0xFFA63A87),
-    Color(0xFF3E5A6B),
-    Color(0xFFB45309),
+    Color(0xFF00C300), // GaGa logo green
+    Color(0xFF1B5FA8), // ocean blue
+    Color(0xFF6B3FD4), // violet
+    Color(0xFFA63A87), // plum
+    Color(0xFFB45309), // tangerine
+    Color(0xFF3E5A6B), // slate
+    Color(0xFF0E7C8C), // teal
+    Color(0xFFDC6803), // orange
+    Color(0xFFB42318), // red
+    Color(0xFF7A5AF8), // violet
+    Color(0xFF9E77ED), // iris
+    Color(0xFFEE46BC), // pink
+    Color(0xFF2E90FA), // bright blue
 )
 
 private fun rememberAvatarColor(name: String?): Color {

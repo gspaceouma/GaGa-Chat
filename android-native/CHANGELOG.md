@@ -1,3 +1,16 @@
+## [Unreleased] — GaGa Logo Green brand refresh
+
+- Standardize the brand accent on the exact GaGa logo green `#00C300` across
+  native Compose theme tokens, palette swatches, launcher/splash resources,
+  gradients, web theme colors and brand controls.
+- Remove the old bottle/deep-emerald brand shades from the default app identity.
+  Replace green-tinted light surfaces with neutral white/gray and dark surfaces
+  with neutral charcoal; update chat bubbles and the always-dark call canvas.
+- Pair bright green filled controls with dark foregrounds and use contrast-safe
+  charcoal for text/icons on pale surfaces.
+- Add regression assertions for the logo-green brand tokens and neutral light/
+  dark surfaces; retain WCAG contrast checks across selectable palettes.
+
 # Changelog
 
 All notable changes to the GaGa Chat native Android app are documented here.

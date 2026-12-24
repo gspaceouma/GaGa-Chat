@@ -45,7 +45,7 @@ fun ChatsMessagingSettingsScreen(
                 ToggleRow("Auto-translate incoming messages", s.toggle("chats.autoTranslate", false), { vm.setToggle("chats.autoTranslate", it) }, key = "chats.autoTranslate")
             }
             SettingsGroup("MEDIA") {
-                ToggleRow("Save received media to gallery", s.toggle("chats.saveToGallery", false), { vm.setToggle("chats.saveToGallery", it) }, key = "chats.saveToGallery")
+                ToggleRow("Save received media to gallery", s.toggle("chats.saveToGallery", false), { vm.setToggle("chats.saveToGallery", it) }, key = "chats.saveToGallery", subtitle = "Automatic saving is not active yet. Use Save to device in the media viewer.")
                 ActionRow("Media auto-download", "Control when media downloads", onClick = onOpenStorage)
             }
             SettingsGroup("HISTORY & PRIVACY") {
@@ -78,7 +78,7 @@ fun CallsSettingsScreen(
                 ToggleRow("Network quality warnings", s.toggle("calls.qualityWarnings", true), { vm.setToggle("calls.qualityWarnings", it) }, key = "calls.qualityWarnings")
             }
             SettingsGroup("AUDIO ROUTING") {
-                ChoiceRow("Bluetooth behavior", listOf("Automatic", "Ask each call", "Phone only"), s.choice("calls.bluetooth", "Automatic"), { vm.setChoice("calls.bluetooth", it) }, key = "calls.bluetooth")
+                ChoiceRow("Bluetooth behavior", listOf("Automatic", "Ask each call", "Phone only"), s.choice("calls.bluetooth", "Automatic"), { vm.setChoice("calls.bluetooth", it) }, key = "calls.bluetooth", subtitle = "Ask opens the audio-output picker after the call connects; Phone only blocks Bluetooth routing")
                 ChoiceRow("Default speaker", listOf("Automatic", "Earpiece", "Speaker", "Bluetooth"), s.choice("calls.speakerDefault", "Automatic"), { vm.setChoice("calls.speakerDefault", it) }, key = "calls.speakerDefault", subtitle = "Automatic uses the loudspeaker for video and the earpiece for audio calls")
                 ChoiceRow("Noise cancellation", listOf("Off", "Standard", "Aggressive"), s.choice("calls.noiseCancellation", "Standard"), { vm.setChoice("calls.noiseCancellation", it) }, key = "calls.noiseCancellation", subtitle = "How hard the microphone filters background noise")
             }

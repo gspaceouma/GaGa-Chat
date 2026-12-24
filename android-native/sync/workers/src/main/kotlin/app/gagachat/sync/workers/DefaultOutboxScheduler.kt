@@ -53,7 +53,17 @@ class DefaultOutboxScheduler @Inject constructor(
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .addTag(OutboxWork.MEDIA_UPLOAD)
             .build()
-        workManager.enqueueUniqueWork(OutboxWork.MEDIA_UPLOAD, ExistingWorkPolicy.KEEP, request)
+        // APPEND_OR_REPLACE prevents a queue race: if a new attachment is added
+        // while the unique media worker is already RUNNING, KEEP would discard
+        // the new request. If the current worker then drains its final snapshot
+        // and exits (or the process dies before the inline drain runs), that
+        // attachment could remain queued until another send. Appending guarantees
+        // a follow-up drain after the active worker completes or fails.
+        workManager.enqueueUniqueWork(
+            OutboxWork.MEDIA_UPLOAD,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            request,
+        )
     }
 
     override fun enqueueConversationSync() {

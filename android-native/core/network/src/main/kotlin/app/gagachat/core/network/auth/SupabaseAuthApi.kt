@@ -49,8 +49,9 @@ class SupabaseAuthApi @Inject constructor(
         phone: String?,
         password: String,
         displayName: String?,
-    ): TokenResponse = client.post("${config.authUrl}/signup") {
+    ): app.gagachat.core.network.dto.SignUpResponse = client.post("${config.authUrl}/signup") {
         header("apikey", config.anonKey)
+        parameter("redirect_to", config.authRedirectUrl)
         contentType(ContentType.Application.Json)
         setBody(
             SignUpRequest(

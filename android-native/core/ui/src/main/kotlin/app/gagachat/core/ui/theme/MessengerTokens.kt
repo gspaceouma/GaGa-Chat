@@ -44,7 +44,7 @@ object MessengerTokens {
      * assert ordering without a Compose runtime.
      */
     val quickActionGradients: List<List<Color>> = listOf(
-        listOf(Color(0xFF12B76A), Color(0xFF079455)), // attach / plus - emerald
+        listOf(Color(0xFF00C300), Color(0xFF00C300)), // attach / plus - GaGa brand
         listOf(Color(0xFF2E90FA), Color(0xFF1570EF)), // camera - ocean
         listOf(Color(0xFF9E77ED), Color(0xFF7A5AF8)), // photos - violet
         listOf(Color(0xFFEE46BC), Color(0xFFDD2590)), // video - plum
@@ -53,7 +53,7 @@ object MessengerTokens {
 
     /** Wallet action gradients: Receive, Send, QR Pay, Swap. */
     val walletActionGradients: List<List<Color>> = listOf(
-        listOf(Color(0xFF12B76A), Color(0xFF079455)),
+        listOf(Color(0xFF00C300), Color(0xFF00C300)),
         listOf(Color(0xFF2E90FA), Color(0xFF1570EF)),
         listOf(Color(0xFF7A5AF8), Color(0xFF5925DC)),
         listOf(Color(0xFFF79009), Color(0xFFDC6803)),
@@ -62,15 +62,15 @@ object MessengerTokens {
     /** Soft light-mode canvas used behind the message list. */
     val lightCanvas: List<Color> = listOf(
         Color(0xFFE8F1FF),
-        Color(0xFFEAF8F2),
+        Color(0xFFF1F2F1),
         Color(0xFFF6EDFF),
     )
 
-    /** Dark-mode canvas: near-black with a faint emerald cast. */
+    /** Dark-mode canvas: neutral charcoal, without a green cast. */
     val darkCanvas: List<Color> = listOf(
-        Color(0xFF08120D),
-        Color(0xFF0B1A16),
-        Color(0xFF101426),
+        Color(0xFF111111),
+        Color(0xFF1A1A1A),
+        Color(0xFF202020),
     )
 }
 

@@ -2,6 +2,7 @@ package app.gagachat.feature.auth.presentation.register
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.gagachat.core.common.result.AppError
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.ui.util.toUserMessage
@@ -27,6 +28,7 @@ data class RegisterUiState(
     val errorMessage: String? = null,
     val isAuthenticated: Boolean = false,
     val needsOtp: Boolean = false,
+    val emailVerificationSent: Boolean = false,
 )
 
 @HiltViewModel
@@ -83,10 +85,18 @@ class RegisterViewModel @Inject constructor(
             )
             when (result) {
                 is AppResult.Success -> _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
-                is AppResult.Failure -> _state.update {
-                    it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
+                is AppResult.Failure -> {
+                    val verificationPending = result.error is AppError.Validation &&
+                        result.error.message?.startsWith("Account created. Check your email") == true
+                    _state.update {
+                        it.copy(
+                            isSubmitting = false,
+                            emailVerificationSent = verificationPending,
+                            errorMessage = if (verificationPending) null else result.error.toUserMessage(),
+                        )
+                    }
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSubmitting = false) }
             }
         }
     }

@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 /**
@@ -125,6 +127,7 @@ class AppViewModel @Inject constructor(
     }
 
     /** Last invite rung through [PendingDeepLink], used to de-duplicate replays. */
+    private val authCallbackMutex = Mutex()
     private var lastRungCallId: String? = null
     private var lastRungAt: Long = 0L
 
@@ -164,19 +167,38 @@ class AppViewModel @Inject constructor(
     private fun observeAuthCallbacks() {
         viewModelScope.launch {
             PendingAuthLink.callback.collect { callback ->
-                if (callback == null) return@collect
-                PendingAuthLink.consume()
-                if (callback.type == "recovery") {
-                    PendingRecovery.set(callback.accessToken)
-                    _pendingRecovery.value = true
-                } else {
-                    authRepository.adoptSession(
-                        accessToken = callback.accessToken,
-                        refreshToken = callback.refreshToken,
-                        expiresInSeconds = callback.expiresInSeconds,
-                    )
-                }
+                if (callback != null) processPendingAuthCallback()
             }
+        }
+        // A callback that failed during a temporary outage remains pending and
+        // is retried as soon as connectivity returns.
+        viewModelScope.launch {
+            isOnline.collect { online ->
+                if (online) processPendingAuthCallback()
+            }
+        }
+    }
+
+    private suspend fun processPendingAuthCallback() = authCallbackMutex.withLock {
+        val callback = PendingAuthLink.current ?: return@withLock
+        if (callback.type == "recovery") {
+            PendingRecovery.set(callback.accessToken)
+            _pendingRecovery.value = true
+            PendingAuthLink.consume(callback)
+            return@withLock
+        }
+
+        when (authRepository.adoptSession(
+            accessToken = callback.accessToken,
+            refreshToken = callback.refreshToken,
+            expiresInSeconds = callback.expiresInSeconds,
+        )) {
+            is AppResult.Success -> PendingAuthLink.consume(callback)
+            is AppResult.Failure -> {
+                // Keep the one-time link in memory. A connectivity restoration
+                // or a subsequent callback event will retry adoption.
+            }
+            is AppResult.Loading -> Unit
         }
     }
 
@@ -269,6 +291,7 @@ class AppViewModel @Inject constructor(
      * resumes, without the user having to touch anything.
      */
     fun onReconnected() {
+        viewModelScope.launch { processPendingAuthCallback() }
         if (!authRepository.isLoggedIn()) return
         syncInitializer.start()
         realtimeCoordinator.restart(applicationScope)

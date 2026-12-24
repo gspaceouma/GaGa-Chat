@@ -66,7 +66,7 @@ class ActiveCallService : Service() {
                     }
                     postNotification()
                 }
-                return START_STICKY
+                return START_NOT_STICKY
             }
         }
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
@@ -102,7 +102,10 @@ class ActiveCallService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        return START_STICKY
+        // LiveKit rooms are process-local and cannot be resumed from a sticky
+        // service restart. Do not let Android recreate a notification-only
+        // zombie call after the process (and its media room) has been killed.
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {

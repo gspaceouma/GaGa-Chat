@@ -397,6 +397,13 @@ private fun CallSurface(
 
     // The RPC is the authority, so the picker stays open while the request is in
     // flight and only closes once the server confirms the invite.
+    LaunchedEffect(state.askAudioRoute) {
+        if (state.askAudioRoute) {
+            showAudioSheet = true
+            viewModel.dismissAudioRoutePrompt()
+        }
+    }
+
     LaunchedEffect(state.participantAddCount) {
         if (state.participantAddCount > 0) showAddParticipant = false
     }

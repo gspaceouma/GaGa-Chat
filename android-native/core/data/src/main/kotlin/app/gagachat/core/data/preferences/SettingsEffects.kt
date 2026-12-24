@@ -122,7 +122,7 @@ object SettingsEffects {
         SettingsEffect(
             key = "calls.speakerDefault",
             status = SettingsStatus.LIVE,
-            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.defaultSpeakerOn",
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.defaultSpeakerOn and defaultAudioRoute",
         ),
         SettingsEffect(
             key = "calls.unknownCallers",

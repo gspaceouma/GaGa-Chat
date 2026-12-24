@@ -134,11 +134,37 @@ class SettingsCenterViewModel @Inject constructor(
 
     /** "Reset selected preferences" — returns every expansion control to default. */
     fun resetAll() {
-        viewModelScope.launch { prefs.resetAll() }
+        viewModelScope.launch {
+            _saveError.value = null
+            _saveNotice.value = null
+            try {
+                prefs.resetAll()
+                _saveNotice.value = "Settings reset to defaults"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _saveError.value = "Could not reset settings. Please retry."
+            }
+        }
     }
 
-    /** Clears a single stored value (e.g. "Clear search history"). */
+    /** Clears a single stored value only when its setting has a live consumer. */
     fun clearValue(key: String) {
-        viewModelScope.launch { prefs.setChoice(key, "") }
+        if (!SettingsEffects.isLive(key)) {
+            _saveError.value = "This setting is planned and is not active yet."
+            return
+        }
+        viewModelScope.launch {
+            _saveError.value = null
+            _saveNotice.value = null
+            try {
+                prefs.setChoice(key, "")
+                _saveNotice.value = "Setting cleared"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _saveError.value = "Could not clear this setting. Please retry."
+            }
+        }
     }
 }

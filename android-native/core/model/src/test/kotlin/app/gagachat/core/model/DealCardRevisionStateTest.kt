@@ -20,7 +20,8 @@ class DealCardRevisionStateTest {
         assertEquals(initial, initial.apply(event(2, DealCardEventType.REVISION_CONFIRMED)))
         val confirmed = initial.apply(event(1, DealCardEventType.REVISION_CONFIRMED))
         assertTrue("buyer" in confirmed.confirmedBy)
-        assertTrue(confirmed.isConfirmed)
+        assertTrue(confirmed.isFullyConfirmed(setOf("buyer")))
+        assertFalse(confirmed.isFullyConfirmed(setOf("buyer", "seller")))
     }
 
     @Test fun proposalCreatesNewRevisionAndResetsPreviousDecisions() {
@@ -41,7 +42,15 @@ class DealCardRevisionStateTest {
         val declined = confirmed.apply(event(1, DealCardEventType.REVISION_DECLINED))
         assertFalse("buyer" in declined.confirmedBy)
         assertTrue("buyer" in declined.declinedBy)
-        assertTrue(declined.isDeclined)
+        assertTrue(declined.hasDeclined)
+    }
+
+    @Test fun actorCanChangeDecisionUsingANewEventId() {
+        val confirmed = DealCardRevisionState().apply(event(1, DealCardEventType.REVISION_CONFIRMED))
+        val declined = confirmed.apply(event(1, DealCardEventType.REVISION_DECLINED))
+        val reconfirmed = declined.apply(event(1, DealCardEventType.REVISION_CONFIRMED).copy(eventId = "confirmation-again"))
+        assertTrue("buyer" in reconfirmed.confirmedBy)
+        assertFalse("buyer" in reconfirmed.declinedBy)
     }
 
     @Test fun proposalMustBeExactlyNextRevision() {

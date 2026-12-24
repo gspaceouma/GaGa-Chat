@@ -539,7 +539,7 @@ with every existing layout and screen composition preserved.**
   exact file that implements each item, with the items that still require
   real-device verification called out explicitly.
 - **Four colour themes.** Settings → Appearance → *Colour theme* offers
-  **Emerald** (default, deep emerald + warm gold + ocean blue), **Aurora** (iris
+  **Emerald** (default, GaGa logo green #00C300 with neutral charcoal contrast
   violet + aurora teal + rose), **Midnight** (ocean blue + cyan) and **Sunset**
   (terracotta + rose). The choice persists in DataStore and applies instantly across every
   screen, dialog, icon tint and button; layout, spacing and navigation are
@@ -563,7 +563,7 @@ with every existing layout and screen composition preserved.**
   re-reads every runtime permission when the app resumes, so returning from
   Settings updates the "N of M allowed" counter and the Allow buttons instead of
   showing a stale state.
-- **New app identity.** The brand accent is rebuilt on **deep emerald
+- **New app identity.** The brand accent is rebuilt on **GaGa logo green #00C300 with neutral charcoal contrast
   #0B6B45**, with green-tinted paper neutrals (#F7FBF8), a deep-forest dark
   theme (#08120D), soft emerald outgoing bubbles and a gold/ocean supporting
   ramp. Legacy token names (`GagaGreen`, `LightBackground`, …) are retained as

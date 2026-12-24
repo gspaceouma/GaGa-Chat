@@ -165,41 +165,6 @@ private val AuroraDarkSpec = PaletteSpec(
     auroraGradient = listOf(AuroraGradientStartDark, AuroraGradientMidDark, AuroraGradientEndDark),
 )
 
-private val EmeraldLightSpec = PaletteSpec(
-    // The exact logo green is the brand accent; neutral charcoal is used for
-    // readable text and icon foregrounds on bright or pale surfaces.
-    primary = hex(0xFF202820), onPrimary = hex(0xFFFFFFFF),
-    primaryContainer = hex(0xFFE0FFE0), onPrimaryContainer = hex(0xFF171A17),
-    secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
-    secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
-    tertiary = hex(0xFF1B5FA8), onTertiary = hex(0xFFFFFFFF),
-    tertiaryContainer = hex(0xFFD6E7FF), onTertiaryContainer = hex(0xFF001B3A),
-    background = hex(0xFFF7F8F7), onBackground = hex(0xFF171A17),
-    surface = hex(0xFFFFFFFF), onSurface = hex(0xFF171A17),
-    surfaceVariant = hex(0xFFF0F2F0), onSurfaceVariant = hex(0xFF454A45),
-    outline = hex(0xFF626962), outlineVariant = hex(0xFFD7DCD7),
-    surfaceContainerLowest = hex(0xFFFFFFFF), surfaceContainerLow = hex(0xFFFAFBFA),
-    surfaceContainer = hex(0xFFF2F4F2), surfaceContainerHigh = hex(0xFFECEFEC),
-    surfaceContainerHighest = hex(0xFFE6E9E6),
-    error = hex(0xFFB3261E), onError = hex(0xFFFFFFFF),
-    errorContainer = hex(0xFFF9DEDC), onErrorContainer = hex(0xFF410E0B),
-    inverseSurface = hex(0xFF242824), inverseOnSurface = hex(0xFFE8ECE8),
-    inversePrimary = hex(0xFF00C300),
-    outgoingBubble = hex(0xFFDFF5DF), onOutgoingBubble = hex(0xFF171A17),
-    incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF171A17),
-    statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
-    statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF626962),
-    success = hex(0xFF00C300), warning = hex(0xFF8C5000),
-    accents = GagaAccents(
-        brand = hex(0xFF00C300), ocean = hex(0xFF1B5FA8), sky = hex(0xFF0E7C8C),
-        violet = hex(0xFF6B3FD4), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
-        tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
-        gold = hex(0xFF8A6A00),
-    ),
-    brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
-    auroraGradient = listOf(hex(0xFF00C300), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
-)
-
 private val EmeraldDarkSpec = PaletteSpec(
     primary = hex(0xFF00C300), onPrimary = hex(0xFF001500),
     primaryContainer = hex(0xFF202820), onPrimaryContainer = hex(0xFFE0FFE0),
@@ -231,6 +196,41 @@ private val EmeraldDarkSpec = PaletteSpec(
     ),
     brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
     auroraGradient = listOf(hex(0xFF00C300), hex(0xFF4FD6C6), hex(0xFFF0C24E)),
+)
+
+private val EmeraldLightSpec = PaletteSpec(
+    // The exact logo green is the brand accent; neutral charcoal is used for
+    // readable text and icon foregrounds on bright or pale surfaces.
+    primary = hex(0xFF202820), onPrimary = hex(0xFFFFFFFF),
+    primaryContainer = hex(0xFFE0FFE0), onPrimaryContainer = hex(0xFF171A17),
+    secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
+    secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
+    tertiary = hex(0xFF1B5FA8), onTertiary = hex(0xFFFFFFFF),
+    tertiaryContainer = hex(0xFFD6E7FF), onTertiaryContainer = hex(0xFF001B3A),
+    background = hex(0xFFF7F8F7), onBackground = hex(0xFF171A17),
+    surface = hex(0xFFFFFFFF), onSurface = hex(0xFF171A17),
+    surfaceVariant = hex(0xFFF0F2F0), onSurfaceVariant = hex(0xFF454A45),
+    outline = hex(0xFF626962), outlineVariant = hex(0xFFD7DCD7),
+    surfaceContainerLowest = hex(0xFFFFFFFF), surfaceContainerLow = hex(0xFFFAFBFA),
+    surfaceContainer = hex(0xFFF2F4F2), surfaceContainerHigh = hex(0xFFECEFEC),
+    surfaceContainerHighest = hex(0xFFE6E9E6),
+    error = hex(0xFFB3261E), onError = hex(0xFFFFFFFF),
+    errorContainer = hex(0xFFF9DEDC), onErrorContainer = hex(0xFF410E0B),
+    inverseSurface = hex(0xFF242824), inverseOnSurface = hex(0xFFE8ECE8),
+    inversePrimary = hex(0xFF00C300),
+    outgoingBubble = hex(0xFFDFF5DF), onOutgoingBubble = hex(0xFF171A17),
+    incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF171A17),
+    statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
+    statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF626962),
+    success = hex(0xFF202820), warning = hex(0xFF8C5000),
+    accents = GagaAccents(
+        brand = hex(0xFF00C300), ocean = hex(0xFF1B5FA8), sky = hex(0xFF0E7C8C),
+        violet = hex(0xFF6B3FD4), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
+        tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
+        gold = hex(0xFF8A6A00),
+    ),
+    brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
+    auroraGradient = listOf(hex(0xFF00C300), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
 )
 
 private val MidnightLightSpec = PaletteSpec(

@@ -31,6 +31,7 @@ import app.gagachat.core.model.PrivacyAudience
 import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSecondaryButton
+import app.gagachat.core.ui.component.GagaTextButton
 import app.gagachat.core.ui.theme.GagaDimens
 
 /**
@@ -47,6 +48,7 @@ fun PrivacyPreferencesScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
     onBack: () -> Unit = {},
     onContinue: () -> Unit = {},
+    onSkip: () -> Unit = onContinue,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -125,6 +127,12 @@ fun PrivacyPreferencesScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            GagaTextButton(
+                text = "Set this up later",
+                onClick = onSkip,
+                enabled = !state.privacySaving,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

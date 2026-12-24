@@ -232,6 +232,17 @@ class LiveKitCallManager @Inject constructor(
      */
     var defaultSpeakerOn: Boolean? = null
 
+    /** Bluetooth routing policy from Settings → Calls. Applying Phone only mid-call
+     * must immediately move an active Bluetooth route back to a phone output. */
+    @Volatile
+    var bluetoothBehaviour: String = CallPreferences.BLUETOOTH_AUTOMATIC
+        set(value) {
+            field = value
+            val activeRoom = room ?: return
+            val handler = activeRoom.audioSwitchHandler ?: return
+            applyBluetoothPolicy(activeRoom, handler.availableAudioDevices, handler.selectedAudioDevice)
+        }
+
     /**
      * When true the camera is published at a low resolution instead of 720p so
      * the call survives a weak mobile connection (Settings → Calls → Low-data
@@ -513,6 +524,10 @@ class LiveKitCallManager @Inject constructor(
         _connection.value = CallConnection.CONNECTED
         _isEncrypted.value = e2eeOptions != null && newRoom.e2eeManager != null
 
+        newRoom.audioSwitchHandler?.let { handler ->
+            applyBluetoothPolicy(newRoom, handler.availableAudioDevices, handler.selectedAudioDevice)
+        }
+
         if (!publishInitialTracks(newRoom, isVideo)) {
             _connection.value = CallConnection.FAILED
             teardownRoom()
@@ -699,7 +714,7 @@ class LiveKitCallManager @Inject constructor(
         val handler = room.audioSwitchHandler ?: return
         unregisterAudioDeviceListener()
         val listener: AudioDeviceChangeListener = { devices, selected ->
-            if (this.room === room) refreshAudioDevices(devices, selected)
+            if (this.room === room) applyBluetoothPolicy(room, devices, selected)
         }
         try {
             handler.registerAudioDeviceChangeListener(listener)
@@ -708,6 +723,36 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "Audio device listener registration failed", t)
         }
+    }
+
+    /**
+     * Enforces Phone only when Android reports that Bluetooth became the active
+     * route. Automatic leaves AudioSwitch in control; Ask each call is handled by
+     * the call surface's explicit output picker.
+     */
+    private fun applyBluetoothPolicy(
+        targetRoom: Room,
+        devices: List<AudioDevice>,
+        selected: AudioDevice?,
+    ) {
+        if (this.room !== targetRoom) return
+        if (bluetoothBehaviour == CallPreferences.BLUETOOTH_PHONE_ONLY && selected is AudioDevice.BluetoothHeadset) {
+            val preferSpeaker = defaultSpeakerOn ?: _diagnostics.value.isVideo
+            val phoneRoute = if (preferSpeaker) {
+                devices.firstOrNull { it is AudioDevice.Speakerphone }
+                    ?: devices.firstOrNull { it is AudioDevice.Earpiece }
+            } else {
+                devices.firstOrNull { it is AudioDevice.Earpiece }
+                    ?: devices.firstOrNull { it is AudioDevice.Speakerphone }
+            }
+            if (phoneRoute != null) {
+                runCatching { targetRoom.audioSwitchHandler?.selectDevice(phoneRoute) }
+                    .onSuccess { refreshAudioDevices(devices, phoneRoute) }
+                    .onFailure { logger.w(TAG, "Phone-only audio fallback failed", it); refreshAudioDevices(devices, selected) }
+                return
+            }
+        }
+        refreshAudioDevices(devices, selected)
     }
 
     private fun unregisterAudioDeviceListener() {
@@ -729,6 +774,9 @@ class LiveKitCallManager @Inject constructor(
         return try {
             val target = handler.availableAudioDevices.firstOrNull { it.toAudioDeviceInfo().id == id }
                 ?: return false
+            if (bluetoothBehaviour == CallPreferences.BLUETOOTH_PHONE_ONLY && target is AudioDevice.BluetoothHeadset) {
+                return false
+            }
             handler.selectDevice(target)
             refreshAudioDevices(handler.availableAudioDevices, target)
             true

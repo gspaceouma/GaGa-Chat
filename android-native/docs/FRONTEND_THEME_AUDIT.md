@@ -72,7 +72,7 @@ Legend:
 
 | Screen | Scaffold | Scheme | Accents | Literal | Notes |
 |---|---|---|---|---|---|
-| `ActiveCallScreen` | full-bleed | 10 | – | 34 | Always-dark call canvas. `CallBackground` and the group tile were re-tinted from WhatsApp teal to **GaGa Logo Green** near-black (`#111111` / `#202020`). White chrome on dark video is intentional. |
+| `ActiveCallScreen` | full-bleed | 10 | – | 34 | Always-dark call canvas. `CallBackground` and the group tile now use neutral charcoal instead of green-tinted near-black (`#111111` / `#202020`). White chrome on dark video is intentional. |
 
 ## Wallet
 
@@ -113,7 +113,7 @@ Legend:
    system dialog, and remembers the answer. If the user permanently denies, the
    dialog offers a direct link to the app's notification settings.
 2. **Call canvas re-tinted** — `ActiveCallScreen`'s hardcoded WhatsApp-teal
-   `#0B141A` / `#1B1B1D` became GaGa Logo Green near-black `#111111` / `#202020`, so the
+   `#0B141A` / `#1B1B1D` now use neutral charcoal `#111111` / `#202020`, so the
    call screen matches the rest of the app.
 3. **Notifications settings banner** — `NotificationsSettingsScreen` now shows a
    prominent `errorContainer` banner with an **Enable** action whenever the OS

@@ -49,7 +49,7 @@ import app.gagachat.core.database.entity.UserEntity
         ChatPinnedMessageEntity::class,
         NearbyMessageAttachmentEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 abstract class GagaDatabase : RoomDatabase() {
@@ -67,6 +67,13 @@ abstract class GagaDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "gaga.db"
+
+        /** v14 → v15: cache structured Deal Card payloads on their parent messages. */
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN dealCardJson TEXT")
+            }
+        }
 
         /**
          * v13 → v14: store ordered, verified local files for nearby-relayed

@@ -1,6 +1,6 @@
 # Deal Cards MVP — implementation contract
 
-Status: **Design approved for implementation planning; not enabled in the app.**
+Status: **Partially implemented in the Build 93 integration candidate.** The validated model, local Room persistence, durable message-outbox send path, initial composer dialog, and message-bubble rendering are present. Revision editing, participant confirmation/decline, append-only remote activity persistence, Supabase RLS/membership enforcement, localization, realtime reconciliation, and two-account device testing remain incomplete. Do not mark this feature Live.
 
 This document defines the first roadmap feature in issue #70. It is a structured communication record inside an existing conversation, not a payment, escrow, invoice, legal contract, or financial instrument.
 

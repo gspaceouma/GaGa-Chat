@@ -128,6 +128,7 @@ class MessageRegressionTest {
             senderId = "peer",
             type = MessageType.IMAGE,
             status = MessageStatus.DELIVERED,
+            mediaUrl = "https://storage.example/remote.jpg",
             localMediaPath = null,
             mediaMime = "image/jpeg",
             mediaSize = incomingFile.length(),

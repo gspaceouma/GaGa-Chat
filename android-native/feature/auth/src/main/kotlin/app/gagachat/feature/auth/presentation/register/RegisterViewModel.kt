@@ -86,7 +86,7 @@ class RegisterViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSubmitting = false) }
             }
         }
     }

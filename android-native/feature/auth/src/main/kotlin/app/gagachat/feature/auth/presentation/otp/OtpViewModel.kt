@@ -62,12 +62,13 @@ class OtpViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSending = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSending = false) }
             }
         }
     }
 
     fun verify(proof: String = _state.value.code) {
+        if (_state.value.isVerifying || _state.value.isAuthenticated) return
         val value = proof.trim()
         if (value.isEmpty()) {
             _state.update { it.copy(errorMessage = "Enter the code or paste the sign-in link") }
@@ -86,13 +87,13 @@ class OtpViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isVerifying = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isVerifying = false) }
             }
         }
     }
 
     fun resend() {
-        if (_state.value.resendCooldownSeconds > 0) return
+        if (_state.value.isResending || _state.value.resendCooldownSeconds > 0) return
         _state.update { it.copy(isResending = true, errorMessage = null) }
         viewModelScope.launch {
             when (val result = authRepository.sendOtp(email = pendingEmail, phone = pendingPhone)) {
@@ -103,7 +104,7 @@ class OtpViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isResending = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isResending = false) }
             }
         }
     }

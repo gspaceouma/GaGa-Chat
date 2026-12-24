@@ -177,8 +177,37 @@ class DefaultAuthRepository @Inject constructor(
         password: String,
         displayName: String?,
     ): AppResult<AuthSession> = withContext(dispatchers.io) {
-        // Fresh sign-up ⇒ a brand-new account that must complete profile setup once.
-        runAuth(newAccount = true) { authApi.signUpWithPassword(email, phone, password, displayName).toSession() }
+        // GoTrue omits session tokens while email confirmation is pending.
+        // Never persist an empty session; the confirmation link is redirected
+        // to the app and adopted by the root auth callback handler.
+        val response = try {
+            authApi.signUpWithPassword(email, phone, password, displayName)
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) throw t
+            return@withContext AppResult.Failure(ErrorMapper.map(t))
+        }
+        val accessToken = response.accessToken?.takeIf(String::isNotBlank)
+        val refreshToken = response.refreshToken?.takeIf(String::isNotBlank)
+        val user = response.user
+        if (accessToken == null || refreshToken == null || user?.id.isNullOrBlank()) {
+            return@withContext AppResult.Failure(
+                AppError.Validation(
+                    "Account created. Check your email and open the GaGa verification link to finish signing in.",
+                ),
+            )
+        }
+        val session = AuthSession(
+            userId = user!!.id,
+            accessToken = accessToken,
+            refreshToken = refreshToken,
+            expiresAtMillis = response.expiresAt?.let { raw ->
+                if (raw < 100_000_000_000L) raw * 1000L else raw
+            } ?: (timeProvider.nowMillis() + response.expiresIn * 1000L),
+            email = user.email,
+            phone = user.phone,
+            displayName = user.userMetadata?.get("display_name"),
+        )
+        runAuth(newAccount = true) { session }
     }
 
     override suspend fun sendOtp(email: String?, phone: String?, redirectTo: String?): AppResult<Unit> =

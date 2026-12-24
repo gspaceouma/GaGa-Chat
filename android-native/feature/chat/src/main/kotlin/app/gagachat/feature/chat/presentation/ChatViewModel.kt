@@ -48,6 +48,8 @@ import app.gagachat.core.data.preferences.DraftStore
 import app.gagachat.core.data.preferences.SettingsCenterPreferences
 import kotlinx.coroutines.flow.first
 import app.gagachat.core.model.Conversation
+import app.gagachat.core.model.DealCardPayload
+import app.gagachat.core.model.DealCardValidator
 import app.gagachat.core.model.ConversationMember
 import app.gagachat.core.model.ConversationType
 import app.gagachat.core.model.LinkPreview
@@ -1662,6 +1664,39 @@ class ChatViewModel @Inject constructor(
             val preview = runCatching { linkPreviewRepository.preview(url) }.getOrNull()
             if (preview != null) {
                 _linkPreviews.update { it + (url to preview) }
+            }
+        }
+    }
+
+    /**
+     * Sends a validated Deal Card through the same local-first durable message outbox.
+     * This records proposed terms only; participant confirmation is not implied.
+     */
+    fun sendDealCard(card: DealCardPayload) {
+        val errors = DealCardValidator.validate(card)
+        if (errors.isNotEmpty()) {
+            notice.value = errors.first()
+            return
+        }
+        if (currentUserId.isBlank() || conversationId.isBlank()) {
+            error.value = "The chat is not ready. Reopen it and try again."
+            return
+        }
+        viewModelScope.launch {
+            val session = authRepository.sessionFlow.value
+            if (session?.userId != currentUserId) {
+                error.value = "Your session changed. Sign in again before sending."
+                return@launch
+            }
+            when (val result = messageRepository.sendDealCard(
+                conversationId = conversationId,
+                senderId = currentUserId,
+                senderName = session.displayName,
+                senderAvatar = myAvatar.value,
+                card = card,
+            )) {
+                is AppResult.Success -> notice.value = "Deal Card added to the chat."
+                is AppResult.Failure -> error.value = result.error.toUserMessage()
             }
         }
     }

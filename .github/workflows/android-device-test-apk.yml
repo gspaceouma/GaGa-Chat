@@ -2,7 +2,7 @@ name: GaGa Android device-test APK
 
 on:
   push:
-    branches: [feature/logo-green-brand-refresh, feature/auth-onboarding-rework]
+    branches: [feature/logo-green-brand-refresh, feature/auth-onboarding-rework, integration/build93-auth-b17c-improvements]
     paths:
       - 'android-native/**'
       - '.github/workflows/android-device-test-apk.yml'

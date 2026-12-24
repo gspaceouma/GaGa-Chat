@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -149,6 +150,10 @@ data class CallUiState(
     val callWaitingEnabled: Boolean = true,
     /** Settings → Calls → Default speaker ("Automatic" follows the call type). */
     val defaultSpeaker: String = CallPreferences.AUTOMATIC,
+    /** Bluetooth policy selected in Settings → Calls. */
+    val bluetoothBehaviour: String = CallPreferences.BLUETOOTH_AUTOMATIC,
+    /** Opens the output picker once after joining when Ask each call is selected. */
+    val askAudioRoute: Boolean = false,
     /** Identity of the participant promoted to the full-width pinned tile. */
     val pinnedPeerId: String? = null,
     /** True while an "add participant" invite is in flight. */
@@ -393,11 +398,8 @@ class CallViewModel @Inject constructor(
         }
         viewModelScope.launch {
             callPreferences.bluetoothBehaviour.collect { value ->
-                liveKitCallManager.bluetoothBehaviour = when (value) {
-                    CallPreferences.BLUETOOTH_PREFER -> "prefer_bluetooth"
-                    CallPreferences.BLUETOOTH_PHONE_ONLY -> "phone_only"
-                    else -> "automatic"
-                }
+                _state.update { it.copy(bluetoothBehaviour = value) }
+                liveKitCallManager.bluetoothBehaviour = value
             }
         }
         viewModelScope.launch {
@@ -605,7 +607,12 @@ class CallViewModel @Inject constructor(
                             isVideo = isVideo,
                         )
                         if (joined) {
-                            _state.update { it.copy(callLaunched = true, mediaNotice = liveKitCallManager.lastError) }
+                            _state.update { it.copy(
+                                callLaunched = true,
+                                mediaNotice = liveKitCallManager.lastError,
+                                askAudioRoute = (callPreferences.bluetoothBehaviour.firstOrNull()
+                                    ?: _state.value.bluetoothBehaviour) == CallPreferences.BLUETOOTH_ASK,
+                            ) }
                             // Let the SDK acquire audio first so it cannot immediately
                             // interrupt ringback with its initial focus request.
                             if (_state.value.phase == CallPhase.OUTGOING_RINGING) {
@@ -720,7 +727,12 @@ class CallViewModel @Inject constructor(
                     isVideo = _state.value.isVideoCall,
                 )
                 if (joined) {
-                    _state.update { it.copy(callLaunched = true, mediaNotice = liveKitCallManager.lastError) }
+                    _state.update { it.copy(
+                        callLaunched = true,
+                        mediaNotice = liveKitCallManager.lastError,
+                        askAudioRoute = callPreferences.bluetoothBehaviour.firstOrNull()
+                            ?.let { it == CallPreferences.BLUETOOTH_ASK } ?: false,
+                    ) }
                 } else {
                     liveKitCallManager.disconnect()
                     finalizeCall(CallStatus.FAILED, liveKitCallManager.lastError ?: "Could not join the call.")
@@ -862,7 +874,12 @@ class CallViewModel @Inject constructor(
      * Routes call audio to a specific output (Bluetooth, wired headset, speaker,
      * earpiece). Driven by the in-call audio-device picker.
      */
+    fun dismissAudioRoutePrompt() {
+        _state.update { it.copy(askAudioRoute = false) }
+    }
+
     fun selectAudioDevice(id: String) {
+        dismissAudioRoutePrompt()
         val changed = liveKitCallManager.selectAudioDevice(id)
         _state.update {
             it.copy(

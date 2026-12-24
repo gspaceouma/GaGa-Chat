@@ -31,6 +31,7 @@ class GroupsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             groupRepository.groups.collect { groups ->
+                lastGroups = groups
                 _state.value = when {
                     groups.isNotEmpty() -> ScreenState.Content(groups)
                     loaded -> ScreenState.Empty

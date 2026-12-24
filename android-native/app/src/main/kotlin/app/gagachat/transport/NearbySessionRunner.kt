@@ -759,7 +759,7 @@ class NearbySessionRunner @Inject constructor(
                     )
                 }
             }
-            val ack = receipt.await()
+            val ack = withTimeout(30_000L) { receipt.await() }
             require(
                 ack.transferId == sent.transferId &&
                     ack.clientMessageId == sent.clientMessageId
@@ -825,7 +825,7 @@ class NearbySessionRunner @Inject constructor(
                     )
                 }
             }
-            val ack = receipt.await()
+            val ack = withTimeout(30_000L) { receipt.await() }
             require(ack.transferId == sent.items.first().transferId &&
                 ack.clientMessageId == sent.clientMessageId) {
                 "Nearby album receipt does not match the sent album."

@@ -299,7 +299,7 @@ a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{ou
  :root{
   --green:#00C300;--green-600:#00C300;--green-700:#00C300;--green-050:#202020;
   --ink:#EEEEEE;--ink-2:#D0D0D0;--muted:#AAAAAA;--line:#333333;
-  --bg:#08130D;--bg-soft:#102017;
+  --bg:#111111;--bg-soft:#1C1C1C;
  }
 }
 .btn--primary{background:linear-gradient(120deg,#00C300,#00C300);color:#001500;box-shadow:0 10px 24px rgba(0,195,0,.28)}

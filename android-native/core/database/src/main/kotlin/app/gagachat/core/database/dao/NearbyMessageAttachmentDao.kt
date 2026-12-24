@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import app.gagachat.core.database.entity.MessageEntity
 import app.gagachat.core.database.entity.NearbyMessageAttachmentEntity
+import java.io.File
 
 internal fun nearbyAlbumParentsMatch(
     stored: MessageEntity,
@@ -18,6 +19,23 @@ internal fun nearbyAlbumParentsMatch(
         stored.senderId == incoming.senderId &&
         stored.type == incoming.type &&
         stored.createdAtClient == incoming.createdAtClient
+
+internal fun nearbyAlbumAttachmentManifestsMatch(
+    stored: List<NearbyMessageAttachmentEntity>,
+    incoming: List<NearbyMessageAttachmentEntity>,
+): Boolean {
+    val old = stored.sortedBy { it.position }
+    val new = incoming.sortedBy { it.position }
+    return old.size == new.size && old.zip(new).all { (a, b) ->
+        a.id == b.id &&
+            a.clientMessageId == b.clientMessageId &&
+            a.position == b.position &&
+            a.mime.equals(b.mime, ignoreCase = true) &&
+            a.sizeBytes == b.sizeBytes &&
+            a.sha256.equals(b.sha256, ignoreCase = true) &&
+            a.createdAtEpochMillis == b.createdAtEpochMillis
+    }
+}
 
 @Dao
 interface NearbyMessageAttachmentDao {
@@ -45,11 +63,22 @@ interface NearbyMessageAttachmentDao {
             if (existing.isEmpty()) {
                 insertAll(expected)
             } else {
-                check(existing == expected) {
+                check(nearbyAlbumAttachmentManifestsMatch(existing, expected)) {
                     "Nearby album retry does not match the previously persisted attachment manifest."
                 }
+                val storedFilesAvailable = existing.all { attachment ->
+                    val file = File(attachment.localPath)
+                    file.isFile && file.canRead() && file.length() == attachment.sizeBytes
+                }
+                if (!storedFilesAvailable) {
+                    // The manifest identity and hashes match the verified retry;
+                    // replace stale local paths atomically rather than ACKing a
+                    // message whose previous files have disappeared.
+                    deleteForMessage(message.clientMessageId)
+                    insertAll(expected)
+                }
             }
-            check(getForMessage(message.clientMessageId) == expected) {
+            check(nearbyAlbumAttachmentManifestsMatch(getForMessage(message.clientMessageId), expected)) {
                 "Nearby album was only partially persisted or conflicts with existing attachment IDs."
             }
             return false

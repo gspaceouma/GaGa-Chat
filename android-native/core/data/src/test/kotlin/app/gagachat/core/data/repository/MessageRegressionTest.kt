@@ -107,6 +107,63 @@ class MessageRegressionTest {
         assertEquals(1, persisted.size)
     }
 
+
+    @Test fun nearbyMediaRetryRepairsMissingOrNullLocalFilePath() = runTest {
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        coEvery { conversations.getById("chat") } returns ConversationEntity(
+            id = "chat", type = "DIRECT", title = null, avatar = null, lastMessageId = null,
+            lastMessagePreview = null, lastMessageAt = null, updatedAt = 1L, unreadCount = 0,
+            isPinned = false, isMuted = false, isArchived = false, cachedAt = 1L,
+        )
+        coEvery { conversations.getMembers("chat") } returns listOf(
+            ConversationMemberEntity("chat", "peer", "MEMBER", 1L, null, "Peer", null),
+            ConversationMemberEntity("chat", "me", "MEMBER", 1L, null, "Me", null),
+        )
+        val incomingFile = java.io.File.createTempFile("nearby-retry-", ".jpg")
+        incomingFile.writeBytes("verified image bytes".toByteArray())
+        val existing = Message(
+            localId = "nearby-media-id",
+            clientMessageId = "nearby-media-id",
+            conversationId = "chat",
+            senderId = "peer",
+            type = MessageType.IMAGE,
+            status = MessageStatus.DELIVERED,
+            localMediaPath = null,
+            mediaMime = "image/jpeg",
+            mediaSize = incomingFile.length(),
+        ).toEntity()
+        coEvery { messages.getByClientMessageId("nearby-media-id") } returns existing
+        coEvery { messages.updateNearbyMedia(any(), any(), any(), any(), any()) } just Runs
+
+        val result = repo.acceptNearbyMedia(
+            conversationId = "chat",
+            clientMessageId = "nearby-media-id",
+            senderId = "peer",
+            recipientId = "me",
+            messageType = MessageType.IMAGE,
+            localMediaPath = incomingFile.absolutePath,
+            mime = "image/jpeg",
+            size = incomingFile.length(),
+            caption = null,
+            durationMs = null,
+            sentAtEpochMillis = 500L,
+        )
+
+        assertTrue(result is AppResult.Success)
+        assertEquals(incomingFile.absolutePath, (result as AppResult.Success).data.localMediaPath)
+        coVerify(exactly = 1) {
+            messages.updateNearbyMedia(
+                localId = "nearby-media-id",
+                localPath = incomingFile.absolutePath,
+                mime = "image/jpeg",
+                size = incomingFile.length(),
+                durationMs = null,
+            )
+        }
+        coVerify(exactly = 0) { conversations.incrementUnreadCount(any()) }
+        incomingFile.delete()
+    }
+
     @Test fun nearbyAlbumPersistsOneParentWithOrderedVerifiedAttachments() = runTest {
         val repo = repo(StandardTestDispatcher(testScheduler))
         coEvery { conversations.getById("chat") } returns ConversationEntity(

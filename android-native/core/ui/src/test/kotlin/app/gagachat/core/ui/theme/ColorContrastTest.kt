@@ -169,7 +169,7 @@ class ColorContrastTest {
     }
 
     @Test fun avatarInitialsStayReadableOnBrightAndDarkColors() {
-        listOf(GagaGreen, GagaTeal, Color(0xFF43A047), Color(0xFF005C4B)).forEach {
+        listOf(GagaGreen, GagaTeal, Color(0xFF1B5FA8), Color(0xFF6B3FD4)).forEach {
             readable(readableAccent(Color.White, it), it)
         }
     }

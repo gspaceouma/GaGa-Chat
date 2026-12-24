@@ -236,6 +236,9 @@ fun ActiveCallRoute(
             },
         )
 
+        state.phase == CallPhase.ENDED && state.isSavingHistory ->
+            GagaLoading(message = "Saving call history…")
+
         conversationId == null -> GagaEmptyState(
             icon = Icons.Filled.Call,
             title = "No active call",
@@ -345,6 +348,15 @@ fun IncomingCallRoute(
                     "Open Settings \u2192 Apps \u2192 GaGa Chat \u2192 Permissions to enable it."
             },
             onRetry = { permissionDenied = false },
+        )
+
+        state.phase == CallPhase.ENDED && state.isSavingHistory ->
+            GagaLoading(message = "Saving call history…")
+
+        state.phase == CallPhase.ENDED && state.error != null -> GagaErrorState(
+            title = "Call history issue",
+            description = state.error ?: "Call ended, but its history could not be saved.",
+            onRetry = onCallFinished,
         )
 
         state.phase == CallPhase.INCOMING_RINGING -> IncomingCallSurface(

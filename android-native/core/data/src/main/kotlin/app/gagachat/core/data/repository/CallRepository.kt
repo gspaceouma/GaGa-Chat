@@ -211,6 +211,7 @@ class DefaultCallRepository @Inject constructor(
                     conversationId = session.conversationId,
                     senderId = session.initiatorId,
                     text = callEventText(session, status, durationMs),
+                    clientMessageId = callId,
                 )
             }
         }

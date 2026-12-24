@@ -2,10 +2,10 @@
    GaGa Chat — global brand stylesheet
    ============================================================ */
 :root {
-  --green: #263238;
-  --green-600: #263238;
-  --green-700: #263238;
-  --green-050: #D2F2E1;
+  --green: #00C300;
+  --green-600: #00C300;
+  --green-700: #172017;
+  --green-050: #E0FFE0;
   --ink: #0b1220;
   --ink-2: #1c2536;
   --muted: #5b6577;
@@ -53,8 +53,8 @@ p { margin: 0 0 1rem; color: var(--muted); }
   transition: transform .15s ease, box-shadow .2s ease, background .2s ease; white-space: nowrap;
 }
 .btn:hover { transform: translateY(-2px); }
-.btn--primary { background: var(--green); color: #FCFFF9; box-shadow: 0 10px 24px rgba(111,211,50,.32); }
-.btn--primary:hover { background: var(--green-600); box-shadow: 0 14px 30px rgba(111,211,50,.4); }
+ .btn--primary { background: var(--green); color: #001500; box-shadow: 0 10px 24px rgba(0,195,0,.32); }
+.btn--primary:hover { background: var(--green-600); box-shadow: 0 14px 30px rgba(0,195,0,.4); }
 .btn--ghost { background: #FCFFF9; color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-sm); }
 .btn--ghost:hover { border-color: #cfd6e0; }
 .btn--dark { background: var(--ink); color: #FCFFF9; }
@@ -80,8 +80,8 @@ p { margin: 0 0 1rem; color: var(--muted); }
 .hero::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background:
-    radial-gradient(60% 55% at 82% 8%, rgba(111,211,50,.14), transparent 60%),
-    radial-gradient(50% 50% at 8% 90%, rgba(111,211,50,.08), transparent 60%),
+    radial-gradient(60% 55% at 82% 8%, rgba(0,195,0,.14), transparent 60%),
+    radial-gradient(50% 50% at 8% 90%, rgba(0,195,0,.08), transparent 60%),
     linear-gradient(180deg, #FCFFF9, #FCFFF9);
 }
 .hero__grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 46px; align-items: center; }
@@ -90,7 +90,7 @@ p { margin: 0 0 1rem; color: var(--muted); }
 .hero__meta { display: flex; flex-wrap: wrap; gap: 22px; align-items: center; color: var(--muted); font-size: .9rem; }
 .hero__meta b { color: var(--ink); font-weight: 700; }
 .hero__badge { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 600; color: var(--green-700); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(111,211,50,.16); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(0,195,0,.16); }
 .hero__art { position: relative; }
 .hero__art img { border-radius: 22px; box-shadow: var(--shadow-lg); }
 .hero__float {
@@ -170,7 +170,7 @@ p { margin: 0 0 1rem; color: var(--muted); }
 .quote__stars { color: #f5a623; letter-spacing: 2px; margin-bottom: 12px; font-size: 1rem; }
 .quote p { color: var(--ink-2); font-size: 1rem; }
 .quote__who { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
-.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #FCFFF9; display: grid; place-items: center; font-weight: 700; }
+ .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--green); color: #001500; display: grid; place-items: center; font-weight: 700; }
 .quote__who b { display: block; font-size: .92rem; color: var(--ink); }
 .quote__who span { font-size: .82rem; color: var(--muted); }
 
@@ -238,7 +238,7 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible, button:focus-visible
 .step__n {
   width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
   background: var(--green); color: #FCFFF9; font-weight: 800; font-size: 1.1rem; margin-bottom: 16px;
-  box-shadow: 0 8px 20px rgba(111,211,50,.3);
+  box-shadow: 0 8px 20px rgba(0,195,0,.3);
 }
 .step h3 { margin-bottom: 8px; }
 .step p { margin: 0; font-size: .95rem; }
@@ -281,32 +281,32 @@ a:focus-visible, .btn:focus-visible, summary:focus-visible, button:focus-visible
 
 /* Parrot-green brand polish for shared download and legal surfaces. */
 .btn--primary{background:linear-gradient(120deg,#8AE94B,#63CF35);color:#082713;box-shadow:0 10px 24px rgba(95,190,44,.28)}
-.btn--primary:hover{background:#6BD332;box-shadow:0 14px 30px rgba(95,190,44,.36)}
-.hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(127,227,66,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(38,50,56,.08),transparent 60%),linear-gradient(180deg,#FCFFF9,#fff)}
+.btn--primary:hover{background:#00C300;box-shadow:0 14px 30px rgba(95,190,44,.36)}
+.hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(0,195,0,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(38,50,56,.08),transparent 60%),linear-gradient(180deg,#FCFFF9,#fff)}
 .card__ic,.checklist .tick,.security-list__item .tick{background:var(--green-050);color:var(--green-700)}
-.cta-band{background:radial-gradient(circle at 90% 5%,rgba(142,234,74,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#263238)}
+.cta-band{background:radial-gradient(circle at 90% 5%,rgba(0,195,0,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#263238)}
 .cta-band .btn--ghost{color:#082713}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #68C934;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* Brand token override: shared by download, privacy, terms and account pages. */
 :root{
- --green:#7FE342;--green-600:#6BD332;--green-700:#263238;--green-050:#EAF9D8;
+ --green:#00C300;--green-600:#00C300;--green-700:#172017;--green-050:#E0FFE0;
  --ink:#102319;--ink-2:#263B2D;--muted:#53665A;--line:#DCE9D6;
  --bg:#FCFFF9;--bg-soft:#F4FAEF;
 }
 @media(prefers-color-scheme:dark){
  :root{
-  --green:#82E947;--green-600:#6BD332;--green-700:#A8F47A;--green-050:#1B3420;
+  --green:#82E947;--green-600:#00C300;--green-700:#A8F47A;--green-050:#1B3420;
   --ink:#EFF8EF;--ink-2:#D0E3D1;--muted:#A6BBA8;--line:#263B2D;
   --bg:#08130D;--bg-soft:#102017;
  }
 }
 .btn--primary{background:linear-gradient(120deg,#8AE94B,#63CF35);color:#082713;box-shadow:0 10px 24px rgba(95,190,44,.28)}
-.btn--primary:hover{background:#6BD332;color:#082713;box-shadow:0 14px 30px rgba(95,190,44,.36)}
-.hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(127,227,66,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(38,50,56,.08),transparent 60%),linear-gradient(180deg,#FCFFF9,#fff)}
+.btn--primary:hover{background:#00C300;color:#082713;box-shadow:0 14px 30px rgba(95,190,44,.36)}
+.hero::before{background:radial-gradient(60% 55% at 82% 8%,rgba(0,195,0,.22),transparent 60%),radial-gradient(50% 50% at 8% 90%,rgba(38,50,56,.08),transparent 60%),linear-gradient(180deg,#FCFFF9,#fff)}
 .card__ic,.checklist .tick,.security-list__item .tick{background:var(--green-050);color:var(--green-700)}
-.cta-band{background:radial-gradient(circle at 90% 5%,rgba(142,234,74,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#263238)}
+.cta-band{background:radial-gradient(circle at 90% 5%,rgba(0,195,0,.42),transparent 36%),linear-gradient(125deg,#263238,#263238 62%,#263238)}
 .cta-band .btn--ghost{color:#082713}
 a:focus-visible,.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #68C934;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

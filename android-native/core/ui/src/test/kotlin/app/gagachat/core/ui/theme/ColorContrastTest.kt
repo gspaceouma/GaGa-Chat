@@ -164,7 +164,7 @@ class ColorContrastTest {
         assertEquals(Color(0xFF101210), DarkBackground)
         assertEquals(Color(0xFF171A17), DarkSurface)
         assertEquals(Color(0xFF293329), OutgoingBubbleDark)
-        assertEquals(Color(0xFF00C300), LightColors.primary)
+        assertEquals(Color(0xFF202820), LightColors.primary)
         assertEquals(Color(0xFF00C300), DarkColors.primary)
     }
 

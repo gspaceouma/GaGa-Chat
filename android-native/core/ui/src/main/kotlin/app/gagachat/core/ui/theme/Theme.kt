@@ -86,7 +86,7 @@ data class GagaExtraColors(
     val success: Color,
     val warning: Color,
     val accents: GagaAccents,
-    /** Diagonal iris ramp for primary actions and the selected nav pill. */
+    /** Diagonal GaGa logo-green ramp for primary actions and the selected nav pill. */
     val brandGradientStart: Color,
     val brandGradientEnd: Color,
     /** Three-stop signature ramp, reserved for hero surfaces. */

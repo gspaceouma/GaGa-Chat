@@ -362,7 +362,7 @@ fun IncomingCallRoute(
 // ---- The call surface ------------------------------------------------------
 
 /** Near-black canvas so the video and the controls always read clearly. */
-private val CallBackground = Color(0xFF07120C)
+private val CallBackground = Color(0xFF111111)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -953,7 +953,7 @@ private fun GroupCallTile(
             .fillMaxWidth()
             .aspectRatio(if (pinned) 16f / 9f else 0.80f)
             .clip(RoundedCornerShape(GagaDimens.space16))
-            .background(Color(0xFF14211A))
+            .background(Color(0xFF202020))
             // Tap a tile to pin it; tap the pinned tile to return to the mosaic.
             .clickable { viewModel.togglePin(peer.identity) },
     ) {

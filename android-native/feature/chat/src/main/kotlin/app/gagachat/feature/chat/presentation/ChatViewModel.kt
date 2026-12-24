@@ -1684,7 +1684,7 @@ class ChatViewModel @Inject constructor(
         }
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
-            if (session?.userId != currentUserId) {
+            if (session == null || session.userId != currentUserId) {
                 error.value = "Your session changed. Sign in again before sending."
                 return@launch
             }
@@ -1697,6 +1697,7 @@ class ChatViewModel @Inject constructor(
             )) {
                 is AppResult.Success -> notice.value = "Deal Card added to the chat."
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
+                AppResult.Loading -> notice.value = "Sending Deal Card…"
             }
         }
     }

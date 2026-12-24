@@ -276,8 +276,8 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "people.confirmRemoveFriend",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "PeopleViewModel.confirmRemoveFriend -> PeopleScreen and ChatInfoScreen",
         ),
         SettingsEffect(
             key = "people.contactSync",

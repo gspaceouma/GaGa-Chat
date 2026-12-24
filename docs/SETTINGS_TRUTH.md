@@ -122,7 +122,7 @@ behaviour is real.
 
 ## Current inventory
 
-The registry holds 109 keys. Fourteen are `LIVE`:
+The registry holds 109 keys. Thirteen are `LIVE`:
 
 | Key | Consumer |
 | --- | --- |

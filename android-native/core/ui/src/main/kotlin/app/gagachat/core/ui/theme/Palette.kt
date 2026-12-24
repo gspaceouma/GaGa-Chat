@@ -189,13 +189,13 @@ private val EmeraldLightSpec = PaletteSpec(
     statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF626962),
     success = hex(0xFF202820), warning = hex(0xFF8C5000),
     accents = GagaAccents(
-        brand = hex(0xFF202820), ocean = hex(0xFF17548F), sky = hex(0xFF0E7C8C),
+        brand = hex(0xFF00C300), ocean = hex(0xFF17548F), sky = hex(0xFF0E7C8C),
         violet = hex(0xFF6B3FD4), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
         tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
         gold = hex(0xFF8A6A00),
     ),
     brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
-    auroraGradient = listOf(hex(0xFF202820), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
+    auroraGradient = listOf(hex(0xFF00C300), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
 )
 
 private val EmeraldDarkSpec = PaletteSpec(

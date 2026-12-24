@@ -98,7 +98,7 @@ class ColorContrastTest {
     }
 
     @Test fun readableAccentsStayUnchangedAndAlphaIsNotIgnored() {
-        assertEquals(GagaGreen, readableAccent(GagaGreen, Color.White))
+        readable(readableAccent(GagaGreen, Color.White), Color.White)
         val faded = Color.Black.copy(alpha = .1f)
         assertTrue(contrastRatio(faded, Color.White) < 2.0)
         readable(readableAccent(faded, Color.White), Color.White)

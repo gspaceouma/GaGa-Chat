@@ -200,8 +200,10 @@ fun ActiveCallRoute(
 
     // Once the call has ended cleanly we step off the back stack so the user
     // lands straight back where they started.
-    LaunchedEffect(state.phase, state.error) {
-        if (state.phase == CallPhase.ENDED && state.error == null) onCallFinished()
+    LaunchedEffect(state.phase, state.error, state.isSavingHistory) {
+        if (state.phase == CallPhase.ENDED && state.error == null && !state.isSavingHistory) {
+            onCallFinished()
+        }
     }
 
     BackHandler(enabled = state.phase != CallPhase.IDLE && state.phase != CallPhase.ENDED) {
@@ -309,8 +311,10 @@ fun IncomingCallRoute(
     }
 
     // Declining, the caller hanging up and the ring timing out all land here.
-    LaunchedEffect(state.phase) {
-        if (state.phase == CallPhase.ENDED) onCallFinished()
+    LaunchedEffect(state.phase, state.error, state.isSavingHistory) {
+        if (state.phase == CallPhase.ENDED && state.error == null && !state.isSavingHistory) {
+            onCallFinished()
+        }
     }
 
     BackHandler(enabled = state.phase != CallPhase.ENDED) {

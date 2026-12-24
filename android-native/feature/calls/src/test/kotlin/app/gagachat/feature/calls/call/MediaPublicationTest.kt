@@ -32,7 +32,7 @@ class MediaPublicationTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         try {
             val local = mockk<LocalParticipant>()
-            val room = mockk<Room>()
+            val room = mockk<Room>(relaxed = true)
             every { room.localParticipant } returns local
             coEvery { local.setMicrophoneEnabled(true) } returns true
             coEvery { local.setCameraEnabled(true) } returns false

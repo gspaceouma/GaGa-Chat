@@ -207,12 +207,17 @@ class DefaultCallRepository @Inject constructor(
             // cannot help here because each device mints its own client id.
             val session = callDao.getById(callId)?.toDomain()
             if (session != null && session.isOutgoing) {
-                messageRepository.sendCallEvent(
+                when (messageRepository.sendCallEvent(
                     conversationId = session.conversationId,
                     senderId = session.initiatorId,
                     text = callEventText(session, status, durationMs),
                     clientMessageId = callId,
-                )
+                )) {
+                    is AppResult.Failure -> throw IllegalStateException(
+                        "Call history was saved, but its chat event could not be delivered.",
+                    )
+                    else -> Unit // Success or durable queued delivery.
+                }
             }
         }
 

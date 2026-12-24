@@ -134,7 +134,6 @@ The registry holds 109 keys. Fourteen are `LIVE`:
 | `chats.enterToSend` | `ChatViewModel.enterToSend` |
 | `chats.linkPreviews` | `ChatViewModel.linkPreviewsEnabled` |
 | `chats.disappearingDefault` | `SettingsCenterPreferences.setDisappearingDefault` -> `gaga_save_chat_defaults` |
-| `calls.callWaiting` | `CallViewModel.observeCallPreferences` -> busy rejection for a second incoming call |
 | `calls.lowDataMode` | `CallViewModel.observeCallPreferences` -> `LiveKitCallManager.lowDataMode` |
 | `calls.mirrorSelfView` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen` |
 | `calls.qualityWarnings` | `CallViewModel.observeCallPreferences` -> `ActiveCallScreen.ConnectionQualityPill` |
@@ -142,9 +141,10 @@ The registry holds 109 keys. Fourteen are `LIVE`:
 | `network.wifiOnlyUploads` | `MediaRepository.shouldDeferMediaUpload` |
 | `network.dataSaver` | `MediaRepository.shouldDeferMediaUpload` |
 
-Two keys previously described as live in facade documentation were demoted to
-`PLANNED` during this audit because no production consumer exists:
-`chats.saveToGallery` and `ai.priorityRecommendations`. The documentation was
+Three controls previously described as live were demoted to `PLANNED` because
+there is no complete production consumer: `calls.callWaiting` (second-call busy
+signalling and hold/resume are not implemented), `chats.saveToGallery`, and
+`ai.priorityRecommendations`. The documentation was
 wrong, not the code, and the honest classification is the point of the exercise.
 
 Eight fake action rows that only cleared a preference while showing a success

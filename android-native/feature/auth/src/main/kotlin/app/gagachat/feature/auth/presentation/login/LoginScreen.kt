@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -114,7 +113,7 @@ fun LoginRoute(
                 Spacer(Modifier.height(GagaDimens.space16))
             }
             Spacer(Modifier.height(GagaDimens.space24))
-            GagaBrandHeader(logoSize = 96.dp, tagline = "Chat. Organize. Get things done.")
+            GagaBrandHeader(logoSize = 76.dp, tagline = "Chat. Organize. Get things done.")
             Spacer(Modifier.height(GagaDimens.space32))
 
             Text(
@@ -125,38 +124,14 @@ fun LoginRoute(
             )
             Spacer(Modifier.height(GagaDimens.space4))
             Text(
-                text = "Sign in to continue to GaGa Chat",
+                text = "Use your email and password, or request a secure sign-in link.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(GagaDimens.space24))
 
-            Text(
-                text = "Continue with your phone",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(Modifier.height(GagaDimens.space8))
-            GagaTextField(
-                value = state.phoneNumber,
-                onValueChange = viewModel::onPhoneNumberChange,
-                label = "Phone number with country code",
-                leadingIcon = Icons.Outlined.Phone,
-                keyboardType = KeyboardType.Phone,
-                imeAction = ImeAction.Done,
-                enabled = !state.isSubmitting,
-            )
-            Spacer(Modifier.height(GagaDimens.space8))
-            GagaPrimaryButton(
-                text = "Send SMS verification code",
-                onClick = { viewModel.continueWithPhoneOtp { onNavigateToOtp(it, "phone") } },
-                loading = state.isSubmitting,
-                enabled = state.phoneNumber.isNotBlank(),
-            )
-            Spacer(Modifier.height(GagaDimens.space24))
-            Text(
-                text = "Or sign in with email",
+text = "Or sign in with email",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.fillMaxWidth(),
             )

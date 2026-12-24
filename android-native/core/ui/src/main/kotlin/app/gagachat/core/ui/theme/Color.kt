@@ -5,10 +5,10 @@ import androidx.compose.ui.graphics.Color
 /**
  * GaGa Chat design tokens (design system v4 — "GaGa Logo Green").
  *
- * The v3 identity is a layered, four-palette language. [GagaPalette.EMERALD] is
+ * The current identity is a layered, four-palette language. [GagaPalette.EMERALD] is
  * the default and the identity the app ships with: the exact GaGa logo-green primary, a
- * warm gold secondary and a clear ocean-blue tertiary over soft green-tinted
- * neutrals. Aurora (iris violet), Midnight (cobalt) and Sunset (terracotta)
+ * warm gold secondary and a clear ocean-blue tertiary over neutral
+ * surfaces. Aurora (iris violet), Midnight (cobalt) and Sunset (terracotta)
  * remain first-class alternatives the user can pick in Settings → Appearance.
  *
  * Every value here is the *GaGa Logo Green* baseline. Other palettes resolve through
@@ -47,53 +47,53 @@ val GagaTeal = Color(0xFF0E7C8C)
 val GagaTealDark = Color(0xFF075E6A)
 
 // ---------------------------------------------------------------------------
-// Light neutrals — green-tinted paper, never pure grey
+// Light neutrals — clean neutral paper and cards
 // ---------------------------------------------------------------------------
-val LightBackground = Color(0xFFF7FBF8)
+val LightBackground = Color(0xFFF7F8F7)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFECF4EF)
-val LightOutline = Color(0xFFD3E0D8)
-val LightOutlineStrong = Color(0xFF5E7066)
-val LightOnSurface = Color(0xFF0F1A14)
-val LightOnSurfaceVariant = Color(0xFF3D4C43)
+val LightSurfaceVariant = Color(0xFFF0F2F0)
+val LightOutline = Color(0xFFD7DCD7)
+val LightOutlineStrong = Color(0xFF626962)
+val LightOnSurface = Color(0xFF171A17)
+val LightOnSurfaceVariant = Color(0xFF454A45)
 
 // Light elevation ramp: one monotonic step per surface tier so nested cards
 // stay visually distinct instead of collapsing into a single flat tone.
 val LightSurfaceLowest = Color(0xFFFFFFFF)
-val LightSurfaceLow = Color(0xFFF4FAF6)
-val LightSurfaceContainer = Color(0xFFEFF7F2)
-val LightSurfaceHigh = Color(0xFFEBF4EE)
-val LightSurfaceHighest = Color(0xFFE7F0EA)
+val LightSurfaceLow = Color(0xFFFAFBFA)
+val LightSurfaceContainer = Color(0xFFF2F4F2)
+val LightSurfaceHigh = Color(0xFFECEFEC)
+val LightSurfaceHighest = Color(0xFFE6E9E6)
 
 // ---------------------------------------------------------------------------
-// Dark neutrals — deep forest
+// Dark neutrals — charcoal
 // ---------------------------------------------------------------------------
-val DarkBackground = Color(0xFF08120D)
-val DarkSurface = Color(0xFF0D1812)
-val DarkSurfaceVariant = Color(0xFF22332A)
-val DarkOutline = Color(0xFF34473C)
-val DarkOutlineStrong = Color(0xFF8A9C91)
-val DarkOnSurface = Color(0xFFE1EAE4)
-val DarkOnSurfaceVariant = Color(0xFFBFCFC5)
+val DarkBackground = Color(0xFF101210)
+val DarkSurface = Color(0xFF171A17)
+val DarkSurfaceVariant = Color(0xFF292E29)
+val DarkOutline = Color(0xFF3C423C)
+val DarkOutlineStrong = Color(0xFFAAB2AA)
+val DarkOnSurface = Color(0xFFE8ECE8)
+val DarkOnSurfaceVariant = Color(0xFFC2C9C2)
 
 // Dark elevation ramp: each tier lifts a few percent in luminance so stacked
 // surfaces read as depth rather than as one flat block.
-val DarkSurfaceLowest = Color(0xFF06100B)
-val DarkSurfaceLow = Color(0xFF111E16)
-val DarkSurfaceContainer = Color(0xFF18281E)
-val DarkSurfaceHigh = Color(0xFF202F26)
-val DarkSurfaceHighest = Color(0xFF283A30)
+val DarkSurfaceLowest = Color(0xFF0B0D0B)
+val DarkSurfaceLow = Color(0xFF1D211D)
+val DarkSurfaceContainer = Color(0xFF232823)
+val DarkSurfaceHigh = Color(0xFF2A302A)
+val DarkSurfaceHighest = Color(0xFF323832)
 
 // ---------------------------------------------------------------------------
 // Chat bubbles
 // ---------------------------------------------------------------------------
-// Outgoing bubbles carry a soft emerald wash so the brand hue is present in the
+// Outgoing bubbles carry a soft logo-green wash so the brand hue is present in the
 // busiest surface in the app; incoming bubbles stay neutral for readability.
 // Text pairs are checked against the actual background in ColorContrastTest.
-val OutgoingBubbleLight = Color(0xFFD5F3E2)
-val OutgoingBubbleDark = Color(0xFF1E4A38)
+val OutgoingBubbleLight = Color(0xFFDFF5DF)
+val OutgoingBubbleDark = Color(0xFF293329)
 val IncomingBubbleLight = Color(0xFFFFFFFF)
-val IncomingBubbleDark = Color(0xFF1B2C23)
+val IncomingBubbleDark = Color(0xFF242924)
 
 // ---------------------------------------------------------------------------
 // Status / semantic
@@ -101,7 +101,7 @@ val IncomingBubbleDark = Color(0xFF1B2C23)
 val StatusOnline = Color(0xFF00C300)
 val StatusAway = Color(0xFF8A5A00)
 val StatusBusy = Color(0xFFB3261E)
-val StatusOffline = Color(0xFF5E7066)
+val StatusOffline = Color(0xFF626962)
 val ErrorRed = Color(0xFFB3261E)
 val WarningAmber = Color(0xFFF5A623)
 val SuccessGreen = Color(0xFF00C300)
@@ -146,7 +146,7 @@ val GagaOnGold = Color(0xFF4A2B00)
 // ---------------------------------------------------------------------------
 // Gradients — the v3 signature
 // ---------------------------------------------------------------------------
-// A single diagonal emerald ramp is used for primary actions, the selected
+// A single diagonal logo-green ramp is used for primary actions, the selected
 // navigation pill and brand headers. The aurora ramp is reserved for hero
 // surfaces so it stays special instead of decorating every card.
 val BrandGradientStartLight = Color(0xFF00C300)
@@ -168,7 +168,7 @@ val AuroraGradientEndDark = Color(0xFFF0C24E)
 val MediaLabelScrim = Color.Black.copy(alpha = 0.68f)
 
 // A stable charcoal menu in both themes; white labels stay readable over chat media.
-val ContextMenuSurface = Color(0xFF2A3630)
+val ContextMenuSurface = Color(0xFF2A2D2A)
 val ContextMenuContent = Color(0xFFFFFFFF)
-val ContextMenuSecondary = Color(0xFFD9E2DC)
+val ContextMenuSecondary = Color(0xFFD9DED9)
 val ContextMenuDanger = Color(0xFFFFB4AB)

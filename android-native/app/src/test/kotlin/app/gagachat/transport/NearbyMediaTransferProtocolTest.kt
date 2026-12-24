@@ -38,6 +38,76 @@ class NearbyMediaTransferProtocolTest {
         }.isSuccess)
     }
 
+
+    @Test
+    fun mediaReceiptRoundTripsAndRejectsUnsupportedProtocol() {
+        val receipt = NearbyMediaTransferAck(
+            transferId = UUID.randomUUID().toString(),
+            clientMessageId = "client-message-123",
+            accepted = true,
+        )
+        val encoded = NearbyMediaTransferCodec.encodeAck(receipt)
+        assertEquals(receipt, NearbyMediaTransferCodec.decodeAck(encoded))
+
+        val unsupported = encoded.toString(Charsets.UTF_8)
+            .replace("\"protocolVersion\":1", "\"protocolVersion\":2")
+        assertFalse(runCatching {
+            NearbyMediaTransferCodec.decodeAck(unsupported.toByteArray(Charsets.UTF_8))
+        }.isSuccess)
+    }
+
+    @Test
+    fun mediaReceiptRejectsInvalidIdentityAndOversizedReason() {
+        assertFalse(runCatching {
+            NearbyMediaTransferAck(
+                transferId = "not-a-uuid",
+                clientMessageId = "message",
+                accepted = true,
+            )
+        }.isSuccess)
+        assertFalse(runCatching {
+            NearbyMediaTransferAck(
+                transferId = UUID.randomUUID().toString(),
+                clientMessageId = "message",
+                accepted = false,
+                reason = "x".repeat(NearbyMediaTransferAck.MAX_REASON_CHARS + 1),
+            )
+        }.isSuccess)
+    }
+
+    @Test
+    fun textReceiptRoundTripsAndRejectsUnsupportedProtocol() {
+        val receipt = NearbyMessageAck(
+            clientMessageId = "client-message-123",
+            accepted = true,
+        )
+        val encoded = NearbyMessageAckCodec.encode(receipt)
+        assertEquals(receipt, NearbyMessageAckCodec.decode(encoded))
+
+        val unsupported = encoded.toString(Charsets.UTF_8)
+            .replace("\"protocolVersion\":1", "\"protocolVersion\":2")
+        assertFalse(runCatching {
+            NearbyMessageAckCodec.decode(unsupported.toByteArray(Charsets.UTF_8))
+        }.isSuccess)
+    }
+
+    @Test
+    fun textReceiptRejectsInvalidIdentityAndOversizedReason() {
+        assertFalse(runCatching {
+            NearbyMessageAck(
+                clientMessageId = "",
+                accepted = true,
+            )
+        }.isSuccess)
+        assertFalse(runCatching {
+            NearbyMessageAck(
+                clientMessageId = "message",
+                accepted = false,
+                reason = "x".repeat(NearbyMessageAck.MAX_REASON_CHARS + 1),
+            )
+        }.isSuccess)
+    }
+
     @Test
     fun metadataRejectsUnsupportedMessageType() {
         assertFalse(runCatching { NearbyMediaTransferCodec.encode(envelope(type = "CALL")) }.isSuccess)

@@ -1015,9 +1015,17 @@ class ChatViewModel @Inject constructor(
     /** Loads the bundled packs once; safe to call every time the tray opens. */
     fun loadStickers() {
         if (stickersLoaded) return
-        stickersLoaded = true
         viewModelScope.launch {
-            runCatching { stickerCatalog.packs() }.getOrNull()?.let { _stickerPacks.value = it }
+            try {
+                val packs = stickerCatalog.packs()
+                _stickerPacks.value = packs
+                stickersLoaded = true
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Leave the one-shot guard unset so opening the sticker tray retries.
+                notice.value = "Couldn't load stickers. Try again."
+            }
         }
     }
 

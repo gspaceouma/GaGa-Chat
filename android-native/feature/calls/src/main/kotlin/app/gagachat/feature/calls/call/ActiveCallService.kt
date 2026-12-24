@@ -51,13 +51,13 @@ class ActiveCallService : Service() {
         // process death. A LiveKit Room is process-local, so never resurrect a
         // call notification unless the media room still exists in this process.
         if (intent == null) {
-            if (calls.room == null) {
+            if (!calls.isActive()) {
                 stopSelf(startId)
                 return START_NOT_STICKY
             }
             startedAt = System.currentTimeMillis() - calls.durationSeconds.value * 1_000L
             peerName = calls.peers.value.firstOrNull()?.name
-            isVideo = calls.isCameraEnabled.value
+            isVideo = calls.diagnostics.value.isVideo
         }
         when (intent?.action) {
             ACTION_END -> {

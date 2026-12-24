@@ -44,7 +44,7 @@ object MessengerTokens {
      * assert ordering without a Compose runtime.
      */
     val quickActionGradients: List<List<Color>> = listOf(
-        listOf(Color(0xFF12B76A), Color(0xFF079455)), // attach / plus - emerald
+        listOf(Color(0xFF00C300), Color(0xFF007A00)), // attach / plus - GaGa brand
         listOf(Color(0xFF2E90FA), Color(0xFF1570EF)), // camera - ocean
         listOf(Color(0xFF9E77ED), Color(0xFF7A5AF8)), // photos - violet
         listOf(Color(0xFFEE46BC), Color(0xFFDD2590)), // video - plum
@@ -53,7 +53,7 @@ object MessengerTokens {
 
     /** Wallet action gradients: Receive, Send, QR Pay, Swap. */
     val walletActionGradients: List<List<Color>> = listOf(
-        listOf(Color(0xFF12B76A), Color(0xFF079455)),
+        listOf(Color(0xFF00C300), Color(0xFF007A00)),
         listOf(Color(0xFF2E90FA), Color(0xFF1570EF)),
         listOf(Color(0xFF7A5AF8), Color(0xFF5925DC)),
         listOf(Color(0xFFF79009), Color(0xFFDC6803)),

@@ -168,7 +168,7 @@ val AuroraGradientEndDark = Color(0xFFF0C24E)
 val MediaLabelScrim = Color.Black.copy(alpha = 0.68f)
 
 // A stable charcoal menu in both themes; white labels stay readable over chat media.
-val ContextMenuSurface = Color(0xFF2A2D2A)
+val ContextMenuSurface = Color(0xFF2A2A2A)
 val ContextMenuContent = Color(0xFFFFFFFF)
-val ContextMenuSecondary = Color(0xFFD9DED9)
+val ContextMenuSecondary = Color(0xFFD9D9D9)
 val ContextMenuDanger = Color(0xFFFFB4AB)

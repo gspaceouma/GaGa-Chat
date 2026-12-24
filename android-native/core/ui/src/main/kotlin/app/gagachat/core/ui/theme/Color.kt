@@ -157,7 +157,7 @@ val BrandGradientEndDark = Color(0xFF00C300)
 val AuroraGradientStartLight = Color(0xFF00C300)
 val AuroraGradientMidLight = Color(0xFF0E7C8C)
 val AuroraGradientEndLight = Color(0xFF8A5A00)
-val AuroraGradientStartDark = Color(0xFF7BE0AF)
+val AuroraGradientStartDark = Color(0xFF00C300)
 val AuroraGradientMidDark = Color(0xFF4FD6C6)
 val AuroraGradientEndDark = Color(0xFFF0C24E)
 

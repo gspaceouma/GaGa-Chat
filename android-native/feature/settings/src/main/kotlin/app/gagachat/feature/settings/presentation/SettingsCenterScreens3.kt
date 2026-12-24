@@ -31,7 +31,9 @@ fun ChatsMessagingSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Chats & Messaging", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Chats & Messaging", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -64,7 +66,9 @@ fun CallsSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Calls", onBack = onBack) { padding ->
+    
+    SettingsSaveFeedback(vm)
+GagaScaffold(title = "Calls", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),

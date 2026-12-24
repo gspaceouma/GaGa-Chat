@@ -24,7 +24,7 @@ enum class GagaPalette(
     ),
     EMERALD(
         id = "emerald",
-        label = "GaGa Green",
+        label = "GaGa Logo Green",
         description = "Exact GaGa logo green with neutral charcoal contrast",
     ),
     MIDNIGHT(

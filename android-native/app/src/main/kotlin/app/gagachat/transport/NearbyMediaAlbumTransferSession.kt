@@ -59,7 +59,11 @@ class NearbyMediaAlbumTransferSession(
             }
             NearbyMediaAlbumItem(
                 position = index,
-                transferId = UUID.randomUUID().toString(),
+                // Stable per-message/per-position IDs make a retry of the same
+                // album idempotent at the receiver's Room attachment table.
+                transferId = UUID.nameUUIDFromBytes(
+                    "$allowedConversation:$clientMessageId:$index".toByteArray(Charsets.UTF_8),
+                ).toString(),
                 fileName = NearbyMediaTransferCodec.safeFileName(file.name),
                 mimeType = mime,
                 sizeBytes = file.length(),

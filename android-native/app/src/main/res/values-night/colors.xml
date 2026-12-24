@@ -5,7 +5,7 @@
 
     <!-- Dark-mode window colour. Kept in sync with DarkBackground in
          core/ui/theme/Color.kt so there is no white flash at launch. -->
-    <color name="gaga_window_background">#08120D</color>
+    <color name="gaga_window_background">#101210</color>
     <!-- Exact GaGa logo green is used for the splash in both themes. -->
     <color name="gaga_splash_background">#00C300</color>
 </resources>

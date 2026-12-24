@@ -51,9 +51,31 @@ class CreateGroupViewModel @Inject constructor(
         if (_state.value.isCreating) return
         _state.update { it.copy(isLoadingFriends = true, friendsError = null) }
         viewModelScope.launch {
-            val result = friendsRepository.refresh()
-            _state.update { it.copy(isLoadingFriends = false, friendsError =
-                (result as? AppResult.Failure)?.error?.toUserMessage()) }
+            try {
+                when (val result = friendsRepository.refresh()) {
+                    is AppResult.Success -> _state.update {
+                        it.copy(isLoadingFriends = false, friendsError = null)
+                    }
+                    is AppResult.Failure -> _state.update {
+                        it.copy(isLoadingFriends = false, friendsError = result.error.toUserMessage())
+                    }
+                    AppResult.Loading -> _state.update {
+                        it.copy(
+                            isLoadingFriends = false,
+                            friendsError = "Friends are still loading. Please retry.",
+                        )
+                    }
+                }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(
+                        isLoadingFriends = false,
+                        friendsError = "Could not load friends. Check your connection and retry.",
+                    )
+                }
+            }
         }
     }
 
@@ -79,20 +101,30 @@ class CreateGroupViewModel @Inject constructor(
         }
         _state.update { it.copy(isCreating = true, error = null) }
         viewModelScope.launch {
-            when (val result = groupRepository.createGroup(
-                name = snapshot.name,
-                description = snapshot.description.ifBlank { null },
-                memberIds = snapshot.selectedIds.toList(),
-                circleType = snapshot.circleType,
-            )) {
-                is AppResult.Success -> {
-                    _state.update { it.copy(isCreating = false) }
-                    onCreated(result.data.id)
+            try {
+                when (val result = groupRepository.createGroup(
+                    name = snapshot.name,
+                    description = snapshot.description.ifBlank { null },
+                    memberIds = snapshot.selectedIds.toList(),
+                    circleType = snapshot.circleType,
+                )) {
+                    is AppResult.Success -> {
+                        _state.update { it.copy(isCreating = false) }
+                        onCreated(result.data.id)
+                    }
+                    is AppResult.Failure -> _state.update {
+                        it.copy(isCreating = false, error = result.error.toUserMessage())
+                    }
+                    AppResult.Loading -> _state.update {
+                        it.copy(isCreating = false, error = "Group creation did not complete. Please retry.")
+                    }
                 }
-                is AppResult.Failure -> _state.update {
-                    it.copy(isCreating = false, error = result.error.toUserMessage())
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(isCreating = false, error = "Could not create the group. Check your connection and retry.")
                 }
-                AppResult.Loading -> Unit
             }
         }
     }

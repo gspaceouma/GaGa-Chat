@@ -50,9 +50,8 @@ fun PeopleContactsSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-GagaScaffold(title = "People & Contacts", onBack = onBack) { padding ->
+    GagaScaffold(title = "People & Contacts", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -91,9 +90,8 @@ fun SearchDiscoverySettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-GagaScaffold(title = "Search & Discovery", onBack = onBack) { padding ->
+    GagaScaffold(title = "Search & Discovery", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -126,9 +124,8 @@ fun DailyRoutinesSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-GagaScaffold(title = "Daily Routines", onBack = onBack) { padding ->
+    GagaScaffold(title = "Daily Routines", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -166,9 +163,8 @@ fun AiAssistantSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-GagaScaffold(title = "GaGa AI Assistant", onBack = onBack) { padding ->
+    GagaScaffold(title = "GaGa AI Assistant", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -206,9 +202,8 @@ fun SafeLocationSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-val context = LocalContext.current
+    val context = LocalContext.current
     var locationPermission by remember { mutableStateOf(context.hasLocationPermission()) }
     // Re-check whenever the user comes back from the system permission screen so
     // the status row never lies about what the app can actually access.
@@ -290,9 +285,8 @@ fun MultiDeviceSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-GagaScaffold(title = "Multi-Device & Sync", onBack = onBack) { padding ->
+    GagaScaffold(title = "Multi-Device & Sync", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -323,9 +317,8 @@ fun BackupRestoreSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
+    GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
@@ -362,9 +355,8 @@ fun NetworkPerformanceSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
-    
     SettingsSaveFeedback(vm)
-val context = LocalContext.current
+    val context = LocalContext.current
     GagaScaffold(title = "Network & Performance", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())

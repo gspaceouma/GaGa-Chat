@@ -22,6 +22,7 @@ import app.gagachat.core.database.entity.SyncStateEntity
 import app.gagachat.core.database.mapper.toDomain
 import app.gagachat.core.database.mapper.toEntity
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.DealCardValidator
 import app.gagachat.core.model.MessageStatus
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.network.dto.ChatReadRow
@@ -1483,6 +1484,11 @@ class DefaultMessageRepository @Inject constructor(
      */
     private fun messageMetadata(message: Message): JsonObject? {
         val obj = buildJsonObject {
+            message.dealCard?.let { card ->
+                if (DealCardValidator.validate(card).isEmpty()) {
+                    put("deal_card", reactionsJson.encodeToJsonElement(card))
+                }
+            }
             if (message.type == MessageType.LOCATION) {
                 val lat = message.latitude
                 val lng = message.longitude

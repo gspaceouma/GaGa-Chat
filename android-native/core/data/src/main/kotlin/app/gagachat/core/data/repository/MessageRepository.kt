@@ -30,6 +30,7 @@ import app.gagachat.core.network.dto.EpochMillisSerializer
 import app.gagachat.core.network.dto.MessageInsert
 import app.gagachat.core.network.dto.MessageRow
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.encodeToJsonElement
 import app.gagachat.core.network.error.ErrorMapper
 import app.gagachat.core.network.rest.SupabaseRestApi
 import app.gagachat.sync.outbox.OutboxScheduler

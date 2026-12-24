@@ -47,6 +47,18 @@ class ActiveCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Android may recreate a START_STICKY service with a null intent after
+        // process death. A LiveKit Room is process-local, so never resurrect a
+        // call notification unless the media room still exists in this process.
+        if (intent == null) {
+            if (calls.room == null) {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            startedAt = System.currentTimeMillis() - calls.durationSeconds.value * 1_000L
+            peerName = calls.peers.value.firstOrNull()?.name
+            isVideo = calls.isCameraEnabled.value
+        }
         when (intent?.action) {
             ACTION_END -> {
                 calls.disconnect(initiatedLocally = false)
@@ -66,7 +78,7 @@ class ActiveCallService : Service() {
                     }
                     postNotification()
                 }
-                return START_NOT_STICKY
+                return START_STICKY
             }
         }
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
@@ -102,10 +114,7 @@ class ActiveCallService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        // LiveKit rooms are process-local and cannot be resumed from a sticky
-        // service restart. Do not let Android recreate a notification-only
-        // zombie call after the process (and its media room) has been killed.
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     override fun onDestroy() {

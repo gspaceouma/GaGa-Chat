@@ -113,7 +113,7 @@ fun LoginRoute(
                 Spacer(Modifier.height(GagaDimens.space16))
             }
             Spacer(Modifier.height(GagaDimens.space24))
-            GagaBrandHeader(logoSize = 76.dp, tagline = "Chat. Organize. Get things done.")
+            GagaBrandHeader(logoSize = 76.dp, tagline = "Chat. Call. Share.")
             Spacer(Modifier.height(GagaDimens.space32))
 
             Text(

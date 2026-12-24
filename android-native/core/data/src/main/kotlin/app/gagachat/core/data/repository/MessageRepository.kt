@@ -169,6 +169,8 @@ interface MessageRepository {
         conversationId: String,
         senderId: String,
         text: String,
+        /** Stable call id prevents duplicate CALL_EVENT rows when history save is retried. */
+        clientMessageId: String? = null,
     ): AppResult<Message>
 
     suspend fun retry(localId: String): AppResult<Unit>
@@ -704,8 +706,18 @@ class DefaultMessageRepository @Inject constructor(
         conversationId: String,
         senderId: String,
         text: String,
+        clientMessageId: String?,
     ): AppResult<Message> = withContext(dispatchers.io) {
-        val clientMessageId = idGenerator.newClientMessageId()
+        val stableId = clientMessageId?.takeIf { it.isNotBlank() } ?: idGenerator.newClientMessageId()
+        val existing = messageDao.getByLocalId(stableId)
+        if (existing != null) {
+            val existingMessage = existing.toDomain()
+            if (existing.status == MessageStatus.SENT.name || existing.serverMessageId != null) {
+                return@withContext AppResult.Success(existingMessage)
+            }
+            return@withContext dispatchOrQueue(existingMessage)
+        }
+        val clientMessageId = stableId
         val now = timeProvider.nowMillis()
         val pending = Message(
             localId = clientMessageId,

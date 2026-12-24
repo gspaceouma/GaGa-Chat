@@ -255,15 +255,32 @@ class GroupInfoViewModel @Inject constructor(
         viewModelScope.launch {
             val url = withContext(dispatchers.io) {
                 runCatching {
-                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-                    val extension = when {
-                        mime.contains("png") -> "png"
-                        mime.contains("webp") -> "webp"
-                        mime.contains("gif") -> "gif"
-                        else -> "jpg"
+                    val mime = context.contentResolver.getType(uri)
+                        ?.substringBefore(';')
+                        ?.trim()
+                        ?.lowercase()
+                        ?: error("The selected file type could not be verified")
+                    val extension = GroupAvatarUploadPolicy.extensionFor(mime)
+                        ?: error("Choose a JPG, PNG, WEBP or GIF image")
+                    val maxBytes = GroupAvatarUploadPolicy.MAX_BYTES
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count.toLong()
+                            require(total <= maxBytes.toLong()) {
+                                "Group photo must be 8 MB or smaller"
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    } ?: error("Could not read the selected image")
+                    require(GroupAvatarUploadPolicy.isValidSize(bytes.size)) {
+                        "Group photo must be between 1 byte and 8 MB"
                     }
-                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: error("Could not read the selected image")
                     storageApi.uploadToBucket(
                         bucket = "avatars",
                         objectPath = "$uid/group-$groupId.$extension",
@@ -275,7 +292,7 @@ class GroupInfoViewModel @Inject constructor(
             _action.update {
                 it.copy(
                     isUploadingAvatar = false,
-                    errorMessage = if (url == null) "Could not upload photo. Please try again." else null,
+                    errorMessage = if (url == null) "Could not upload photo. Use a JPG, PNG, WEBP or GIF image no larger than 8 MB, then retry." else null,
                 )
             }
             if (url != null) onUploaded(url)

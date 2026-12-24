@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
  *
  * The palette only changes colour — never layout, spacing or component
  * structure — so every screen keeps its existing composition while the whole
- * app re-tints. [EMERALD] is the default and the identity the app ships with.
+ * app re-tints. [EMERALD] is a legacy preference ID retained for compatibility; the UI labels it GaGa Logo Green.
  */
 enum class GagaPalette(
     val id: String,
@@ -25,7 +25,7 @@ enum class GagaPalette(
     EMERALD(
         id = "emerald",
         label = "GaGa Logo Green",
-        description = "Exact GaGa logo green with neutral charcoal contrast",
+        description = "Exact GaGa logo green with neutral charcoal surfaces",
     ),
     MIDNIGHT(
         id = "midnight",
@@ -165,9 +165,42 @@ private val AuroraDarkSpec = PaletteSpec(
     auroraGradient = listOf(AuroraGradientStartDark, AuroraGradientMidDark, AuroraGradientEndDark),
 )
 
+private val EmeraldLightSpec = PaletteSpec(
+    primary = hex(0xFF202820), onPrimary = hex(0xFFFFFFFF),
+    primaryContainer = hex(0xFFE0FFE0), onPrimaryContainer = hex(0xFF171717),
+    secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
+    secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
+    tertiary = hex(0xFF17548F), onTertiary = hex(0xFFFFFFFF),
+    tertiaryContainer = hex(0xFFD6E7FF), onTertiaryContainer = hex(0xFF001B3A),
+    background = hex(0xFFF7F8F7), onBackground = hex(0xFF171717),
+    surface = hex(0xFFFFFFFF), onSurface = hex(0xFF171717),
+    surfaceVariant = hex(0xFFF0F2F0), onSurfaceVariant = hex(0xFF454A45),
+    outline = hex(0xFF626962), outlineVariant = hex(0xFFD7DCD7),
+    surfaceContainerLowest = hex(0xFFFFFFFF), surfaceContainerLow = hex(0xFFFAFBFA),
+    surfaceContainer = hex(0xFFF2F4F2), surfaceContainerHigh = hex(0xFFECEFEC),
+    surfaceContainerHighest = hex(0xFFE6E9E6),
+    error = hex(0xFFB3261E), onError = hex(0xFFFFFFFF),
+    errorContainer = hex(0xFFF9DEDC), onErrorContainer = hex(0xFF410E0B),
+    inverseSurface = hex(0xFF242424), inverseOnSurface = hex(0xFFE8E8E8),
+    inversePrimary = hex(0xFF00C300),
+    outgoingBubble = hex(0xFFDFF5DF), onOutgoingBubble = hex(0xFF171717),
+    incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF171717),
+    statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
+    statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF626962),
+    success = hex(0xFF202820), warning = hex(0xFF8C5000),
+    accents = GagaAccents(
+        brand = hex(0xFF202820), ocean = hex(0xFF17548F), sky = hex(0xFF0E7C8C),
+        violet = hex(0xFF6B3FD4), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
+        tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
+        gold = hex(0xFF8A6A00),
+    ),
+    brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
+    auroraGradient = listOf(hex(0xFF202820), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
+)
+
 private val EmeraldDarkSpec = PaletteSpec(
-    primary = hex(0xFF00C300), onPrimary = hex(0xFF001500),
-    primaryContainer = hex(0xFF202820), onPrimaryContainer = hex(0xFFE0FFE0),
+    primary = hex(0xFF00C300), onPrimary = hex(0xFF171717),
+    primaryContainer = hex(0xFF202020), onPrimaryContainer = hex(0xFFE8E8E8),
     secondary = hex(0xFFF0C24E), onSecondary = hex(0xFF3F2E00),
     secondaryContainer = hex(0xFF5A4400), onSecondaryContainer = hex(0xFFFFE08A),
     tertiary = hex(0xFF9CCBFF), onTertiary = hex(0xFF003258),
@@ -196,41 +229,6 @@ private val EmeraldDarkSpec = PaletteSpec(
     ),
     brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
     auroraGradient = listOf(hex(0xFF00C300), hex(0xFF4FD6C6), hex(0xFFF0C24E)),
-)
-
-private val EmeraldLightSpec = PaletteSpec(
-    // The exact logo green is the brand accent; neutral charcoal is used for
-    // readable text and icon foregrounds on bright or pale surfaces.
-    primary = hex(0xFF202820), onPrimary = hex(0xFFFFFFFF),
-    primaryContainer = hex(0xFFE0FFE0), onPrimaryContainer = hex(0xFF171717),
-    secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
-    secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
-    tertiary = hex(0xFF17548F), onTertiary = hex(0xFFFFFFFF),
-    tertiaryContainer = hex(0xFFD6E7FF), onTertiaryContainer = hex(0xFF001B3A),
-    background = hex(0xFFF7F8F7), onBackground = hex(0xFF171717),
-    surface = hex(0xFFFFFFFF), onSurface = hex(0xFF171717),
-    surfaceVariant = hex(0xFFF0F2F0), onSurfaceVariant = hex(0xFF454A45),
-    outline = hex(0xFF626962), outlineVariant = hex(0xFFD7DCD7),
-    surfaceContainerLowest = hex(0xFFFFFFFF), surfaceContainerLow = hex(0xFFFAFBFA),
-    surfaceContainer = hex(0xFFF2F4F2), surfaceContainerHigh = hex(0xFFECEFEC),
-    surfaceContainerHighest = hex(0xFFE6E9E6),
-    error = hex(0xFFB3261E), onError = hex(0xFFFFFFFF),
-    errorContainer = hex(0xFFF9DEDC), onErrorContainer = hex(0xFF410E0B),
-    inverseSurface = hex(0xFF242424), inverseOnSurface = hex(0xFFE8E8E8),
-    inversePrimary = hex(0xFF00C300),
-    outgoingBubble = hex(0xFFDFF5DF), onOutgoingBubble = hex(0xFF171717),
-    incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF171717),
-    statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
-    statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF626962),
-    success = hex(0xFF202820), warning = hex(0xFF8C5000),
-    accents = GagaAccents(
-        brand = hex(0xFF00C300), ocean = hex(0xFF1B5FA8), sky = hex(0xFF0E7C8C),
-        violet = hex(0xFF6B3FD4), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
-        tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
-        gold = hex(0xFF8A6A00),
-    ),
-    brandGradientStart = hex(0xFF00C300), brandGradientEnd = hex(0xFF00C300),
-    auroraGradient = listOf(hex(0xFF00C300), hex(0xFF0E7C8C), hex(0xFF8A5A00)),
 )
 
 private val MidnightLightSpec = PaletteSpec(
@@ -322,178 +320,6 @@ private val SunsetLightSpec = PaletteSpec(
     statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
     statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF7A665B),
     success = hex(0xFF202820), warning = hex(0xFF8C5000),
-    accents = GagaAccents(
-        brand = hex(0xFFB23A0F), ocean = hex(0xFF1B5FA8), sky = hex(0xFF0E7C8C),
-        violet = hex(0xFF7A3F8F), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),
-        tangerine = hex(0xFFB45309), rose = hex(0xFFB3261E), slate = hex(0xFF3E5A6B),
-        gold = hex(0xFF8A6A00),
-    ),
-    brandGradientStart = hex(0xFFD4551F), brandGradientEnd = hex(0xFF8E2A08),
-    auroraGradient = listOf(hex(0xFFB23A0F), hex(0xFF8A5A00), hex(0xFF7A3F8F)),
-)
-
-private val SunsetDarkSpec = PaletteSpec(
-    primary = hex(0xFFFFB59B), onPrimary = hex(0xFF5A1A00),
-    primaryContainer = hex(0xFF7E2B0A), onPrimaryContainer = hex(0xFFFFDBCC),
-    secondary = hex(0xFFF0C24E), onSecondary = hex(0xFF3F2E00),
-    secondaryContainer = hex(0xFF5A4400), onSecondaryContainer = hex(0xFFFFE08A),
-    tertiary = hex(0xFFE3B8F5), onTertiary = hex(0xFF4A1C5E),
-    tertiaryContainer = hex(0xFF63307A), onTertiaryContainer = hex(0xFFF4DBFF),
-    background = hex(0xFF140B08), onBackground = hex(0xFFF0E2DB),
-    surface = hex(0xFF1A100C), onSurface = hex(0xFFF0E2DB),
-    surfaceVariant = hex(0xFF32231D), onSurfaceVariant = hex(0xFFD6C3B9),
-    outline = hex(0xFFA08A7E), outlineVariant = hex(0xFF4A382F),
-    surfaceContainerLowest = hex(0xFF100805), surfaceContainerLow = hex(0xFF1A100C),
-    surfaceContainer = hex(0xFF21150F), surfaceContainerHigh = hex(0xFF2B1D16),
-    surfaceContainerHighest = hex(0xFF3A2A22),
-    error = hex(0xFFFFB4AB), onError = hex(0xFF690005),
-    errorContainer = hex(0xFF93000A), onErrorContainer = hex(0xFFFFDAD6),
-    inverseSurface = hex(0xFFF0E2DB), inverseOnSurface = hex(0xFF2E1D16),
-    inversePrimary = hex(0xFFB23A0F),
-    outgoingBubble = hex(0xFF5A2A18), onOutgoingBubble = hex(0xFFF0E2DB),
-    incomingBubble = hex(0xFF2A1B15), onIncomingBubble = hex(0xFFF0E2DB),
-    statusOnline = hex(0xFF00C300), statusAway = hex(0xFFFFCE84),
-    statusBusy = hex(0xFFFFB4AB), statusOffline = hex(0xFFD6C3B9),
-    success = hex(0xFF00C300), warning = hex(0xFFFFCE84),
-    accents = GagaAccents(
-        brand = hex(0xFFFFB59B), ocean = hex(0xFF9CCBFF), sky = hex(0xFF7FD8E6),
-        violet = hex(0xFFE3B8F5), plum = hex(0xFFF2A6D8), amber = hex(0xFFFFCE84),
-        tangerine = hex(0xFFFFB27A), rose = hex(0xFFFFB4AB), slate = hex(0xFFA9C3D2),
-        gold = hex(0xFFF5D27A),
-    ),
-    brandGradientStart = hex(0xFFFFC7B3), brandGradientEnd = hex(0xFFD4682F),
-    auroraGradient = listOf(hex(0xFFFFB59B), hex(0xFFF0C24E), hex(0xFFE3B8F5)),
-)
-
-internal fun specFor(palette: GagaPalette, dark: Boolean): PaletteSpec = when (palette) {
-    GagaPalette.AURORA -> if (dark) AuroraDarkSpec else AuroraLightSpec
-    GagaPalette.EMERALD -> if (dark) EmeraldDarkSpec else EmeraldLightSpec
-    GagaPalette.MIDNIGHT -> if (dark) MidnightDarkSpec else MidnightLightSpec
-    GagaPalette.SUNSET -> if (dark) SunsetDarkSpec else SunsetLightSpec
-}
-
-internal fun colorSchemeFor(palette: GagaPalette, dark: Boolean): ColorScheme {
-    val s = specFor(palette, dark)
-    val scheme = if (dark) {
-        darkColorScheme(
-            primary = s.primary, onPrimary = s.onPrimary,
-            primaryContainer = s.primaryContainer, onPrimaryContainer = s.onPrimaryContainer,
-            secondary = s.secondary, onSecondary = s.onSecondary,
-            secondaryContainer = s.secondaryContainer, onSecondaryContainer = s.onSecondaryContainer,
-            tertiary = s.tertiary, onTertiary = s.onTertiary,
-            tertiaryContainer = s.tertiaryContainer, onTertiaryContainer = s.onTertiaryContainer,
-            background = s.background, onBackground = s.onBackground,
-            surface = s.surface, onSurface = s.onSurface,
-            surfaceVariant = s.surfaceVariant, onSurfaceVariant = s.onSurfaceVariant,
-            outline = s.outline, outlineVariant = s.outlineVariant,
-            surfaceTint = s.primary,
-            inverseSurface = s.inverseSurface, inverseOnSurface = s.inverseOnSurface,
-            inversePrimary = s.inversePrimary,
-            error = s.error, onError = s.onError,
-            errorContainer = s.errorContainer, onErrorContainer = s.onErrorContainer,
-        )
-    } else {
-        lightColorScheme(
-            primary = s.primary, onPrimary = s.onPrimary,
-            primaryContainer = s.primaryContainer, onPrimaryContainer = s.onPrimaryContainer,
-            secondary = s.secondary, onSecondary = s.onSecondary,
-            secondaryContainer = s.secondaryContainer, onSecondaryContainer = s.onSecondaryContainer,
-            tertiary = s.tertiary, onTertiary = s.onTertiary,
-            tertiaryContainer = s.tertiaryContainer, onTertiaryContainer = s.onTertiaryContainer,
-            background = s.background, onBackground = s.onBackground,
-            surface = s.surface, onSurface = s.onSurface,
-            surfaceVariant = s.surfaceVariant, onSurfaceVariant = s.onSurfaceVariant,
-            outline = s.outline, outlineVariant = s.outlineVariant,
-            surfaceTint = s.primary,
-            inverseSurface = s.inverseSurface, inverseOnSurface = s.inverseOnSurface,
-            inversePrimary = s.inversePrimary,
-            error = s.error, onError = s.onError,
-            errorContainer = s.errorContainer, onErrorContainer = s.onErrorContainer,
-        )
-    }
-    return scheme.copy(
-        surfaceContainerLowest = s.surfaceContainerLowest,
-        surfaceContainerLow = s.surfaceContainerLow,
-        surfaceContainer = s.surfaceContainer,
-        surfaceContainerHigh = s.surfaceContainerHigh,
-        surfaceContainerHighest = s.surfaceContainerHighest,
-    )
-}
-
-internal fun extraColorsFor(palette: GagaPalette, dark: Boolean): GagaExtraColors {
-    val s = specFor(palette, dark)
-    return GagaExtraColors(
-        outgoingBubble = s.outgoingBubble,
-        incomingBubble = s.incomingBubble,
-        onOutgoingBubble = s.onOutgoingBubble,
-        onIncomingBubble = s.onIncomingBubble,
-        statusOnline = s.statusOnline,
-        statusAway = s.statusAway,
-        statusBusy = s.statusBusy,
-        statusOffline = s.statusOffline,
-        success = s.success,
-        warning = s.warning,
-        accents = s.accents,
-        brandGradientStart = s.brandGradientStart,
-        brandGradientEnd = s.brandGradientEnd,
-        auroraGradient = s.auroraGradient,
-    )
-}private val MidnightDarkSpec = PaletteSpec(
-    primary = hex(0xFFA9C4FF), onPrimary = hex(0xFF002B75),
-    primaryContainer = hex(0xFF163A9E), onPrimaryContainer = hex(0xFFDCE4FF),
-    secondary = hex(0xFF6FD4D9), onSecondary = hex(0xFF00373A),
-    secondaryContainer = hex(0xFF005055), onSecondaryContainer = hex(0xFFB8ECEF),
-    tertiary = hex(0xFFD9B8FF), onTertiary = hex(0xFF431C63),
-    tertiaryContainer = hex(0xFF5A2D7E), onTertiaryContainer = hex(0xFFF0DBFF),
-    background = hex(0xFF070B14), onBackground = hex(0xFFDEE4F2),
-    surface = hex(0xFF0C111C), onSurface = hex(0xFFDEE4F2),
-    surfaceVariant = hex(0xFF1E2637), onSurfaceVariant = hex(0xFFBCC6DA),
-    outline = hex(0xFF8792A8), outlineVariant = hex(0xFF2E394D),
-    surfaceContainerLowest = hex(0xFF050810), surfaceContainerLow = hex(0xFF0F1521),
-    surfaceContainer = hex(0xFF151C2B), surfaceContainerHigh = hex(0xFF1C2434),
-    surfaceContainerHighest = hex(0xFF242D40),
-    error = hex(0xFFFFB4AB), onError = hex(0xFF690005),
-    errorContainer = hex(0xFF93000A), onErrorContainer = hex(0xFFFFDAD6),
-    inverseSurface = hex(0xFFDEE4F2), inverseOnSurface = hex(0xFF1B2233),
-    inversePrimary = hex(0xFF1D4ED8),
-    outgoingBubble = hex(0xFF243A6E), onOutgoingBubble = hex(0xFFDEE4F2),
-    incomingBubble = hex(0xFF19202E), onIncomingBubble = hex(0xFFDEE4F2),
-    statusOnline = hex(0xFF00C300), statusAway = hex(0xFFFFCE84),
-    statusBusy = hex(0xFFFFB4AB), statusOffline = hex(0xFFBCC6DA),
-    success = hex(0xFF00C300), warning = hex(0xFFFFCE84),
-    accents = GagaAccents(
-        brand = hex(0xFFA9C4FF), ocean = hex(0xFF8CC4FF), sky = hex(0xFF7FD8E6),
-        violet = hex(0xFFD9B8FF), plum = hex(0xFFF2A6D8), amber = hex(0xFFFFCE84),
-        tangerine = hex(0xFFFFB27A), rose = hex(0xFFFFB4AB), slate = hex(0xFFA9C3D2),
-        gold = hex(0xFFF5D27A),
-    ),
-    brandGradientStart = hex(0xFFC0D4FF), brandGradientEnd = hex(0xFF5B8AF0),
-    auroraGradient = listOf(hex(0xFFA9C4FF), hex(0xFF6FD4D9), hex(0xFFD9B8FF)),
-)
-
-private val SunsetLightSpec = PaletteSpec(
-    primary = hex(0xFFB23A0F), onPrimary = hex(0xFFFFFFFF),
-    primaryContainer = hex(0xFFFFDBCC), onPrimaryContainer = hex(0xFF3A0C00),
-    secondary = hex(0xFF8A5A00), onSecondary = hex(0xFFFFFFFF),
-    secondaryContainer = hex(0xFFFFEBC2), onSecondaryContainer = hex(0xFF2C1A00),
-    tertiary = hex(0xFF7A3F8F), onTertiary = hex(0xFFFFFFFF),
-    tertiaryContainer = hex(0xFFF4DBFF), onTertiaryContainer = hex(0xFF2E0A3A),
-    background = hex(0xFFFFFBF8), onBackground = hex(0xFF1F120D),
-    surface = hex(0xFFFFFFFF), onSurface = hex(0xFF1F120D),
-    surfaceVariant = hex(0xFFF7EEE9), onSurfaceVariant = hex(0xFF55433A),
-    outline = hex(0xFF7A665B), outlineVariant = hex(0xFFE4D5CC),
-    surfaceContainerLowest = hex(0xFFFFFFFF), surfaceContainerLow = hex(0xFFFDF7F3),
-    surfaceContainer = hex(0xFFFAF3EE), surfaceContainerHigh = hex(0xFFF6EDE7),
-    surfaceContainerHighest = hex(0xFFF2E8E2),
-    error = hex(0xFFB3261E), onError = hex(0xFFFFFFFF),
-    errorContainer = hex(0xFFF9DEDC), onErrorContainer = hex(0xFF410E0B),
-    inverseSurface = hex(0xFF2E1D16), inverseOnSurface = hex(0xFFFBEFE9),
-    inversePrimary = hex(0xFFFFB59B),
-    outgoingBubble = hex(0xFFFFDFD2), onOutgoingBubble = hex(0xFF3D1405),
-    incomingBubble = hex(0xFFFFFFFF), onIncomingBubble = hex(0xFF1F120D),
-    statusOnline = hex(0xFF00C300), statusAway = hex(0xFF8A5A00),
-    statusBusy = hex(0xFFB3261E), statusOffline = hex(0xFF7A665B),
-    success = hex(0xFF00C300), warning = hex(0xFF8C5000),
     accents = GagaAccents(
         brand = hex(0xFFB23A0F), ocean = hex(0xFF1B5FA8), sky = hex(0xFF0E7C8C),
         violet = hex(0xFF7A3F8F), plum = hex(0xFFA63A87), amber = hex(0xFF8A6200),

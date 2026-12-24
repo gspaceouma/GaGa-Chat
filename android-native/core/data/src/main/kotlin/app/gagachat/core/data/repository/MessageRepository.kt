@@ -560,11 +560,34 @@ class DefaultMessageRepository @Inject constructor(
             val existing = messageDao.getByClientMessageId(clientMessageId)
             if (existing != null) {
                 if (existing.conversationId != conversationId || existing.senderId != senderId ||
-                    existing.toDomain().type != messageType || existing.localMediaPath.isNullOrBlank()
+                    existing.toDomain().type != messageType || existing.localMediaPath.isNullOrBlank() ||
+                    existing.mediaSize != size || !existing.mediaMime.equals(mime, ignoreCase = true)
                 ) {
                     return@withContext AppResult.Failure(AppError.Validation("Nearby media ID conflicts with an existing message."))
                 }
-                return@withContext AppResult.Success(existing.toDomain())
+                val existingFile = java.io.File(existing.localMediaPath!!)
+                if (existingFile.isFile && existingFile.canRead() && existingFile.length() == size) {
+                    return@withContext AppResult.Success(existing.toDomain())
+                }
+                // A previous receive may have committed the message row just
+                // before the process/storage interruption removed its file.
+                // Reuse the same client ID and repair the local path instead of
+                // treating the retry as a successful delivery with broken media.
+                messageDao.updateNearbyMedia(
+                    localId = existing.localId,
+                    localPath = file.absolutePath,
+                    mime = mime,
+                    size = size,
+                    durationMs = durationMs,
+                )
+                return@withContext AppResult.Success(
+                    existing.toDomain().copy(
+                        localMediaPath = file.absolutePath,
+                        mediaMime = mime,
+                        mediaSize = size,
+                        mediaDurationMs = durationMs,
+                    ),
+                )
             }
 
             val now = timeProvider.nowMillis()

@@ -85,8 +85,15 @@ Deno.serve(async req => {
         method: "PATCH", body: JSON.stringify({ push_token: null }),
       }); },
     });
-    if (!result.success) console.warn("FCM_DELIVERY_FAILED", result.errors.join(","));
-    return json({ ...result, project_id: project }, result.success ? 200 : 502);
+    if (result.failed > 0) {
+      console.warn(
+        result.retryable ? "FCM_DELIVERY_FAILED" : "FCM_DELIVERY_PARTIAL_OR_STALE",
+        result.errors.join(","),
+      );
+    }
+    // A partial send must not trigger caller retries: accepted devices would
+    // receive duplicates. Only a wholly failed, non-terminal batch is retryable.
+    return json({ ...result, project_id: project }, result.retryable ? 502 : 200);
   } catch (error) {
     const code = error instanceof Error && ["FCM_NOT_CONFIGURED", "FCM_AUTH_FAILED", "TOKEN_QUERY_FAILED"].includes(error.message)
       ? error.message : "PUSH_SERVICE_UNAVAILABLE";

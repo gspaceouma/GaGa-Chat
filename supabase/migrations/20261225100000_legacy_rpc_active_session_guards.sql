@@ -15,6 +15,7 @@ begin
     from (values
       ('public.clear_chat(text)'),
       ('public.get_my_profile()'),
+      ('public.virtual_card_enabled()'),
       ('public.create_topup_intent(numeric,text,text,text)'),
       ('public.wallet_convert(numeric,text,text)'),
       ('public.wallet_spend_coins(numeric,text)'),
@@ -33,13 +34,25 @@ begin
      where p.oid = v_target.function_signature::oid;
 
     if v_language = 'sql' then
-      -- SQL-language profile lookup: preserve its projection and own-row filter.
-      v_updated := regexp_replace(
-        v_definition,
-        '(?i)WHERE u\.id = auth\.uid\(\);',
-        'WHERE u.id = auth.uid() AND gaga_private.session_active();',
-        'g'
-      );
+      if v_target.function_signature = 'public.get_my_profile()'::regprocedure then
+        -- Preserve the profile projection and own-row filter.
+        v_updated := regexp_replace(
+          v_definition,
+          '(?i)WHERE u\\.id = auth\\.uid\\(\\);',
+          'WHERE u.id = auth.uid() AND gaga_private.session_active();',
+          'g'
+        );
+      elsif v_target.function_signature = 'public.virtual_card_enabled()'::regprocedure then
+        -- Keep trusted server-role reads available; user JWTs require a live session.
+        v_updated := regexp_replace(
+          v_definition,
+          '(?i)WHERE flag = ''virtual_card''',
+          'WHERE flag = ''virtual_card'' AND (auth.role() = ''service_role'' OR gaga_private.session_active())',
+          'g'
+        );
+      else
+        raise exception 'No SQL guard transformation defined for %', v_target.function_signature;
+      end if;
     else
       -- PL/pgSQL: insert after BEGIN, including functions with DECLARE blocks.
       v_updated := regexp_replace(
@@ -68,6 +81,7 @@ begin
   foreach v_signature in array array[
     'public.clear_chat(text)'::regprocedure,
     'public.get_my_profile()'::regprocedure,
+    'public.virtual_card_enabled()'::regprocedure,
     'public.create_topup_intent(numeric,text,text,text)'::regprocedure,
     'public.wallet_convert(numeric,text,text)'::regprocedure,
     'public.wallet_spend_coins(numeric,text)'::regprocedure,

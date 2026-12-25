@@ -53,11 +53,11 @@ class NotificationReplyReceiver : BroadcastReceiver() {
                         )
                         // The reply is now in the local outbox; drop the stale
                         // notification so the user is not shown it again.
-                        NotificationHelper.cancel(context, conversationId.hashCode())
+                        NotificationHelper.cancelConversation(context, conversationId)
                     }
                     ACTION_MARK_READ -> {
                         messages.markRead(conversationId, userId)
-                        NotificationHelper.cancel(context, conversationId.hashCode())
+                        NotificationHelper.cancelConversation(context, conversationId)
                     }
                 }
             } finally {

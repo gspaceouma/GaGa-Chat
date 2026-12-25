@@ -1006,10 +1006,13 @@ private fun GroupCallTile(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
-            LaunchedEffect(renderer.value, peer.videoTrackReady) {
+            LaunchedEffect(renderer.value, peer.identity, peer.videoTrackReady) {
                 val view = renderer.value ?: return@LaunchedEffect
                 viewModel.initVideoRenderer(view)
-                viewModel.attachRemoteVideo(view, peer.identity)
+                viewModel.detachRenderer(view)
+                if (peer.videoTrackReady && peer.isCameraEnabled) {
+                    viewModel.attachRemoteVideo(view, peer.identity)
+                }
             }
         } else {
             Column(
@@ -1094,11 +1097,12 @@ private fun GroupCallTile(
         }
     }
 
-    DisposableEffect(peer.identity) {
+    DisposableEffect(peer.identity, peer.videoTrackReady) {
         onDispose {
             renderer.value?.let { view ->
                 viewModel.detachRenderer(view)
                 runCatching { view.release() }
+                renderer.value = null
             }
         }
     }
@@ -1128,10 +1132,13 @@ private fun RemoteVideoSurface(
 
     // Keyed on the renderer instance so the attach happens as soon as the view
     // exists, and again whenever the peer or their camera track changes.
-    LaunchedEffect(renderer.value, state.callLaunched, peer?.identity, peer?.isCameraEnabled, peer?.videoTrackReady) {
+    LaunchedEffect(renderer.value, state.callLaunched, peer?.identity, peer?.isCameraEnabled, peer?.videoTrackReady, visible) {
         val view = renderer.value ?: return@LaunchedEffect
         viewModel.initVideoRenderer(view)
-        peer?.identity?.let { identity -> viewModel.attachRemoteVideo(view, identity) }
+        viewModel.detachRenderer(view)
+        if (visible && peer?.isCameraEnabled == true && peer.videoTrackReady) {
+            peer.identity.let { identity -> viewModel.attachRemoteVideo(view, identity) }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -1200,6 +1207,7 @@ private fun LocalVideoPreview(
     LaunchedEffect(renderer.value, state.callLaunched, state.isVideoEnabled) {
         val view = renderer.value ?: return@LaunchedEffect
         viewModel.initVideoRenderer(view)
+        viewModel.detachRenderer(view)
         if (state.isVideoEnabled) viewModel.attachLocalVideo(view)
     }
 

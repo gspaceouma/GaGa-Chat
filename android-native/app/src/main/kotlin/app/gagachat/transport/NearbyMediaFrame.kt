@@ -45,10 +45,16 @@ object NearbyMediaFrame {
 
     data class MediaChunk(val transferId: String, val index: Int, val bytes: ByteArray)
 
-    fun manifest(fileName: String, mimeType: String, sizeBytes: Long, sha256: ByteArray): MediaManifest {
+    fun manifest(
+        fileName: String,
+        mimeType: String,
+        sizeBytes: Long,
+        sha256: ByteArray,
+        transferId: String = UUID.randomUUID().toString(),
+    ): MediaManifest {
         require(sizeBytes in 1..MAX_MEDIA_BYTES)
         val count = ((sizeBytes + CHUNK_BYTES - 1) / CHUNK_BYTES).toInt()
-        return MediaManifest(UUID.randomUUID().toString(), fileName, mimeType, sizeBytes, count, sha256.copyOf())
+        return MediaManifest(transferId, fileName, mimeType, sizeBytes, count, sha256.copyOf())
     }
 
     fun encodeManifest(value: MediaManifest): ByteArray {

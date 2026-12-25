@@ -94,7 +94,23 @@ export async function sendBatch(options: {
       }
     } catch { errors.push("FCM_TRANSPORT_FAILED"); }
   }
-  return { success: errors.length === 0, sent: options.dryRun ? 0 : accepted,
-    validated: options.dryRun ? accepted : 0, failed: errors.length,
-    errors: [...new Set(errors)], dry_run: options.dryRun };
+  const uniqueErrors = [...new Set(errors)];
+  // An accepted device has already received the push; returning a retryable
+  // HTTP error would resend to that device and create duplicate notifications.
+  // UNREGISTERED is also terminal: the corresponding device token was cleared.
+  const onlyPermanentTokenErrors = uniqueErrors.length > 0
+    && uniqueErrors.every(code => code === "UNREGISTERED");
+  const partial = accepted > 0 && errors.length > 0;
+  const retryable = accepted === 0 && errors.some(code => code !== "UNREGISTERED");
+  const success = errors.length === 0 || accepted > 0 || onlyPermanentTokenErrors;
+  return {
+    success,
+    sent: options.dryRun ? 0 : accepted,
+    validated: options.dryRun ? accepted : 0,
+    failed: errors.length,
+    errors: uniqueErrors,
+    partial,
+    retryable,
+    dry_run: options.dryRun,
+  };
 }

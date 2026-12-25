@@ -104,6 +104,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.gagachat.core.common.util.LinkDetector
 import app.gagachat.core.model.LinkPreview
+import app.gagachat.feature.chat.presentation.components.DealCardBubble
 import app.gagachat.core.model.Message
 import app.gagachat.core.model.mentionRanges
 import app.gagachat.core.model.sharedContactAccountId
@@ -497,6 +498,11 @@ private fun MessageContent(
     transcriptError: String? = null,
     onRequestTranscript: (Message) -> Unit = {},
 ) {
+    val dealCard = message.dealCard
+    if (dealCard != null) {
+        DealCardBubble(card = dealCard, isOutgoing = isOutgoing)
+        return
+    }
     if (message.isPoll) {
         PollContent(
             message = message,

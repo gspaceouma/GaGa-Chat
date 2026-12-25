@@ -28,7 +28,7 @@ import app.gagachat.core.model.UserStatus
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private val messageJson = Json { ignoreUnknownKeys = true }
+private val messageJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
 private fun parseStringList(raw: String?): List<String> =
     if (raw.isNullOrBlank()) emptyList()
@@ -184,6 +184,7 @@ fun MessageEntity.toDomain(): Message = Message(
     pollOptions = parseStringList(pollOptions),
     scheduledAt = scheduledAt,
     sticker = sticker,
+    dealCard = dealCardJson?.let { runCatching { messageJson.decodeFromString<app.gagachat.core.model.DealCardPayload>(it) }.getOrNull() },
 )
 
 fun Message.toEntity(): MessageEntity = MessageEntity(
@@ -225,6 +226,7 @@ fun Message.toEntity(): MessageEntity = MessageEntity(
     pollOptions = encodeStringList(pollOptions),
     scheduledAt = scheduledAt,
     sticker = sticker,
+    dealCardJson = dealCard?.let { messageJson.encodeToString(it) },
 )
 
 // ---- Attachment ----

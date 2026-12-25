@@ -869,10 +869,15 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "detachRenderer(local) failed", t)
         }
-        try {
-            remoteVideoTrack(firstPeerIdentity())?.removeRenderer(renderer)
-        } catch (t: Throwable) {
-            logger.w(TAG, "detachRenderer(remote) failed", t)
+        // A renderer can be reused by any tile in a group call. Detach from every
+        // remote camera track so recycled tiles cannot retain stale renderers.
+        room?.remoteParticipants?.values?.forEach { participant ->
+            try {
+                (participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack)
+                    ?.removeRenderer(renderer)
+            } catch (t: Throwable) {
+                logger.w(TAG, "detachRenderer(remote participant) failed", t)
+            }
         }
         try {
             remoteScreenShareTrack()?.removeRenderer(renderer)
@@ -1246,6 +1251,17 @@ class LiveKitCallManager @Inject constructor(
         if (peerLeftJob?.isActive == true) return
         peerLeftJob = scope.launch {
             delay(PEER_LEFT_GRACE_MS)
+            // A transient participant disconnect during network handoff should not
+            // end a room that LiveKit is already reconnecting.
+            val reconnectGraceStartedAt = SystemClock.elapsedRealtime()
+            while (
+                room != null &&
+                !localDisconnectRequested &&
+                (_connection.value == CallConnection.RECONNECTING || _networkRecovering.value) &&
+                SystemClock.elapsedRealtime() - reconnectGraceStartedAt < PEER_RECONNECT_GRACE_MS
+            ) {
+                delay(1_000L)
+            }
             if (_peers.value.isEmpty() && !localDisconnectRequested && room != null) {
                 stopTimer()
                 _connection.value = CallConnection.DISCONNECTED
@@ -1410,6 +1426,7 @@ class LiveKitCallManager @Inject constructor(
          * finished. Long enough to ride out a transient reconnect, short enough
          * that the remaining side is not left staring at a frozen tile.
          */
-        private const val PEER_LEFT_GRACE_MS = 3_000L
+        private const val PEER_LEFT_GRACE_MS = 8_000L
+        private const val PEER_RECONNECT_GRACE_MS = 65_000L
     }
 }

@@ -1,9 +1,6 @@
 -- ============================================================================
 -- Require a live authenticated session in legacy client-callable RPCs.
---
--- Preserve each existing function body and privileges. Insert the guard at
--- the PL/pgSQL executable BEGIN, after any DECLARE section. The regex accepts
--- both LF and CRLF source returned by pg_get_functiondef.
+-- Preserve existing function logic, signatures, and privileges.
 -- ============================================================================
 
 do $migration$
@@ -11,6 +8,7 @@ declare
   v_target record;
   v_definition text;
   v_updated text;
+  v_language text;
 begin
   for v_target in
     select target.signature::regprocedure as function_signature
@@ -30,12 +28,27 @@ begin
       continue;
     end if;
 
-    v_updated := regexp_replace(
-      v_definition,
-      '(?i)\r?\nbegin\r?\n',
-      E'\nbegin\n  IF NOT gaga_private.session_active() THEN\n    RAISE EXCEPTION ''Active session required'' USING ERRCODE = ''42501'';\n  END IF;\n',
-      'g'
-    );
+    select l.lanname into v_language
+      from pg_proc p join pg_language l on l.oid = p.prolang
+     where p.oid = v_target.function_signature::oid;
+
+    if v_language = 'sql' then
+      -- SQL-language profile lookup: preserve its projection and own-row filter.
+      v_updated := regexp_replace(
+        v_definition,
+        '(?i)WHERE u\.id = auth\.uid\(\);',
+        'WHERE u.id = auth.uid() AND gaga_private.session_active();',
+        'g'
+      );
+    else
+      -- PL/pgSQL: insert after BEGIN, including functions with DECLARE blocks.
+      v_updated := regexp_replace(
+        v_definition,
+        '(?i)\r?\nbegin\r?\n',
+        E'\nbegin\n  IF NOT gaga_private.session_active() THEN\n    RAISE EXCEPTION ''Active session required'' USING ERRCODE = ''42501'';\n  END IF;\n',
+        'g'
+      );
+    end if;
 
     if v_updated = v_definition
        or strpos(lower(v_updated), 'gaga_private.session_active') = 0 then
@@ -48,7 +61,6 @@ begin
 end;
 $migration$;
 
--- Postcondition: every targeted client-callable RPC now checks the live session.
 do $verify$
 declare
   v_signature regprocedure;

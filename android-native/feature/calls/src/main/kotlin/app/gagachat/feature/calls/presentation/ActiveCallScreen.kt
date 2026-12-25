@@ -1207,6 +1207,7 @@ private fun LocalVideoPreview(
     LaunchedEffect(renderer.value, state.callLaunched, state.isVideoEnabled) {
         val view = renderer.value ?: return@LaunchedEffect
         viewModel.initVideoRenderer(view)
+        viewModel.detachRenderer(view)
         if (state.isVideoEnabled) viewModel.attachLocalVideo(view)
     }
 

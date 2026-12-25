@@ -869,10 +869,16 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "detachRenderer(local) failed", t)
         }
-        try {
-            remoteVideoTrack(firstPeerIdentity())?.removeRenderer(renderer)
-        } catch (t: Throwable) {
-            logger.w(TAG, "detachRenderer(remote) failed", t)
+        // A renderer may belong to any participant in a group call. Removing
+        // it only from firstPeerIdentity() leaves other participant tracks
+        // retaining stale SurfaceViewRenderers after tiles are recycled.
+        room?.remoteParticipants?.values?.forEach { participant ->
+            try {
+                (participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack)
+                    ?.removeRenderer(renderer)
+            } catch (t: Throwable) {
+                logger.w(TAG, "detachRenderer(remote participant) failed", t)
+            }
         }
         try {
             remoteScreenShareTrack()?.removeRenderer(renderer)

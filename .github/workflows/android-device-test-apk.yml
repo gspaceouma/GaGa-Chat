@@ -57,7 +57,7 @@ jobs:
           grep -q "versionCode='95'" <<< "$info"
           grep -q "versionName='2.11.4'" <<< "$info"
           cp "$apk" deliverables/GaGa-2.11.4-95-device-test-debug.apk
-          (cd deliverables && sha256sum GaGa-2.11.3-94-device-test-debug.apk > SHA256SUMS.txt)
+          (cd deliverables && sha256sum GaGa-2.11.4-95-device-test-debug.apk > SHA256SUMS.txt)
           printf '%s\n' \
             'Build type: debug; signed with the standard Android debug key.' \
             'Application ID: gagachat.app.debug (installs alongside the Play version).' \

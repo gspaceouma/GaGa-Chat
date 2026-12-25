@@ -116,45 +116,6 @@ fun SearchDiscoverySettingsScreen(
     }
 }
 
-/** 18. Daily Routines, Habits & Personal Goals (P1). */
-@Composable
-fun DailyRoutinesSettingsScreen(
-    onBack: () -> Unit,
-    vm: SettingsCenterViewModel = hiltViewModel(),
-) {
-    val s by vm.state.collectAsStateWithLifecycle()
-    SettingsSaveFeedback(vm)
-    GagaScaffold(title = "Daily Routines", onBack = onBack) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(bottom = GagaDimens.space32),
-        ) {
-            SettingsNote("These preferences shape GaGa Today. Habit data stays private and is never shared automatically.")
-            SettingsGroup("DAILY RHYTHM") {
-                ToggleRow("Morning briefing", s.toggle("routines.morningBriefing", false), { vm.setToggle("routines.morningBriefing", it) }, key = "routines.morningBriefing")
-                ChoiceRow("Morning briefing time", listOf("07:00", "08:00", "09:00"), s.choice("routines.morningTime", "08:00"), { vm.setChoice("routines.morningTime", it) }, key = "routines.morningTime")
-                ToggleRow("Evening review", s.toggle("routines.eveningReview", false), { vm.setToggle("routines.eveningReview", it) }, key = "routines.eveningReview")
-                ChoiceRow("Evening review time", listOf("18:00", "20:00", "21:00"), s.choice("routines.eveningTime", "20:00"), { vm.setChoice("routines.eveningTime", it) }, key = "routines.eveningTime")
-            }
-            SettingsGroup("GOALS & HABITS") {
-                ChoiceRow("Daily goals", listOf("1", "2", "3", "4", "5", "Custom"), s.choice("routines.dailyGoals", "3"), { vm.setChoice("routines.dailyGoals", it) }, key = "routines.dailyGoals")
-                ChoiceRow("Habit reminders", listOf("Daily", "Weekly", "Custom"), s.choice("routines.habitReminders", "Daily"), { vm.setChoice("routines.habitReminders", it) }, key = "routines.habitReminders")
-                ChoiceRow("Overdue task handling", listOf("Keep overdue", "Suggest reschedule"), s.choice("routines.overdueTasks", "Keep overdue"), { vm.setChoice("routines.overdueTasks", it) }, key = "routines.overdueTasks")
-                ChoiceRow("Weekend routine", listOf("Same as weekdays", "Separate"), s.choice("routines.weekend", "Same as weekdays"), { vm.setChoice("routines.weekend", it) }, key = "routines.weekend")
-                ToggleRow("Weekly planning", s.toggle("routines.weeklyPlanning", false), { vm.setToggle("routines.weeklyPlanning", it) }, key = "routines.weeklyPlanning")
-                ChoiceRow("Weekly planning day", listOf("Sunday", "Monday", "Friday"), s.choice("routines.weeklyDay", "Sunday"), { vm.setChoice("routines.weeklyDay", it) }, key = "routines.weeklyDay")
-            }
-            SettingsGroup("FOCUS & PROGRESS") {
-                ToggleRow("Focus mode", s.toggle("routines.focusMode", false), { vm.setToggle("routines.focusMode", it) }, key = "routines.focusMode", subtitle = "Mute non-priority alerts")
-                ChoiceRow("Focus duration", listOf("30 min", "1 hour", "2 hours"), s.choice("routines.focusDuration", "1 hour"), { vm.setChoice("routines.focusDuration", it) }, key = "routines.focusDuration")
-                ToggleRow("Show daily progress", s.toggle("routines.showProgress", true), { vm.setToggle("routines.showProgress", it) }, key = "routines.showProgress")
-                ChoiceRow("Habit history", listOf("Keep", "Export", "Delete"), s.choice("routines.habitHistory", "Keep"), { vm.setChoice("routines.habitHistory", it) }, key = "routines.habitHistory")
-                InfoRow("Habit categories", "Health & Wellness, Study, Work, Family, Finance, Personal Development")
-            }
-        }
-    }
-}
-
 /** 19. GaGa AI Assistant & Personalization (P2–P3). */
 @Composable
 fun AiAssistantSettingsScreen(

@@ -36,7 +36,6 @@ import app.gagachat.core.model.Wallet
 import app.gagachat.core.ui.component.GagaQrCode
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.MessengerActionCircle
-import app.gagachat.core.ui.component.MessengerPillButton
 import app.gagachat.core.ui.component.MessengerRewardCard
 import app.gagachat.core.ui.component.MessengerSectionCard
 import app.gagachat.core.ui.share.GagaShare

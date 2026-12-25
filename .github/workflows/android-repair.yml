@@ -160,13 +160,13 @@ jobs:
           print('Verified: Advertising ID permission is absent from the merged release manifest.')
           PY
       - name: Package release artifacts
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate' || github.event.pull_request.head.ref == 'release/gaga-2.11.5-build96-reconciled')) }}
         run: |
           mkdir -p deliverables
           cp android-native/app/build/outputs/apk/release/app-release-unsigned.apk deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk
           cp android-native/app/build/outputs/bundle/release/app-release.aab deliverables/GaGa-${GAGA_VERSION}-release-unsigned.aab
       - name: Build and validate size-limited direct-download APK
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate' || github.event.pull_request.head.ref == 'release/gaga-2.11.5-build96-reconciled')) }}
         run: |
           cd android-native
           gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx4608m -XX:MaxMetaspaceSize=768m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseSerialGC' -Pksp.incremental=false -PgagaCompactApk=true :app:assembleRelease
@@ -174,7 +174,7 @@ jobs:
           cp android-native/app/build/outputs/apk/release/app-release-unsigned.apk deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk
           python3 android-native/ci/verify_compact_apk.py --normal deliverables/GaGa-${GAGA_VERSION}-release-unsigned.apk --compact deliverables/GaGa-${GAGA_VERSION}-compact-unsigned.apk --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt"
       - name: Sign only with the matching release key
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate' || github.event.pull_request.head.ref == 'release/gaga-2.11.5-build96-reconciled')) }}
         env:
           KEYSTORE_BASE64: ${{ secrets.GAGA_RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.GAGA_RELEASE_STORE_PASSWORD }}
@@ -207,12 +207,12 @@ jobs:
           jarsigner -keystore "$keyfile" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD deliverables/GaGa-${GAGA_VERSION}-release.aab "$KEY_ALIAS"
           "$signer" verify --verbose --print-certs deliverables/GaGa-${GAGA_VERSION}-release.apk > deliverables/signature-verification.txt
       - name: Checksums
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate' || github.event.pull_request.head.ref == 'release/gaga-2.11.5-build96-reconciled')) }}
         run: cd deliverables && sha256sum *.apk *.aab > SHA256SUMS.txt
       - name: Production release gate (never upload an unsigned build as Play-ready)
         if: always()
         env:
-          GAGA_PRODUCTION_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate') }}
+          GAGA_PRODUCTION_RELEASE: ${{ (github.event_name == 'workflow_dispatch' && inputs.production_release) || startsWith(github.ref, 'refs/tags/android-') || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'release/2.11.1-build92-mainline-candidate' || github.event.pull_request.head.ref == 'release/gaga-2.11.5-build96-reconciled')) }}
         run: |
           mkdir -p deliverables
           if [ "$GAGA_PRODUCTION_RELEASE" != 'true' ]; then

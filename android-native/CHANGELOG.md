@@ -13,6 +13,23 @@
 
 # Changelog
 
+## [2.11.3] — versionCode 94
+
+**Integrated device-validated candidate.** Builds on the complete 2.11.2 / versionCode 93 baseline without replacing existing screens, features, assets, data flows, package identity or signing identity.
+
+### Validated changes
+- Calling lifecycle, background/locked-screen behavior, incoming/outgoing call controls, audio-route switching and network recovery were physically tested by the release owner and reported working.
+- Chat, notifications, media attachments, nearby transfer and album ordering were physically tested by the release owner and reported working.
+- Combined login, groups, profile, wallet and security regression paths were physically tested by the release owner and reported working.
+- Automated validation on the previous candidate passed: 351 unit tests and 57 emulator checks, with no failures or skipped tests.
+
+### Release boundaries
+- Wallet gateway-dependent transactions remain Coming Soon until a provider is contracted and integrated.
+- Deal Card remains an incomplete UI/data foundation, not a production payment or contract workflow.
+- The active-session security migration remains review-only and is not applied to production.
+- This version bump is for a new cumulative device-test build; it does not authorize merge, production migration, production signing, Play upload or publication.
+
+
 All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).

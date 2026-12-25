@@ -43,6 +43,7 @@ READ_ONLY_SUITES = {
     "gaga_contact_remarks_private.sql",
     "gaga_messaging_rls_auth_cache.sql",
     "legacy_rpc_active_session_guards.sql",
+    "legacy_rpc_active_session_guards.sql",
 }
 
 # Statements that change data or schema. A read-only suite may not contain any

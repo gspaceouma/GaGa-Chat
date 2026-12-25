@@ -42,20 +42,21 @@ READ_ONLY_SUITES = {
     "chat_media_privacy.sql",
     "gaga_contact_remarks_private.sql",
     "gaga_messaging_rls_auth_cache.sql",
+    "legacy_rpc_active_session_guards.sql",
 }
 
 # Statements that change data or schema. A read-only suite may not contain any
 # of them.
 MUTATING = re.compile(
-    r"\b(insert\s+into|update\s+\w|delete\s+from|alter\s+table|create\s+table|"
-    r"drop\s+table|truncate|create\s+function|create\s+policy|drop\s+policy)\b",
+    r"\\b(insert\\s+into|update\\s+\\w|delete\\s+from|alter\\s+table|create\\s+table|"
+    r"drop\\s+table|truncate|create\\s+function|create\\s+policy|drop\\s+policy)\\b",
     re.IGNORECASE,
 )
 
 
 def _strip_comments(sql: str) -> str:
     """Remove -- line comments so prose cannot satisfy or trip a rule."""
-    return "\n".join(line.split("--", 1)[0] for line in sql.splitlines())
+    return "\\n".join(line.split("--", 1)[0] for line in sql.splitlines())
 
 
 def _executable_statements(sql: str) -> list[str]:
@@ -82,7 +83,7 @@ def _executable_statements(sql: str) -> list[str]:
             i += 1
             continue
         if code[i] == "$":
-            m = re.match(r"\$[A-Za-z_]*\$", code[i:])
+            m = re.match(r"\\$[A-Za-z_]*\\$", code[i:])
             if m:
                 tag = m.group(0)
                 buf.append(tag)
@@ -127,7 +128,7 @@ class RunnerRegistryTests(unittest.TestCase):
         self.assertIn("ON_ERROR_STOP=1", self.runner)
 
     def test_every_suite_is_registered(self) -> None:
-        registered = set(re.findall(r"^\s*([A-Za-z0-9_]+\.sql)\s*$", self.runner, re.MULTILINE))
+        registered = set(re.findall(r"^\\s*([A-Za-z0-9_]+\\.sql)\\s*$", self.runner, re.MULTILINE))
         present = {p.name for p in TESTS_DIR.glob("*.sql")}
         missing = sorted(present - registered)
         self.assertEqual(
@@ -138,7 +139,7 @@ class RunnerRegistryTests(unittest.TestCase):
         )
 
     def test_runner_does_not_reference_absent_suites(self) -> None:
-        registered = set(re.findall(r"^\s*([A-Za-z0-9_]+\.sql)\s*$", self.runner, re.MULTILINE))
+        registered = set(re.findall(r"^\\s*([A-Za-z0-9_]+\\.sql)\\s*$", self.runner, re.MULTILINE))
         present = {p.name for p in TESTS_DIR.glob("*.sql")}
         stale = sorted(registered - present)
         self.assertEqual(stale, [], f"run.sh lists suites that do not exist: {stale}")
@@ -219,7 +220,7 @@ class MediaInvariantTests(unittest.TestCase):
         self.assertIn("public", lowered)
         # The suite must actually check the bucket's public flag rather than
         # merely mention the bucket name.
-        self.assertRegex(lowered, r"storage\.buckets")
+        self.assertRegex(lowered, r"storage\\.buckets")
 
     def test_view_once_suite_denies_anonymous_execution(self) -> None:
         lowered = (TESTS_DIR / "view_once_photos.sql").read_text(encoding="utf-8").lower()
@@ -229,11 +230,11 @@ class MediaInvariantTests(unittest.TestCase):
     def test_chat_media_privacy_is_asserted_somewhere(self) -> None:
         # The blanket public-read policy on chat-media was a real production
         # hole. Some suite must keep asserting that the bucket stays private.
-        combined = "\n".join(
+        combined = "\\n".join(
             p.read_text(encoding="utf-8").lower() for p in TESTS_DIR.glob("*.sql")
         )
         self.assertIn("chat-media", combined)
-        self.assertRegex(combined, r"public\s*=\s*false|not\s+\w*public|public\s*<>")
+        self.assertRegex(combined, r"public\\s*=\\s*false|not\\s+\\w*public|public\\s*<>")
 
 
 if __name__ == "__main__":

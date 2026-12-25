@@ -106,7 +106,29 @@ test("invalid FCM token gets invalidated but another device can still receive", 
   assert.deepEqual(requests.map(x => x.token), ["stale-token", "valid-token"]);
   assert.equal(result.sent, 1);
   assert.equal(result.failed, 1);
-  assert.equal(result.success, false);
+  assert.equal(result.success, true);
+  assert.equal(result.partial, true);
+  assert.equal(result.retryable, false);
+  assert.deepEqual(result.errors, ["UNREGISTERED"]);
+});
+
+test("all UNREGISTERED tokens are terminal and do not request a retry", async () => {
+  const revoked = [];
+  const result = await sendBatch({
+    body: { user_id: recipient, type: "message", chat_id: "chat-1" },
+    tokens: ["stale-token"],
+    project: PROJECT, bearer: "ci-token", dryRun: false,
+    fetcher: async () => Response.json({
+      error: { status: "NOT_FOUND", details: [{ errorCode: "UNREGISTERED" }] },
+    }, { status: 404 }),
+    invalidate: async token => { revoked.push(token); },
+  });
+  assert.deepEqual(revoked, ["stale-token"]);
+  assert.equal(result.sent, 0);
+  assert.equal(result.failed, 1);
+  assert.equal(result.success, true);
+  assert.equal(result.partial, false);
+  assert.equal(result.retryable, false);
   assert.deepEqual(result.errors, ["UNREGISTERED"]);
 });
 
@@ -122,8 +144,32 @@ test("does not revoke devices on unrelated FCM transport failure", async () => {
     invalidate: async token => { revoked.push(token); },
   });
   assert.equal(result.failed, 1);
+  assert.equal(result.success, false);
+  assert.equal(result.retryable, true);
   assert.deepEqual(revoked, []);
   assert.deepEqual(result.errors, ["PERMISSION_DENIED"]);
+});
+
+test("partial delivery with a non-terminal error does not retry accepted devices", async () => {
+  const revoked = [];
+  const result = await sendBatch({
+    body: { user_id: recipient, type: "message", chat_id: "chat-1" },
+    tokens: ["valid-token", "denied-token"],
+    project: PROJECT, bearer: "ci-token", dryRun: false,
+    fetcher: async (_url, init) => {
+      const token = JSON.parse(init.body).message.token;
+      if (token === "valid-token") return Response.json({ name: "projects/ci/messages/id" });
+      return Response.json({ error: { status: "PERMISSION_DENIED" } }, { status: 403 });
+    },
+    invalidate: async token => { revoked.push(token); },
+  });
+  assert.equal(result.sent, 1);
+  assert.equal(result.failed, 1);
+  assert.equal(result.success, true);
+  assert.equal(result.partial, true);
+  assert.equal(result.retryable, false);
+  assert.deepEqual(result.errors, ["PERMISSION_DENIED"]);
+  assert.deepEqual(revoked, []);
 });
 
 test("FCM error extraction handles UNREGISTERED detail", () => {

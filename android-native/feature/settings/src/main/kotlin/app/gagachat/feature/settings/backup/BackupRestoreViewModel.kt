@@ -26,6 +26,8 @@ import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
+import io.ktor.utils.io.readAvailable
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -421,6 +423,9 @@ class BackupRestoreViewModel @Inject constructor(
                             require(stats.plaintextBytes == plaintextFile!!.length())
                         }
                     }
+                    require(authRepository.sessionFlow.value?.userId == session.userId) {
+                        "The active GaGa account changed while the backup was being inspected."
+                    }
                     val preview = BackupRestorePayloadInspector.inspect(plaintextFile!!, session.userId)
                     _state.value = _state.value.copy(
                         restorePreview = BackupRestorePreview(
@@ -645,6 +650,8 @@ class BackupRestoreViewModel @Inject constructor(
             .firstOrNull()
 
     private companion object {
+        const val DRIVE_COPY_BUFFER_BYTES = 64 * 1024
+        const val MAX_DRIVE_ARCHIVE_BYTES = 11L * 1024 * 1024 * 1024
         const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
         const val USER_INFO_URL = "https://openidconnect.googleapis.com/v1/userinfo"
         const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"

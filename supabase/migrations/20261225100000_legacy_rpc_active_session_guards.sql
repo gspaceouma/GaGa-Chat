@@ -1,13 +1,9 @@
 -- ============================================================================
 -- Require a live authenticated session in legacy client-callable RPCs.
 --
--- The session guard is already used by newer messaging, group, call and wallet
--- RPCs. These older overloads still checked auth.uid() only, which lets a
--- revoked session continue using them until its JWT expires.
---
--- Preserve each existing function body and privileges; inject the same guard
--- at function entry. Abort rather than silently skipping a signature or
--- rewriting a function whose body shape is unexpected.
+-- Preserve each existing function body and privileges. Insert the guard at
+-- the PL/pgSQL executable BEGIN, after any DECLARE section. The regex accepts
+-- both LF and CRLF source returned by pg_get_functiondef.
 -- ============================================================================
 
 do $migration$
@@ -28,19 +24,19 @@ begin
   loop
     v_definition := pg_get_functiondef(v_target.function_signature);
 
-    if position('gaga_private.session_active' in lower(v_definition)) > 0 then
+    if strpos(lower(v_definition), 'gaga_private.session_active') > 0 then
       continue;
     end if;
 
     v_updated := regexp_replace(
       v_definition,
-      '(?i)(AS \$function\$[[:space:]]*\nBEGIN[[:space:]]*\n)',
-      E'\\1  IF NOT gaga_private.session_active() THEN\n    RAISE EXCEPTION ''Active session required'' USING ERRCODE = ''42501'';\n  END IF;\n',
+      '(?i)\r?\nbegin\r?\n',
+      E'\nbegin\n  IF NOT gaga_private.session_active() THEN\n    RAISE EXCEPTION ''Active session required'' USING ERRCODE = ''42501'';\n  END IF;\n',
       'g'
     );
 
     if v_updated = v_definition
-       or position('gaga_private.session_active' in lower(v_updated)) = 0 then
+       or strpos(lower(v_updated), 'gaga_private.session_active') = 0 then
       raise exception 'Could not safely add active-session guard to %',
         v_target.function_signature;
     end if;
@@ -63,7 +59,7 @@ begin
     'public.wallet_transfer(text,numeric,text,text,text)'::regprocedure
   ]
   loop
-    if position('gaga_private.session_active' in lower(pg_get_functiondef(v_signature))) = 0 then
+    if strpos(lower(pg_get_functiondef(v_signature)), 'gaga_private.session_active') = 0 then
       raise exception 'Active-session guard missing from %', v_signature;
     end if;
   end loop;

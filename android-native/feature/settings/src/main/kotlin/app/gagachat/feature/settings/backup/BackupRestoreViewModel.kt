@@ -402,7 +402,8 @@ class BackupRestoreViewModel @Inject constructor(
             try {
                 val session = authRepository.sessionFlow.value ?: error("Sign in to the same GaGa account first.")
                 require(session.userId.isNotBlank() && session.accessToken.isNotBlank())
-                require(_state.value.googleAccount?.subject?.isNotBlank() == true && _state.value.driveAuthorized)
+                val expectedGoogleSubject = _state.value.googleAccount?.subject
+                require(!expectedGoogleSubject.isNullOrBlank() && _state.value.driveAuthorized)
                 val directory = File(appContext.cacheDir, "gaga-restore-staging")
                 require(directory.isDirectory || directory.mkdirs())
                 encryptedFile = File(directory, "encrypted-${java.util.UUID.randomUUID()}.gagabackup")
@@ -419,7 +420,7 @@ class BackupRestoreViewModel @Inject constructor(
                     (listed.sizeBytes == null || listed.sizeBytes == remoteSize)
                 )
                 withContext(Dispatchers.IO) {
-                    downloadDriveArchive(token, fileId, encryptedFile!!)
+                    downloadDriveArchive(token, fileId, encryptedFile!!, remoteSize!!)
                     FileInputStream(encryptedFile!!).use { input ->
                         FileOutputStream(plaintextFile!!).use { output ->
                             val stats = StreamingBackupArchiveCodec.decode(input, output, recoveryPassphrase)
@@ -428,6 +429,9 @@ class BackupRestoreViewModel @Inject constructor(
                     }
                     require(authRepository.sessionFlow.value?.userId == session.userId) {
                         "The active GaGa account changed while the backup was being inspected."
+                    }
+                    require(_state.value.driveAuthorized && _state.value.googleAccount?.subject == expectedGoogleSubject) {
+                        "The linked Google account changed while the backup was being inspected."
                     }
                     val preview = BackupRestorePayloadInspector.inspect(plaintextFile!!, session.userId)
                     _state.value = _state.value.copy(
@@ -454,7 +458,7 @@ class BackupRestoreViewModel @Inject constructor(
         }
     }
 
-    private suspend fun downloadDriveArchive(accessToken: String, fileId: String, destination: File) {
+    private suspend fun downloadDriveArchive(accessToken: String, fileId: String, destination: File, expectedSize: Long) {
         val response = httpClient.get("$DRIVE_FILES_URL/$fileId?alt=media") {
             header(HttpHeaders.Authorization, "Bearer $accessToken")
             header(HttpHeaders.Accept, BACKUP_MIME_TYPE)
@@ -477,7 +481,7 @@ class BackupRestoreViewModel @Inject constructor(
                 }
                 output.flush()
             }
-            require(total > 0L && (declaredLength == null || declaredLength == total))
+            require(total == expectedSize && (declaredLength == null || declaredLength == total))
         } finally {
             buffer.fill(0)
         }

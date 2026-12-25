@@ -231,7 +231,7 @@ class SettingsPreferences @Inject constructor(
                 ThemeMode.LIGHT.name -> ThemeMode.LIGHT
                 ThemeMode.DARK.name -> ThemeMode.DARK
                 ThemeMode.SYSTEM.name -> ThemeMode.SYSTEM
-                // Fresh installs ship the Emerald Light identity; the user can
+                // Fresh installs ship the GaGa Logo Green light identity; the user can
                 // still switch to Dark or Follow-system in Appearance.
                 else -> ThemeMode.LIGHT
             }

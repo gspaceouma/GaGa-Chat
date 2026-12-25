@@ -200,8 +200,10 @@ fun ActiveCallRoute(
 
     // Once the call has ended cleanly we step off the back stack so the user
     // lands straight back where they started.
-    LaunchedEffect(state.phase, state.error) {
-        if (state.phase == CallPhase.ENDED && state.error == null) onCallFinished()
+    LaunchedEffect(state.phase, state.error, state.isSavingHistory) {
+        if (state.phase == CallPhase.ENDED && state.error == null && !state.isSavingHistory) {
+            onCallFinished()
+        }
     }
 
     BackHandler(enabled = state.phase != CallPhase.IDLE && state.phase != CallPhase.ENDED) {
@@ -222,6 +224,21 @@ fun ActiveCallRoute(
             onRetry = {
                 viewModel.dismissEnded()
                 attempt++
+            },
+        )
+
+        state.phase == CallPhase.ENDED && state.isSavingHistory ->
+            GagaLoading(message = "Saving call history…")
+
+        state.phase == CallPhase.ENDED && error != null -> GagaErrorState(
+            title = "Call history issue",
+            description = error,
+            onRetry = {
+                if (state.pendingHistoryStatus != null) viewModel.retryCallHistorySave()
+                else {
+                    viewModel.dismissEnded()
+                    onCallFinished()
+                }
             },
         )
 
@@ -309,8 +326,10 @@ fun IncomingCallRoute(
     }
 
     // Declining, the caller hanging up and the ring timing out all land here.
-    LaunchedEffect(state.phase) {
-        if (state.phase == CallPhase.ENDED) onCallFinished()
+    LaunchedEffect(state.phase, state.error, state.isSavingHistory) {
+        if (state.phase == CallPhase.ENDED && state.error == null && !state.isSavingHistory) {
+            onCallFinished()
+        }
     }
 
     BackHandler(enabled = state.phase != CallPhase.ENDED) {
@@ -343,6 +362,18 @@ fun IncomingCallRoute(
             onRetry = { permissionDenied = false },
         )
 
+        state.phase == CallPhase.ENDED && state.isSavingHistory ->
+            GagaLoading(message = "Saving call history…")
+
+        state.phase == CallPhase.ENDED && state.error != null -> GagaErrorState(
+            title = "Call history issue",
+            description = state.error ?: "Call ended, but its history could not be saved.",
+            onRetry = {
+                if (state.pendingHistoryStatus != null) viewModel.retryCallHistorySave()
+                else onCallFinished()
+            },
+        )
+
         state.phase == CallPhase.INCOMING_RINGING -> IncomingCallSurface(
             state = state,
             onAccept = {
@@ -362,7 +393,7 @@ fun IncomingCallRoute(
 // ---- The call surface ------------------------------------------------------
 
 /** Near-black canvas so the video and the controls always read clearly. */
-private val CallBackground = Color(0xFF07120C)
+private val CallBackground = Color(0xFF111111)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -397,6 +428,13 @@ private fun CallSurface(
 
     // The RPC is the authority, so the picker stays open while the request is in
     // flight and only closes once the server confirms the invite.
+    LaunchedEffect(state.askAudioRoute) {
+        if (state.askAudioRoute) {
+            showAudioSheet = true
+            viewModel.dismissAudioRoutePrompt()
+        }
+    }
+
     LaunchedEffect(state.participantAddCount) {
         if (state.participantAddCount > 0) showAddParticipant = false
     }
@@ -953,7 +991,7 @@ private fun GroupCallTile(
             .fillMaxWidth()
             .aspectRatio(if (pinned) 16f / 9f else 0.80f)
             .clip(RoundedCornerShape(GagaDimens.space16))
-            .background(Color(0xFF14211A))
+            .background(Color(0xFF202020))
             // Tap a tile to pin it; tap the pinned tile to return to the mosaic.
             .clickable { viewModel.togglePin(peer.identity) },
     ) {
@@ -968,10 +1006,13 @@ private fun GroupCallTile(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
-            LaunchedEffect(renderer.value, peer.videoTrackReady) {
+            LaunchedEffect(renderer.value, peer.identity, peer.videoTrackReady) {
                 val view = renderer.value ?: return@LaunchedEffect
                 viewModel.initVideoRenderer(view)
-                viewModel.attachRemoteVideo(view, peer.identity)
+                viewModel.detachRenderer(view)
+                if (peer.videoTrackReady && peer.isCameraEnabled) {
+                    viewModel.attachRemoteVideo(view, peer.identity)
+                }
             }
         } else {
             Column(
@@ -1056,11 +1097,12 @@ private fun GroupCallTile(
         }
     }
 
-    DisposableEffect(peer.identity) {
+    DisposableEffect(peer.identity, peer.videoTrackReady) {
         onDispose {
             renderer.value?.let { view ->
                 viewModel.detachRenderer(view)
                 runCatching { view.release() }
+                renderer.value = null
             }
         }
     }
@@ -1090,10 +1132,13 @@ private fun RemoteVideoSurface(
 
     // Keyed on the renderer instance so the attach happens as soon as the view
     // exists, and again whenever the peer or their camera track changes.
-    LaunchedEffect(renderer.value, state.callLaunched, peer?.identity, peer?.isCameraEnabled, peer?.videoTrackReady) {
+    LaunchedEffect(renderer.value, state.callLaunched, peer?.identity, peer?.isCameraEnabled, peer?.videoTrackReady, visible) {
         val view = renderer.value ?: return@LaunchedEffect
         viewModel.initVideoRenderer(view)
-        peer?.identity?.let { identity -> viewModel.attachRemoteVideo(view, identity) }
+        viewModel.detachRenderer(view)
+        if (visible && peer?.isCameraEnabled == true && peer.videoTrackReady) {
+            peer.identity.let { identity -> viewModel.attachRemoteVideo(view, identity) }
+        }
     }
 
     DisposableEffect(Unit) {
@@ -1162,6 +1207,7 @@ private fun LocalVideoPreview(
     LaunchedEffect(renderer.value, state.callLaunched, state.isVideoEnabled) {
         val view = renderer.value ?: return@LaunchedEffect
         viewModel.initVideoRenderer(view)
+        viewModel.detachRenderer(view)
         if (state.isVideoEnabled) viewModel.attachLocalVideo(view)
     }
 

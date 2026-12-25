@@ -70,7 +70,6 @@ private data class AssetInfo(
 fun WalletScreen(
     onSendCoins: () -> Unit,
     onBack: () -> Unit,
-    onExternalWallets: () -> Unit = {},
     onActivity: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
@@ -168,7 +167,7 @@ fun WalletScreen(
                             onSend = onSendCoins,
                             onReceive = { showReceive = true },
                             onAdd = { viewModel.topUp(0) },
-                            onWallets = onExternalWallets,
+                            onActivity = onActivity,
                         )
                     }
 
@@ -256,11 +255,21 @@ fun WalletScreen(
                                 )
                             }
                             AssetRow(
-                                "₮", "Tether", "USDT · External wallet", "View wallets", "Not connected",
-                            ) { onExternalWallets() }
+                                "₮", "Tether", "USDT · Coming soon", "Coming soon", "Provider required",
+                            ) {
+                                assetSheet = AssetInfo(
+                                    "₮", "Tether", "USDT · Coming soon", "Coming soon", "Coming soon",
+                                    "USDT deposits, withdrawals, transfers and exchange will be enabled after GaGa connects a supported, verified payment provider. No external address tracking or transaction is available here yet.",
+                                )
+                            }
                             AssetRow(
-                                "$", "USD Coin", "USDC · External wallet", "View wallets", "Not connected",
-                            ) { onExternalWallets() }
+                                "$", "USD Coin", "USDC · Coming soon", "Coming soon", "Provider required",
+                            ) {
+                                assetSheet = AssetInfo(
+                                    "$", "USD Coin", "USDC · Coming soon", "Coming soon", "Coming soon",
+                                    "USDC deposits, withdrawals, transfers and exchange will be enabled after GaGa connects a supported, verified payment provider. No external address tracking or transaction is available here yet.",
+                                )
+                            }
                         }
                     }
 
@@ -328,12 +337,12 @@ fun WalletScreen(
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
                                     Text("Global payments", fontWeight = FontWeight.SemiBold)
+                                    SoonBadge()
                                 }
                                 Text(
-                                    "Buy, sell, exchange and withdraw will become available after a supported provider is connected and your eligibility is verified.",
+                                    "Deposits, withdrawals, exchange and external-asset transfers will be enabled after a supported payment provider is connected and verified. No live-money transaction is available yet.",
                                     style = MaterialTheme.typography.bodySmall,
                                 )
-                                TextButton(onClick = onExternalWallets) { Text("View availability") }
                             }
                         }
                     }
@@ -629,7 +638,7 @@ private fun QuickActions(
     onSend: () -> Unit,
     onReceive: () -> Unit,
     onAdd: () -> Unit,
-    onWallets: () -> Unit,
+    onActivity: () -> Unit,
 ) {
     // Four gradient circles on a floating card, matching the reference wallet
     // layout. Labels stay GaGa's real capabilities (no fake "Swap"/"QR Pay"
@@ -659,10 +668,10 @@ private fun QuickActions(
                 onClick = onAdd,
             )
             MessengerActionCircle(
-                icon = Icons.Outlined.AccountBalanceWallet,
-                label = "Wallets",
+                icon = Icons.Outlined.History,
+                label = "Activity",
                 gradientIndex = 3,
-                onClick = onWallets,
+                onClick = onActivity,
             )
         }
     }

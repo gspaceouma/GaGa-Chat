@@ -24,6 +24,41 @@ data class NearbyMessageEnvelope(
     val text: String,
 )
 
+/** Delivery receipt sent after the receiver accepts the stable text message ID. */
+@Serializable
+data class NearbyMessageAck(
+    val protocolVersion: Int = 1,
+    val kind: String = "TEXT_ACK",
+    val clientMessageId: String,
+    val accepted: Boolean,
+    val reason: String? = null,
+) {
+    init {
+        require(kind == "TEXT_ACK")
+        require(clientMessageId.isNotBlank() && clientMessageId.length <= 128)
+        require(reason == null || reason.length <= MAX_REASON_CHARS)
+    }
+
+    companion object {
+        const val MAX_REASON_CHARS = 180
+    }
+}
+
+object NearbyMessageAckCodec {
+    private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
+    fun encode(value: NearbyMessageAck): ByteArray =
+        json.encodeToString(value).toByteArray(Charsets.UTF_8).also {
+            require(it.size <= NearbyMessageRelay.MAX_ENVELOPE_BYTES)
+        }
+
+    fun decode(bytes: ByteArray): NearbyMessageAck {
+        require(bytes.isNotEmpty() && bytes.size <= NearbyMessageRelay.MAX_ENVELOPE_BYTES)
+        return json.decodeFromString<NearbyMessageAck>(bytes.toString(Charsets.UTF_8)).also {
+            require(it.protocolVersion == 1 && it.kind == "TEXT_ACK")
+        }
+    }
+}
+
 /**
  * Adds GaGa message identity and recipient validation on top of NearbySecureChannel.
  * The caller must persist received IDs and route accepted messages into the normal
@@ -85,20 +120,24 @@ class NearbyMessageRelay(
     }
 
     /** Receives, validates and persists an incoming message through the app repository. */
-    suspend fun receiveAndPersist(repository: MessageRepository): AppResult<app.gagachat.core.model.Message> {
-        val envelope = receiveText()
-        return repository.acceptNearbyText(
-            conversationId = envelope.conversationId,
-            clientMessageId = envelope.clientMessageId,
-            senderId = envelope.senderUserId,
-            recipientId = envelope.recipientUserId,
-            text = envelope.text,
-            sentAtEpochMillis = envelope.sentAtEpochMillis,
-        )
-    }
+    suspend fun receiveAndPersist(repository: MessageRepository): AppResult<app.gagachat.core.model.Message> =
+        persistText(decodeText(channel.receive()), repository)
 
-    fun receiveText(): NearbyMessageEnvelope {
-        val bytes = channel.receive()
+    suspend fun persistText(
+        envelope: NearbyMessageEnvelope,
+        repository: MessageRepository,
+    ): AppResult<app.gagachat.core.model.Message> = repository.acceptNearbyText(
+        conversationId = envelope.conversationId,
+        clientMessageId = envelope.clientMessageId,
+        senderId = envelope.senderUserId,
+        recipientId = envelope.recipientUserId,
+        text = envelope.text,
+        sentAtEpochMillis = envelope.sentAtEpochMillis,
+    )
+
+    fun receiveText(): NearbyMessageEnvelope = decodeText(channel.receive())
+
+    fun decodeText(bytes: ByteArray): NearbyMessageEnvelope {
         require(bytes.size <= MAX_ENVELOPE_BYTES) { "Nearby message envelope is too large." }
         val envelope = json.decodeFromString<NearbyMessageEnvelope>(bytes.toString(Charsets.UTF_8))
         require(envelope.protocolVersion == 1) { "Unsupported nearby message protocol." }

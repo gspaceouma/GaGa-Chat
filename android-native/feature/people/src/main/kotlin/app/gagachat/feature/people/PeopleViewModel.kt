@@ -9,6 +9,7 @@ import app.gagachat.core.data.repository.BlockRepository
 import app.gagachat.core.data.repository.ConversationRepository
 import app.gagachat.core.data.repository.FriendsRepository
 import app.gagachat.core.data.preferences.FavoritePeoplePreferences
+import app.gagachat.core.data.preferences.SettingsCenterPreferences
 import app.gagachat.core.model.Friend
 import app.gagachat.core.model.FriendRequest
 import app.gagachat.core.model.User
@@ -48,6 +49,7 @@ class PeopleViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val networkMonitor: NetworkMonitor,
     private val favorites: FavoritePeoplePreferences,
+    settingsCenter: SettingsCenterPreferences,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ScreenState<PeopleData>>(ScreenState.Initial)
@@ -61,6 +63,7 @@ class PeopleViewModel @Inject constructor(
     private var loaded = false
     val busy = MutableStateFlow(false)
     val notice = MutableStateFlow<String?>(null)
+    val confirmRemoveFriend = settingsCenter.confirmRemoveFriend
     val favoriteIds = authRepository.sessionFlow.flatMapLatest { favorites.observe(it?.userId.orEmpty()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     val incomingCount = friendsRepository.incomingRequests.map { it.size }

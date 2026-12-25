@@ -86,13 +86,13 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.bluetooth",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.bluetoothBehaviour",
         ),
         SettingsEffect(
             key = "calls.callWaiting",
-            status = SettingsStatus.LIVE,
-            consumer = "CallViewModel.observeCallPreferences -> prepareIncomingCall busy rejection",
+            status = SettingsStatus.PLANNED,
+            consumer = "No production consumer yet",
         ),
         SettingsEffect(
             key = "calls.lowDataMode",
@@ -122,7 +122,7 @@ object SettingsEffects {
         SettingsEffect(
             key = "calls.speakerDefault",
             status = SettingsStatus.LIVE,
-            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.defaultSpeakerOn",
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.defaultSpeakerOn and defaultAudioRoute",
         ),
         SettingsEffect(
             key = "calls.unknownCallers",
@@ -276,8 +276,8 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "people.confirmRemoveFriend",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "PeopleViewModel.confirmRemoveFriend -> PeopleScreen and ChatInfoScreen",
         ),
         SettingsEffect(
             key = "people.contactSync",

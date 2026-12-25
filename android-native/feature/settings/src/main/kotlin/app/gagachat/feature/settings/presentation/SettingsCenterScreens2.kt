@@ -247,6 +247,7 @@ fun AdvancedTroubleshootingSettingsScreen(
 ) {
     val context = LocalContext.current
     val version = remember { appVersionLabel(context) }
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Troubleshooting", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -264,22 +265,22 @@ fun AdvancedTroubleshootingSettingsScreen(
                 ComingSoonRow("Media upload test", "Unavailable until an actual media diagnostic is implemented")
                 ComingSoonRow("Backend connectivity test", "Unavailable until an authenticated test is implemented")
                 ActionRow("Recheck Android permissions", "Review what GaGa can access", onClick = onOpenPermissions)
-                InfoRow("Review failed actions", "Nothing failed recently")
+                ComingSoonRow("Review failed actions", "A persistent failed-action history is not available yet")
             }
             SettingsGroup("REPORTS & SUPPORT") {
                 ComingSoonRow("Export redacted diagnostic report", "Unavailable until a real privacy-safe export is implemented")
-                ActionRow("Contact support with diagnostics", "Attach a redacted report", onClick = onOpenHelp)
+                ActionRow("Contact support", "Open support options; diagnostics are not attached automatically", onClick = onOpenHelp)
                 ActionRow("Open official download page", "Does not check the installed APK version") {
                     runCatching {
                         context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://oumaga-chat-app.web.app/download"))
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://gagachat.app/download"))
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }
                 }
             }
             SettingsGroup("RESET") {
-                ActionRow("Reset selected preferences", "Return Settings Center controls to default", confirmation = "Preferences reset to defaults") { vm.resetAll() }
+                ActionRow("Reset device-only preferences", "Clear local choices; server-owned privacy and chat-retention settings stay unchanged") { vm.resetAll() }
             }
         }
     }

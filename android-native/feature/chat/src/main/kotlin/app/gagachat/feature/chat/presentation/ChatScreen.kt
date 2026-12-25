@@ -161,6 +161,7 @@ import app.gagachat.feature.chat.presentation.components.ScheduleMessageDialog
 import app.gagachat.feature.chat.presentation.components.SplitBillDialog
 import app.gagachat.feature.chat.presentation.components.TranslateDialog
 import app.gagachat.feature.chat.presentation.components.MessageComposer
+import app.gagachat.feature.chat.presentation.components.DealCardComposerDialog
 import app.gagachat.feature.chat.presentation.components.TypingIndicator
 import app.gagachat.feature.chat.presentation.components.PickedContact
 import app.gagachat.feature.chat.presentation.components.ContactCardConfirmDialog
@@ -297,6 +298,7 @@ fun ChatRoute(
     var pendingFileReview by remember { mutableStateOf<Pair<Uri, String>?>(null) }
     var scannedDocument by remember { mutableStateOf<ScannedChatDocument?>(null) }
     var translateDraftOpen by remember { mutableStateOf(false) }
+    var showDealCardComposer by remember { mutableStateOf(false) }
     var showFileBrowser by remember { mutableStateOf(false) }
     var showGaGaContacts by remember { mutableStateOf(false) }
     var showNearbyPairing by remember { mutableStateOf(false) }
@@ -787,6 +789,14 @@ fun ChatRoute(
                     )
                     NearbyTransportSessionState.Disconnected -> Unit
                 }
+                if (state.canPost && !state.isRecording && state.editingMessage == null) {
+                    TextButton(
+                        onClick = { showDealCardComposer = true },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    ) {
+                        Text("＋ Create Deal Card")
+                    }
+                }
                 MessageComposer(
                     draft = state.draft,
                     onDraftChange = viewModel::onDraftChange,
@@ -1147,6 +1157,16 @@ fun ChatRoute(
             TranslateDialog(
                 originalText = source.text.orEmpty(),
                 onDismiss = { translateSourceMessage = null },
+            )
+        }
+
+        if (showDealCardComposer && state.canPost) {
+            DealCardComposerDialog(
+                onDismiss = { showDealCardComposer = false },
+                onSend = { card ->
+                    viewModel.sendDealCard(card)
+                    showDealCardComposer = false
+                },
             )
         }
 

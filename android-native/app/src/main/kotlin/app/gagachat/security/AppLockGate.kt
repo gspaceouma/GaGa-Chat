@@ -3,7 +3,9 @@ package app.gagachat.security
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -41,8 +43,9 @@ import app.gagachat.core.data.security.AppLockTimeout
  *
  * When the user enables App Lock we gate the whole UI behind the device
  * credential (PIN / pattern / password / biometric) using the platform
- * [KeyguardManager]. This needs no extra dependency and reuses whatever the
- * device already trusts.
+ * [KeyguardManager]. If the device has no secure credential, the gate remains
+ * closed and directs the user to Android security settings; it never silently
+ * disables the protection.
  *
  * The gate re-arms after the app has been in the background for longer than
  * [timeout]. The decision itself lives in [AppLockPolicy] so it can be unit
@@ -58,6 +61,7 @@ fun AppLockGate(
 ) {
     val context = LocalContext.current
     var unlocked by remember { mutableStateOf(!enabled) }
+    var needsDeviceSecurity by remember { mutableStateOf(false) }
     // elapsedRealtime when the app last left the foreground, or null when we
     // have no trustworthy reference (cold start / process death).
     var backgroundedAt by remember { mutableStateOf<Long?>(null) }
@@ -65,20 +69,19 @@ fun AppLockGate(
     // which would otherwise stack a second credential prompt.
     var hasStartedOnce by remember { mutableStateOf(false) }
 
-    // Re-arm whenever the setting is turned on.
     LaunchedEffect(enabled) {
         unlocked = if (enabled) false else true
+        needsDeviceSecurity = false
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(enabled, lifecycleOwner, timeout) {
+    DisposableEffect(enabled, lifecycleOwner, timeout, needsDeviceSecurity) {
         if (!enabled) return@DisposableEffect onDispose { }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
                     backgroundedAt = SystemClock.elapsedRealtime()
                 }
-
                 Lifecycle.Event.ON_START -> {
                     if (hasStartedOnce) {
                         val lock = AppLockPolicy.shouldLock(
@@ -89,8 +92,12 @@ fun AppLockGate(
                         if (lock) unlocked = false
                     }
                     hasStartedOnce = true
+                    val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                    if (needsDeviceSecurity && keyguard?.isDeviceSecure == true) {
+                        needsDeviceSecurity = false
+                        unlocked = false
+                    }
                 }
-
                 else -> Unit
             }
         }
@@ -101,30 +108,37 @@ fun AppLockGate(
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) unlocked = true
+        if (result.resultCode == Activity.RESULT_OK) {
+            needsDeviceSecurity = false
+            unlocked = true
+        } else {
+            unlocked = false
+        }
     }
 
     fun promptUnlock() {
-        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-        val intent = if (km != null && km.isDeviceSecure) {
-            km.createConfirmDeviceCredentialIntent(
-                context.getString(app.gagachat.R.string.app_lock_title),
-                context.getString(app.gagachat.R.string.app_lock_subtitle),
-            )
-        } else {
-            null
+        val keyguard = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (keyguard?.isDeviceSecure != true) {
+            needsDeviceSecurity = true
+            unlocked = false
+            return
         }
+        val intent = keyguard.createConfirmDeviceCredentialIntent(
+            context.getString(app.gagachat.R.string.app_lock_title),
+            context.getString(app.gagachat.R.string.app_lock_subtitle),
+        )
         if (intent != null) {
+            needsDeviceSecurity = false
             launcher.launch(intent)
         } else {
-            // No device credential configured — fail open rather than trap the user.
-            unlocked = true
+            // A missing platform credential intent is not permission to bypass App Lock.
+            needsDeviceSecurity = true
+            unlocked = false
         }
     }
 
-    // Auto-prompt as soon as the lock surface appears.
-    LaunchedEffect(enabled, unlocked) {
-        if (enabled && !unlocked) promptUnlock()
+    LaunchedEffect(enabled, unlocked, needsDeviceSecurity) {
+        if (enabled && !unlocked && !needsDeviceSecurity) promptUnlock()
     }
 
     if (enabled && !unlocked) {
@@ -150,13 +164,30 @@ fun AppLockGate(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = context.getString(app.gagachat.R.string.app_lock_subtitle),
+                    text = if (needsDeviceSecurity) {
+                        "Set a PIN, pattern or password on this device to use App Lock. GaGa stays locked until device security is enabled."
+                    } else {
+                        context.getString(app.gagachat.R.string.app_lock_subtitle)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Button(onClick = { promptUnlock() }) {
-                    Text(text = context.getString(app.gagachat.R.string.app_lock_unlock))
+                Button(
+                    onClick = {
+                        if (needsDeviceSecurity) {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
+                            }
+                        } else {
+                            promptUnlock()
+                        }
+                    },
+                ) {
+                    Text(
+                        text = if (needsDeviceSecurity) "Set up device screen lock"
+                        else context.getString(app.gagachat.R.string.app_lock_unlock),
+                    )
                 }
             }
         }

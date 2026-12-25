@@ -28,7 +28,12 @@ class CallPreferences @Inject constructor(
 
     /** "Automatic" | "Ask each call" | "Phone only" — Bluetooth routing policy. */
     val bluetoothBehaviour: Flow<String> =
-        store.choices.map { it[KEY_BLUETOOTH] ?: BLUETOOTH_AUTOMATIC }
+        store.choices.map { values ->
+            when (values[KEY_BLUETOOTH]) {
+                null, BLUETOOTH_PREFER -> BLUETOOTH_AUTOMATIC // Migrate the retired preference safely.
+                else -> values.getValue(KEY_BLUETOOTH)
+            }
+        }
 
     /** "Allow" | "Silence" | "Block" — what happens to calls from strangers. */
     val unknownCallers: Flow<String> =
@@ -78,6 +83,7 @@ class CallPreferences @Inject constructor(
         const val DEFAULT_SPEAKER = AUTOMATIC
 
         const val BLUETOOTH_AUTOMATIC = "Automatic"
+        const val BLUETOOTH_PREFER = "Prefer Bluetooth" // Legacy value; read as Automatic.
         const val BLUETOOTH_ASK = "Ask each call"
         const val BLUETOOTH_PHONE_ONLY = "Phone only"
 

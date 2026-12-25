@@ -43,4 +43,7 @@ object PendingAuthLink {
         _callback.value = null
         return value
     }
+
+    /** Clears only the callback that was successfully handled, never a newer link. */
+    fun consume(expected: AuthCallback): Boolean = _callback.compareAndSet(expected, null)
 }

@@ -132,7 +132,7 @@ class SettingsCenterViewModel @Inject constructor(
         }
     }
 
-    /** "Reset selected preferences" — returns every expansion control to default. */
+    /** Resets device-only Settings Center preferences; server-owned privacy/chat defaults are retained. */
     fun resetAll() {
         viewModelScope.launch {
             _saveError.value = null

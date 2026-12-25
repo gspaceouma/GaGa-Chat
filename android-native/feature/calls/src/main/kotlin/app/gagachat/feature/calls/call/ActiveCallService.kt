@@ -17,6 +17,7 @@ import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -46,9 +47,20 @@ class ActiveCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A sticky service can be recreated with a null intent after process death.
+        // LiveKit rooms are process-local, so do not resurrect a stale call notification.
+        if (intent == null) {
+            if (!calls.isActive()) {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            startedAt = System.currentTimeMillis() - calls.durationSeconds.value * 1_000L
+            peerName = calls.peers.value.firstOrNull()?.name
+            isVideo = calls.diagnostics.value.isVideo
+        }
         when (intent?.action) {
             ACTION_END -> {
-                calls.disconnect()
+                calls.disconnect(initiatedLocally = false)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -56,8 +68,12 @@ class ActiveCallService : Service() {
                 // Toggle off the main thread's critical path; the notification is
                 // refreshed once the SDK confirms the new state.
                 scope.launch {
-                    runCatching {
+                    try {
                         calls.setMicrophoneEnabled(!calls.isMicrophoneEnabled.value)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Keep the existing route and let the notification remain usable.
                     }
                     postNotification()
                 }

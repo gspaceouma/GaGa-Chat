@@ -1249,6 +1249,20 @@ class LiveKitCallManager @Inject constructor(
         if (peerLeftJob?.isActive == true) return
         peerLeftJob = scope.launch {
             delay(PEER_LEFT_GRACE_MS)
+
+            // A participant can disappear briefly while LiveKit is restoring
+            // the room after a mobile-network handoff. Do not turn that
+            // recoverable reconnect into a completed call.
+            val reconnectGraceStartedAt = SystemClock.elapsedRealtime()
+            while (
+                room != null &&
+                !localDisconnectRequested &&
+                (_connection.value == CallConnection.RECONNECTING || _networkRecovering.value) &&
+                SystemClock.elapsedRealtime() - reconnectGraceStartedAt < PEER_RECONNECT_GRACE_MS
+            ) {
+                delay(1_000L)
+            }
+
             if (_peers.value.isEmpty() && !localDisconnectRequested && room != null) {
                 stopTimer()
                 _connection.value = CallConnection.DISCONNECTED
@@ -1413,6 +1427,8 @@ class LiveKitCallManager @Inject constructor(
          * finished. Long enough to ride out a transient reconnect, short enough
          * that the remaining side is not left staring at a frozen tile.
          */
-        private const val PEER_LEFT_GRACE_MS = 3_000L
+        private const val PEER_LEFT_GRACE_MS = 8_000L
+        /** Maximum extra wait for a reconnect already in progress. */
+        private const val PEER_RECONNECT_GRACE_MS = 65_000L
     }
 }

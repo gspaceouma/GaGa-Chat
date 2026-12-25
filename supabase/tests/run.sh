@@ -45,6 +45,7 @@ SUITES=(
   external_wallets.sql
   gaga_contact_remarks_private.sql
   gaga_messaging_rls_auth_cache.sql
+  legacy_rpc_active_session_guards.sql
   verified_account_directory.sql
   view_once_photos.sql
   wallet_legacy_transfer_contract.sql

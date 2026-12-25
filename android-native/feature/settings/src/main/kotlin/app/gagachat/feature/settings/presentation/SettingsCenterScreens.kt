@@ -327,6 +327,7 @@ fun BackupRestoreSettingsScreen(
     val context = LocalContext.current
     var recoveryPassphrase by remember { mutableStateOf("") }
     var recoveryPassphraseConfirmation by remember { mutableStateOf("") }
+    var restorePassphrase by remember { mutableStateOf("") }
     var backupPendingDeletion by remember { mutableStateOf<DriveBackupItem?>(null) }
     val driveAuthorizationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult(),
@@ -443,9 +444,9 @@ fun BackupRestoreSettingsScreen(
                         "Connect the verified Google Drive account to enable encrypted export",
                     )
                 }
-                ComingSoonRow(
-                    "Restore backup",
-                    "Unavailable until verified, non-destructive restore is implemented",
+                InfoRow(
+                    "Restore status",
+                    "Backup inspection is available; account import remains disabled until staged restore and rollback are implemented.",
                 )
                 if (backupState.driveAuthorized) {
                     Button(
@@ -457,6 +458,18 @@ fun BackupRestoreSettingsScreen(
                     if (backupState.backups.isEmpty() && !backupState.isLoadingBackups) {
                         Text("No GaGa backup archives were found in this Drive folder.")
                     }
+                    if (backupState.backups.isNotEmpty()) {
+                        OutlinedTextField(
+                            value = restorePassphrase,
+                            onValueChange = { restorePassphrase = it.take(256) },
+                            label = { Text("Existing backup recovery passphrase") },
+                            singleLine = true,
+                            enabled = backupState.inspectingBackupId == null,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        )
+                        Text("Inspect decrypts and validates a backup for this signed-in GaGa account. It does not restore or overwrite data.")
+                    }
                     backupState.backups.forEach { backup ->
                         Column(Modifier.padding(vertical = GagaDimens.space8)) {
                             Text(backup.name)
@@ -464,8 +477,18 @@ fun BackupRestoreSettingsScreen(
                                 backup.sizeBytes?.let { "${it / (1024 * 1024)} MB" } ?: "Size unavailable",
                             )
                             Button(
+                                onClick = {
+                                    val phrase = restorePassphrase.toCharArray()
+                                    restorePassphrase = ""
+                                    vm.inspectDriveBackup(backup.id, phrase)
+                                },
+                                enabled = backupState.inspectingBackupId == null && restorePassphrase.length >= 12,
+                            ) {
+                                Text(if (backupState.inspectingBackupId == backup.id) "Verifying backup…" else "Inspect backup")
+                            }
+                            Button(
                                 onClick = { backupPendingDeletion = backup },
-                                enabled = backupState.deletingBackupId == null,
+                                enabled = backupState.deletingBackupId == null && backupState.inspectingBackupId == null,
                             ) {
                                 Text(if (backupState.deletingBackupId == backup.id) "Deleting…" else "Delete backup")
                             }
@@ -479,6 +502,16 @@ fun BackupRestoreSettingsScreen(
                 }
             }
             SettingsGroup("RECOVERY & SECURITY") {
+                backupState.restorePreview?.let { preview ->
+                    SettingsNote("Verified backup: ${preview.backupName}. This is a read-only preview; no account data has been imported.")
+                    InfoRow("Export pages", preview.pageCount.toString())
+                    InfoRow("Exported rows", preview.rowCount.toString())
+                    InfoRow("Private media objects", preview.mediaObjectCount.toString())
+                    InfoRow("Private media size", "${preview.mediaBytes / (1024 * 1024)} MB")
+                    preview.sections.toSortedMap().forEach { (section, count) ->
+                        InfoRow(section.replace('_', ' '), count.toString())
+                    }
+                }
                 InfoRow(
                     "Recovery secret",
                     "Your recovery passphrase is never uploaded or stored by GaGa. You must keep it to restore on another device.",

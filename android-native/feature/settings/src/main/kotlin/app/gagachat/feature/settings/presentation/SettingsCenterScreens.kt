@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SmartToy
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,7 +97,7 @@ fun SearchDiscoverySettingsScreen(
         ) {
             SettingsNote("Search results always respect deleted messages, blocked users and Circle permissions.")
             SettingsGroup("SEARCH SCOPE") {
-                InfoRow("Universal search", "Chats, People, Circles, tasks, events and files")
+                InfoRow("Universal search", "Chats, People, Groups, events and files")
                 ToggleRow("Search inside conversations", s.toggle("search.insideConversations", true), { vm.setToggle("search.insideConversations", it) }, key = "search.insideConversations")
                 ToggleRow("Include saved messages & attachments", s.toggle("search.savedMessages", true), { vm.setToggle("search.savedMessages", it) }, key = "search.savedMessages")
                 ToggleRow("Exclude archived chats by default", s.toggle("search.excludeArchived", false), { vm.setToggle("search.excludeArchived", it) }, key = "search.excludeArchived")
@@ -172,10 +171,7 @@ fun AiAssistantSettingsScreen(
             SettingsBanner("The assistant never sends messages, creates events, changes shared records or starts payments on its own. Your confirmation is always required.")
             SettingsGroup("ASSISTANT") {
                 ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, key = "ai.enabled", subtitle = "Off until you turn it on", icon = Icons.Outlined.SmartToy)
-                ToggleRow("AI daily summary", s.toggle("ai.dailySummary", false), { vm.setToggle("ai.dailySummary", it) }, key = "ai.dailySummary")
-                ToggleRow("Smart priority recommendations", s.toggle("ai.priorityRecommendations", false), { vm.setToggle("ai.priorityRecommendations", it) }, key = "ai.priorityRecommendations")
                 ToggleRow("Suggested replies", s.toggle("ai.suggestedReplies", false), { vm.setToggle("ai.suggestedReplies", it) }, key = "ai.suggestedReplies")
-                ToggleRow("Chat-to-action suggestions", s.toggle("ai.chatToAction", false), { vm.setToggle("ai.chatToAction", it) }, key = "ai.chatToAction")
                 ToggleRow("Summarize conversations", s.toggle("ai.summarize", false), { vm.setToggle("ai.summarize", it) }, key = "ai.summarize", subtitle = "Only conversations you choose")
             }
             SettingsGroup("LANGUAGE") {
@@ -300,9 +296,7 @@ fun MultiDeviceSettingsScreen(
             }
             SettingsGroup("SYNCHRONIZATION") {
                 ToggleRow("Sync preferences across devices", s.toggle("devices.syncPreferences", true), { vm.setToggle("devices.syncPreferences", it) }, key = "devices.syncPreferences")
-                ToggleRow("Sync tasks, drafts & reminders", s.toggle("devices.syncToday", true), { vm.setToggle("devices.syncToday", it) }, key = "devices.syncToday")
                 ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) }, key = "devices.conflictPolicy")
-                ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) }, key = "devices.reminderDevice")
                 InfoRow("Last successful sync", "Not available — device synchronization is not implemented")
                 ComingSoonRow("Retry synchronization", "Device sync is not implemented yet")
             }
@@ -329,7 +323,7 @@ fun BackupRestoreSettingsScreen(
                 InfoRow("Last successful backup", "No successful backup recorded")
                 InfoRow("Destinations", "Not configured — no backup destination is active")
                 InfoRow("Encryption", "Not end-to-end encrypted")
-                InfoRow("Size & categories", "Chats, People, Today, preferences")
+                InfoRow("Size & categories", "Chats, People, profile and preferences")
             }
             SettingsGroup("SCHEDULE & ACTIONS") {
                 ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) }, key = "backup.schedule")

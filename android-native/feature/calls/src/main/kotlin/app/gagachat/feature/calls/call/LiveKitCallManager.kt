@@ -372,6 +372,9 @@ class LiveKitCallManager @Inject constructor(
             audioBitrate = AudioPresets.SPEECH.maxBitrate,
             dtx = true,
             red = true,
+            // Prepare the microphone's encoded audio buffer before the remote
+            // participant finishes joining, reducing the first-audio delay.
+            preconnect = true,
         ),
         videoTrackCaptureDefaults = if (isVideo) {
             LocalVideoTrackOptions(

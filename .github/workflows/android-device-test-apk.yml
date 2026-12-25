@@ -54,14 +54,14 @@ jobs:
           aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
           info="$("$aapt" dump badging "$apk")"
           grep -q "name='gagachat.app.debug'" <<< "$info"
-          grep -q "versionCode='93'" <<< "$info"
-          grep -q "versionName='2.11.2'" <<< "$info"
-          cp "$apk" deliverables/GaGa-2.11.2-93-device-test-debug.apk
+          grep -q "versionCode='94'" <<< "$info"
+          grep -q "versionName='2.11.3'" <<< "$info"
+          cp "$apk" deliverables/GaGa-2.11.3-94-device-test-debug.apk
           (cd deliverables && sha256sum GaGa-2.11.2-93-device-test-debug.apk > SHA256SUMS.txt)
           printf '%s\n' \
             'Build type: debug; signed with the standard Android debug key.' \
             'Application ID: gagachat.app.debug (installs alongside the Play version).' \
-            'Version: 2.11.2 (93).' \
+            'Version: 2.11.3 (94).' \
             'Not production-signed, not Play-ready, and not a production deployment.' \
             > deliverables/BUILD-NOTES.txt
       - uses: actions/upload-artifact@v4

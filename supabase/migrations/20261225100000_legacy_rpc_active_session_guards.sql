@@ -19,7 +19,8 @@ begin
       ('public.create_topup_intent(numeric,text,text,text)'),
       ('public.wallet_convert(numeric,text,text)'),
       ('public.wallet_spend_coins(numeric,text)'),
-      ('public.wallet_transfer(text,numeric,text,text,text)')
+      ('public.wallet_transfer(text,numeric,text,text,text)'),
+      ('public.wallet_transfer(uuid,uuid,numeric,text,text)')
     ) as target(signature)
   loop
     v_definition := pg_get_functiondef(v_target.function_signature);
@@ -56,7 +57,8 @@ begin
     'public.create_topup_intent(numeric,text,text,text)'::regprocedure,
     'public.wallet_convert(numeric,text,text)'::regprocedure,
     'public.wallet_spend_coins(numeric,text)'::regprocedure,
-    'public.wallet_transfer(text,numeric,text,text,text)'::regprocedure
+    'public.wallet_transfer(text,numeric,text,text,text)'::regprocedure,
+    'public.wallet_transfer(uuid,uuid,numeric,text,text)'::regprocedure
   ]
   loop
     if strpos(lower(pg_get_functiondef(v_signature)), 'gaga_private.session_active') = 0 then

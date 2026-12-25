@@ -3,6 +3,11 @@ concurrency:
   group: android-visual-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 on:
+  push:
+    branches: [feature/google-drive-account-backup]
+    paths:
+      - 'android-native/feature/settings/**'
+      - '.github/workflows/android-visual-check.yml'
   pull_request:
     paths:
       - 'android-native/core/ui/**'

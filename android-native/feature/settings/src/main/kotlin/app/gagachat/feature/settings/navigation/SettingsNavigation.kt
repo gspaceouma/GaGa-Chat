@@ -18,7 +18,6 @@ import app.gagachat.feature.settings.presentation.BlockedUsersScreen
 import app.gagachat.feature.settings.presentation.BusinessTeamSettingsScreen
 import app.gagachat.feature.settings.presentation.CallsSettingsScreen
 import app.gagachat.feature.settings.presentation.ChatsMessagingSettingsScreen
-import app.gagachat.feature.settings.presentation.DailyRoutinesSettingsScreen
 import app.gagachat.feature.settings.presentation.DeleteAccountSettingsScreen
 import app.gagachat.feature.settings.presentation.DeliveryServicesSettingsScreen
 import app.gagachat.feature.settings.presentation.EditProfileScreen
@@ -70,7 +69,6 @@ object SettingsRoutes {
     const val CHATS = "settings/chats"
     const val CALLS = "settings/calls"
     const val SEARCH = "settings/search"
-    const val ROUTINES = "settings/routines"
     const val AI = "settings/ai"
     const val DASHBOARD = "settings/dashboard"
     const val PEOPLE_CONTACTS = "settings/people-contacts"
@@ -210,10 +208,7 @@ fun NavGraphBuilder.settingsScreen(
     composable(SettingsRoutes.SEARCH) {
         SearchDiscoverySettingsScreen(onBack = { navController.popBackStack() })
     }
-    composable(SettingsRoutes.ROUTINES) {
-        DailyRoutinesSettingsScreen(onBack = { navController.popBackStack() })
-    }
-    composable(SettingsRoutes.AI) {
+composable(SettingsRoutes.AI) {
         AiAssistantSettingsScreen(onBack = { navController.popBackStack() })
     }
     composable(SettingsRoutes.SAFE) {

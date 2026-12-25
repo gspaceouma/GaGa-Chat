@@ -768,9 +768,14 @@ class SupabaseRestApi @Inject constructor(
     suspend fun getCallHistory(limit: Int): List<CallHistoryRow> =
         client.get("${config.restUrl}/call_history") {
             auth()
-            parameter("select", "*")
+            // Request only fields consumed by CallHistoryRow. Avoid transferring
+            // unrelated columns when the backend is operating near its egress cap.
+            parameter(
+                "select",
+                "id,chat_id,caller_id,callee_id,type,status,duration,participant_ids,room_id,started_at,ended_at,created_at",
+            )
             parameter("order", "started_at.desc.nullslast,created_at.desc")
-            parameter("limit", limit)
+            parameter("limit", limit.coerceIn(1, 100))
         }.body()
 
     /**

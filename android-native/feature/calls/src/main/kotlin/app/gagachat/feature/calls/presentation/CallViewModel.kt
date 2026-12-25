@@ -449,10 +449,19 @@ class CallViewModel @Inject constructor(
     fun refreshHistory() {
         viewModelScope.launch {
             _state.update { it.copy(error = null) }
-            runCatching { callRepository.syncHistory() }
-                .onFailure { t ->
-                    _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
-                }
+            try {
+                callRepository.syncHistory()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Do not expose PostgREST URLs, project identifiers, or raw quota
+                // payloads to users. The Room flow remains the source of truth for
+                // the visible list while the backend is unavailable.
+                val message = callHistorySyncFailureMessage(
+                    hasCachedHistory = _state.value.history.isNotEmpty(),
+                )
+                _state.update { it.copy(error = message, isLoading = false) }
+            }
         }
     }
 

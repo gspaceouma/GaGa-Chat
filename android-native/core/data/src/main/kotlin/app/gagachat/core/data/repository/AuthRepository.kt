@@ -279,8 +279,17 @@ class DefaultAuthRepository @Inject constructor(
         if (newPassword.length < 8) return@withContext AppResult.Failure(AppError.Validation("Use at least 8 characters"))
         when (val verified = reauthenticate(currentPassword)) {
             is AppResult.Failure -> verified
-            else -> try { authApi.updatePassword(sessionStore.accessToken() ?: error("Sign in again"), newPassword); AppResult.Success(Unit) }
-                catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; AppResult.Failure(ErrorMapper.map(e)) }
+            is AppResult.Success -> try {
+                authApi.updatePassword(
+                    sessionStore.accessToken() ?: error("Sign in again"),
+                    newPassword,
+                )
+                AppResult.Success(Unit)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                AppResult.Failure(ErrorMapper.map(e))
+            }
+            AppResult.Loading -> AppResult.Loading
         }
     }
     override suspend fun requestRecovery(email: String, redirectTo: String?): AppResult<Unit> = withContext(dispatchers.io) {

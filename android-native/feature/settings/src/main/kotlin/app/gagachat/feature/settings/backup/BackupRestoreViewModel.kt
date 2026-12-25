@@ -496,14 +496,28 @@ class BackupRestoreViewModel @Inject constructor(
     fun deleteDriveBackup(fileId: String) {
         val token = driveAccessToken
         val folderId = driveFolderId
-        val listed = _state.value.backups.any { it.id == fileId }
-        if (token.isNullOrBlank() || folderId.isNullOrBlank() || !listed ||
+        val listed = _state.value.backups.firstOrNull { it.id == fileId }
+        if (token.isNullOrBlank() || folderId.isNullOrBlank() || listed == null ||
             !fileId.matches(Regex("[A-Za-z0-9_-]{10,}")) ||
             _state.value.deletingBackupId != null
         ) return
         viewModelScope.launch {
             _state.value = _state.value.copy(deletingBackupId = fileId, message = null)
             try {
+                // Re-fetch and validate the Drive object immediately before deletion.
+                // A stale or substituted ID must never delete a non-GaGa file.
+                val metadata = httpClient.get("$DRIVE_FILES_URL/$fileId") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    parameter("fields", "id,name,mimeType,parents,trashed")
+                }.body<GoogleDriveFile>()
+                require(
+                    metadata.id == listed.id &&
+                        metadata.name == listed.name &&
+                        metadata.mimeType == BACKUP_MIME_TYPE &&
+                        metadata.parents?.contains(folderId) == true &&
+                        metadata.trashed != true &&
+                        metadata.name?.endsWith(".gagabackup") == true
+                ) { "The selected Drive item is not a verified GaGa backup in the GaGa backup folder." }
                 val response = httpClient.delete("$DRIVE_FILES_URL/$fileId") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                 }

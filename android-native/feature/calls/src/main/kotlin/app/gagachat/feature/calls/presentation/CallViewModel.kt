@@ -478,8 +478,12 @@ class CallViewModel @Inject constructor(
                 callRepository.syncHistory()
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (t: Exception) {
-                _state.update { it.copy(error = t.message ?: "Could not refresh call history") }
+            } catch (_: Exception) {
+                // Avoid exposing backend URLs, project identifiers, or raw response bodies.
+                val message = callHistorySyncFailureMessage(
+                    hasCachedHistory = _state.value.history.isNotEmpty(),
+                )
+                _state.update { it.copy(error = message, isLoading = false) }
             }
         }
     }

@@ -44,8 +44,6 @@ fun WidgetsShortcutsSettingsScreen(
                 .padding(bottom = GagaDimens.space32),
         ) {
             SettingsBanner("Widgets never reveal private messages or balances unless you allow it below.")
-            SettingsGroup("WIDGETS") {
-            }
             SettingsGroup("SHORTCUTS") {
                 ToggleRow("Favorite contact shortcut", s.toggle("widgets.favoriteContact", false), { vm.setToggle("widgets.favoriteContact", it) }, key = "widgets.favoriteContact")
                 ToggleRow("New chat shortcut", s.toggle("widgets.newChat", false), { vm.setToggle("widgets.newChat", it) }, key = "widgets.newChat")

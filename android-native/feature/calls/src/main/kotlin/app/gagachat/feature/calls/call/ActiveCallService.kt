@@ -47,6 +47,17 @@ class ActiveCallService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A sticky service can be recreated with a null intent after process death.
+        // LiveKit rooms are process-local, so do not resurrect a stale call notification.
+        if (intent == null) {
+            if (!calls.isActive()) {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            startedAt = System.currentTimeMillis() - calls.durationSeconds.value * 1_000L
+            peerName = calls.peers.value.firstOrNull()?.name
+            isVideo = calls.diagnostics.value.isVideo
+        }
         when (intent?.action) {
             ACTION_END -> {
                 calls.disconnect(initiatedLocally = false)

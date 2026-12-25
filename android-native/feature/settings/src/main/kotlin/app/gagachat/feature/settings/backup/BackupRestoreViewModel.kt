@@ -395,10 +395,10 @@ class BackupRestoreViewModel @Inject constructor(
             _state.value = _state.value.copy(message = "Enter the recovery passphrase used when this backup was created.")
             return
         }
+        _state.value = _state.value.copy(inspectingBackupId = fileId, restorePreview = null, message = null)
         viewModelScope.launch {
             var encryptedFile: File? = null
             var plaintextFile: File? = null
-            _state.value = _state.value.copy(inspectingBackupId = fileId, restorePreview = null, message = null)
             try {
                 val session = authRepository.sessionFlow.value ?: error("Sign in to the same GaGa account first.")
                 require(session.userId.isNotBlank() && session.accessToken.isNotBlank())
@@ -406,6 +406,11 @@ class BackupRestoreViewModel @Inject constructor(
                 require(!expectedGoogleSubject.isNullOrBlank() && _state.value.driveAuthorized)
                 val directory = File(appContext.cacheDir, "gaga-restore-staging")
                 require(directory.isDirectory || directory.mkdirs())
+                // Remove abandoned staging from a prior process death before starting
+                // a new inspection. This directory is dedicated to restore inspection.
+                directory.listFiles()?.forEach { stale ->
+                    if (stale.isFile) runCatching { stale.delete() }
+                }
                 encryptedFile = File(directory, "encrypted-${java.util.UUID.randomUUID()}.gagabackup")
                 plaintextFile = File(directory, "decrypted-${java.util.UUID.randomUUID()}.payload")
                 val metadata = httpClient.get("$DRIVE_FILES_URL/$fileId") {

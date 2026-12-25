@@ -16,6 +16,7 @@ begin
     select target.signature::regprocedure as function_signature
     from (values
       ('public.clear_chat(text)'),
+      ('public.get_my_profile()'),
       ('public.create_topup_intent(numeric,text,text,text)'),
       ('public.wallet_convert(numeric,text,text)'),
       ('public.wallet_spend_coins(numeric,text)'),
@@ -54,6 +55,7 @@ declare
 begin
   foreach v_signature in array array[
     'public.clear_chat(text)'::regprocedure,
+    'public.get_my_profile()'::regprocedure,
     'public.create_topup_intent(numeric,text,text,text)'::regprocedure,
     'public.wallet_convert(numeric,text,text)'::regprocedure,
     'public.wallet_spend_coins(numeric,text)'::regprocedure,

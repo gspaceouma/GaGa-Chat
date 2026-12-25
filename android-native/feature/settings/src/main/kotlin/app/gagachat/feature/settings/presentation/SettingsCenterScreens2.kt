@@ -212,6 +212,7 @@ fun PersonalDashboardSettingsScreen(
             SettingsGroup("NAVIGATION") {
                 ChoiceRow("Default opening tab", listOf("Chats", "Groups", "Calls", "People"), s.choice("dashboard.defaultTab", "Chats").takeIf { it in listOf("Chats", "Groups", "Calls", "People") } ?: "Chats", { vm.setChoice("dashboard.defaultTab", it) }, key = "dashboard.defaultTab", icon = Icons.Outlined.Dashboard)
                 ChoiceRow("View density", listOf("Compact", "Comfortable"), s.choice("dashboard.density", "Comfortable"), { vm.setChoice("dashboard.density", it) }, key = "dashboard.density")
+                ToggleRow("Personalized welcome summary", s.toggle("dashboard.welcomeSummary", true), { vm.setToggle("dashboard.welcomeSummary", it) }, key = "dashboard.welcomeSummary")
             }
             SettingsGroup("LAYOUT") {
                 InfoRow("Pin frequently used features", "Keep favourites within reach")

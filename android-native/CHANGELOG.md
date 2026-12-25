@@ -13,6 +13,16 @@
 
 # Changelog
 
+## [2.11.5] — versionCode 96
+
+**New production submission candidate.** Built from the current cumulative `main` source at `80945a9`; this is a fresh Build 96 artifact target, not a reuse of the previously uploaded Build 95 APK/AAB. Preserves the existing `gagachat.app` application identity and cumulative integrated feature set. No production backend migration or Edge Function deployment is included in this version bump.
+
+### Release validation required
+- Re-run Android compilation, unit tests, instrumentation/emulator checks and release privacy gates on this exact source.
+- Generate a fresh APK/AAB with the pinned production signing identity and verify package, version and update compatibility.
+- Complete the final physical-device and Play Console upload checks before publication.
+
+
 ## [2.11.4] — versionCode 95
 
 **Cumulative release candidate.** Preserves the complete 2.11.3 / versionCode 94 integrated application baseline and adds an FCM partial-delivery reliability correction.

@@ -36,19 +36,17 @@ begin
     if v_language = 'sql' then
       if v_target.function_signature = 'public.get_my_profile()'::regprocedure then
         -- Preserve the profile projection and own-row filter.
-        v_updated := regexp_replace(
+        v_updated := replace(
           v_definition,
-          '(?i)WHERE u\\.id = auth\\.uid\\(\\);',
-          'WHERE u.id = auth.uid() AND gaga_private.session_active();',
-          'g'
+          'WHERE u.id = auth.uid();',
+          'WHERE u.id = auth.uid() AND gaga_private.session_active()'
         );
       elsif v_target.function_signature = 'public.virtual_card_enabled()'::regprocedure then
         -- Keep trusted server-role reads available; user JWTs require a live session.
-        v_updated := regexp_replace(
+        v_updated := replace(
           v_definition,
-          '(?i)WHERE flag = ''virtual_card''',
-          'WHERE flag = ''virtual_card'' AND (auth.role() = ''service_role'' OR gaga_private.session_active())',
-          'g'
+          'where flag = ''virtual_card''',
+          'where flag = ''virtual_card'' and (auth.role() = ''service_role'' or gaga_private.session_active())'
         );
       else
         raise exception 'No SQL guard transformation defined for %', v_target.function_signature;

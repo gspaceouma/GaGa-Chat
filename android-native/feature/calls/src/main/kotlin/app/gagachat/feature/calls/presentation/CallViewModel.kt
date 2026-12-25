@@ -609,6 +609,9 @@ class CallViewModel @Inject constructor(
                             userId = currentUserId,
                             userName = session.displayName ?: "GaGa User",
                             isVideo = isVideo,
+                            conversationId = conversationId,
+                            peerUserId = peerId,
+                            isOutgoing = true,
                         )
                         if (joined) {
                             _state.update { it.copy(
@@ -729,6 +732,9 @@ class CallViewModel @Inject constructor(
                     userId = session.userId,
                     userName = session.displayName ?: "GaGa User",
                     isVideo = _state.value.isVideoCall,
+                    conversationId = _state.value.conversationId.orEmpty(),
+                    peerUserId = _state.value.peerId,
+                    isOutgoing = false,
                 )
                 if (joined) {
                     _state.update { it.copy(

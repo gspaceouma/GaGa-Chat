@@ -345,7 +345,7 @@ fun BackupRestoreSettingsScreen(
         ) {
             SettingsBanner(
                 "Backups are encrypted on this device before upload. Google sign-in alone cannot decrypt them. " +
-                    "Eligible private chat and voice media are included; restore is not available yet.",
+                    "Eligible private chat and voice media are included. Backup inspection is available; account restore/import remains disabled.",
             )
             SettingsGroup("GOOGLE ACCOUNT") {
                 val googleAccountLabel = if (backupState.isLoading) {

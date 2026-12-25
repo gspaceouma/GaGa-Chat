@@ -8,10 +8,12 @@ import kotlinx.serialization.json.Json
 /**
  * Authenticated-session metadata contract for a nearby media transfer.
  *
- * The planned session integration sends this JSON control envelope in its own
+ * NearbySessionRunner sends this JSON control envelope in its own
  * NearbySecureChannel frame immediately before the GMED manifest. The secure
  * channel authenticates the transport peer; these fields bind the transfer to
  * the same GaGa conversation and stable message ID used by the normal sync path.
+ * A receipt is returned only after the receiver verifies the digest and persists
+ * the message through MessageRepository.
  */
 @Serializable
 data class NearbyMediaTransferEnvelope(
@@ -44,7 +46,32 @@ data class NearbyMediaTransferEnvelope(
     }
 }
 
-/** Strict JSON codec for the metadata frame; unknown fields are rejected. */
+/**
+ * Receipt emitted only after the receiving device has verified and persisted
+ * the attachment under its original clientMessageId.
+ */
+@Serializable
+data class NearbyMediaTransferAck(
+    val protocolVersion: Int = 1,
+    val kind: String = "MEDIA_ACK",
+    val transferId: String,
+    val clientMessageId: String,
+    val accepted: Boolean,
+    val reason: String? = null,
+) {
+    init {
+        require(runCatching { java.util.UUID.fromString(transferId) }.isSuccess)
+        require(clientMessageId.isNotBlank() && clientMessageId.length <= 128)
+        require(kind == "MEDIA_ACK")
+        require(reason == null || reason.length <= MAX_REASON_CHARS)
+    }
+
+    companion object {
+        const val MAX_REASON_CHARS = 180
+    }
+}
+
+/** Strict JSON codec for transfer metadata and receipts; unknown fields are rejected. */
 object NearbyMediaTransferCodec {
     private val json = Json { ignoreUnknownKeys = false; encodeDefaults = true }
     const val MAX_ENVELOPE_BYTES = 8 * 1024
@@ -60,6 +87,22 @@ object NearbyMediaTransferCodec {
         }
         return json.decodeFromString<NearbyMediaTransferEnvelope>(bytes.toString(Charsets.UTF_8)).also {
             require(it.protocolVersion == 1) { "Unsupported nearby media protocol." }
+        }
+    }
+
+    fun encodeAck(value: NearbyMediaTransferAck): ByteArray =
+        json.encodeToString(value).toByteArray(Charsets.UTF_8).also {
+            require(it.size <= MAX_ENVELOPE_BYTES) { "Nearby media receipt is too large." }
+        }
+
+    fun decodeAck(bytes: ByteArray): NearbyMediaTransferAck {
+        require(bytes.isNotEmpty() && bytes.size <= MAX_ENVELOPE_BYTES) {
+            "Nearby media receipt is too large."
+        }
+        return json.decodeFromString<NearbyMediaTransferAck>(bytes.toString(Charsets.UTF_8)).also {
+            require(it.protocolVersion == 1 && it.kind == "MEDIA_ACK") {
+                "Unsupported nearby media receipt."
+            }
         }
     }
 

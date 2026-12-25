@@ -66,6 +66,8 @@ data class Message(
     // `@name` references resolved at send time. Persisted in `messages.metadata`
     // so no schema change is needed; drives the MENTIONS notification producer.
     @SerialName("mentions") val mentions: List<Mention> = emptyList(),
+    /** Structured Deal Card payload, stored in message metadata and local cache. */
+    @SerialName("deal_card") val dealCard: DealCardPayload? = null,
 ) {
     /** Authoritative timestamp for ordering: server time when available, else client. */
     val sortTimestamp: Long get() = createdAtServer ?: createdAtClient

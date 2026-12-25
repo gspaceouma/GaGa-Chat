@@ -44,8 +44,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import javax.inject.Inject
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 
 data class DriveBackupItem(val id: String, val name: String, val sizeBytes: Long?, val modifiedTime: String?)
+data class BackupRestorePreview(val backupName: String, val pageCount: Int, val rowCount: Long, val mediaObjectCount: Int, val mediaBytes: Long, val sections: Map<String, Long>, val completedAtEpochMillis: Long)
 
 data class BackupRestoreUiState(
     val isLoading: Boolean = true,
@@ -57,6 +60,8 @@ data class BackupRestoreUiState(
     val backups: List<DriveBackupItem> = emptyList(),
     val isLoadingBackups: Boolean = false,
     val deletingBackupId: String? = null,
+    val inspectingBackupId: String? = null,
+    val restorePreview: BackupRestorePreview? = null,
     val googleAccount: LinkedGoogleAccount? = null,
     val driveAuthorized: Boolean = false,
     val driveEmail: String? = null,
@@ -77,6 +82,8 @@ private data class GoogleDriveFile(
     val mimeType: String? = null,
     val size: String? = null,
     val modifiedTime: String? = null,
+    val parents: List<String>? = null,
+    val trashed: Boolean? = null,
 )
 
 @Serializable
@@ -365,6 +372,106 @@ class BackupRestoreViewModel @Inject constructor(
             } finally {
                 _state.value = _state.value.copy(isLoadingBackups = false)
             }
+        }
+    }
+
+
+    /** Downloads, decrypts and validates a listed backup. No data is imported. */
+    fun inspectDriveBackup(fileId: String, recoveryPassphrase: CharArray) {
+        val token = driveAccessToken
+        val folderId = driveFolderId
+        val listed = _state.value.backups.firstOrNull { it.id == fileId }
+        if (token.isNullOrBlank() || folderId.isNullOrBlank() || listed == null ||
+            !fileId.matches(Regex("[A-Za-z0-9_-]{10,}")) || _state.value.inspectingBackupId != null
+        ) {
+            recoveryPassphrase.fill(0.toChar())
+            _state.value = _state.value.copy(message = "Reconnect Google Drive and select a listed GaGa backup.")
+            return
+        }
+        if (recoveryPassphrase.size < 12) {
+            recoveryPassphrase.fill(0.toChar())
+            _state.value = _state.value.copy(message = "Enter the recovery passphrase used when this backup was created.")
+            return
+        }
+        viewModelScope.launch {
+            var encryptedFile: File? = null
+            var plaintextFile: File? = null
+            _state.value = _state.value.copy(inspectingBackupId = fileId, restorePreview = null, message = null)
+            try {
+                val session = authRepository.sessionFlow.value ?: error("Sign in to the same GaGa account first.")
+                require(session.userId.isNotBlank() && session.accessToken.isNotBlank())
+                require(_state.value.googleAccount?.subject?.isNotBlank() == true && _state.value.driveAuthorized)
+                val directory = File(appContext.cacheDir, "gaga-restore-staging")
+                require(directory.isDirectory || directory.mkdirs())
+                encryptedFile = File(directory, "encrypted-${java.util.UUID.randomUUID()}.gagabackup")
+                plaintextFile = File(directory, "decrypted-${java.util.UUID.randomUUID()}.payload")
+                val metadata = httpClient.get("$DRIVE_FILES_URL/$fileId") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    parameter("fields", "id,name,mimeType,size,parents,trashed")
+                }.body<GoogleDriveFile>()
+                require(metadata.id == listed.id && metadata.mimeType == BACKUP_MIME_TYPE &&
+                    metadata.name == listed.name && metadata.name?.endsWith(".gagabackup") == true &&
+                    metadata.parents?.contains(folderId) == true && metadata.trashed != true
+                )
+                withContext(Dispatchers.IO) {
+                    downloadDriveArchive(token, fileId, encryptedFile!!)
+                    FileInputStream(encryptedFile!!).use { input ->
+                        FileOutputStream(plaintextFile!!).use { output ->
+                            val stats = StreamingBackupArchiveCodec.decode(input, output, recoveryPassphrase)
+                            require(stats.plaintextBytes == plaintextFile!!.length())
+                        }
+                    }
+                    val preview = BackupRestorePayloadInspector.inspect(plaintextFile!!, session.userId)
+                    _state.value = _state.value.copy(
+                        restorePreview = BackupRestorePreview(
+                            listed.name, preview.pageCount, preview.rowCount, preview.mediaObjectCount,
+                            preview.mediaBytes, preview.sections, preview.completedAtEpochMillis,
+                        ),
+                        message = "Backup decrypted and validated for this GaGa account. No data has been restored or changed.",
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                _state.value = _state.value.copy(
+                    restorePreview = null,
+                    message = "This backup could not be verified. Check the recovery passphrase, account, Drive file and archive integrity. No data was restored.",
+                )
+            } finally {
+                recoveryPassphrase.fill(0.toChar())
+                encryptedFile?.let { runCatching { it.delete() } }
+                plaintextFile?.let { runCatching { it.delete() } }
+                _state.value = _state.value.copy(inspectingBackupId = null)
+            }
+        }
+    }
+
+    private suspend fun downloadDriveArchive(accessToken: String, fileId: String, destination: File) {
+        val response = httpClient.get("$DRIVE_FILES_URL/$fileId?alt=media") {
+            header(HttpHeaders.Authorization, "Bearer $accessToken")
+            header(HttpHeaders.Accept, BACKUP_MIME_TYPE)
+        }
+        require(response.status == HttpStatusCode.OK)
+        val declaredLength = response.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+        require(declaredLength == null || declaredLength in 1..MAX_DRIVE_ARCHIVE_BYTES)
+        val channel = response.bodyAsChannel()
+        val buffer = ByteArray(DRIVE_COPY_BUFFER_BYTES)
+        var total = 0L
+        try {
+            FileOutputStream(destination).use { output ->
+                while (true) {
+                    val read = channel.readAvailable(buffer, 0, buffer.size)
+                    if (read < 0) break
+                    if (read == 0) continue
+                    total += read
+                    require(total <= MAX_DRIVE_ARCHIVE_BYTES)
+                    output.write(buffer, 0, read)
+                }
+                output.flush()
+            }
+            require(total > 0L && (declaredLength == null || declaredLength == total))
+        } finally {
+            buffer.fill(0)
         }
     }
 

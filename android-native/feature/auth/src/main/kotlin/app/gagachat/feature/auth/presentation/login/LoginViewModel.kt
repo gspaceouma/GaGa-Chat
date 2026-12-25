@@ -24,6 +24,7 @@ data class LoginUiState(
     val recoveryNotice: String? = null,
     val recoveryBusy: Boolean = false,
     val identifier: String = "",
+    val phoneNumber: String = "",
     val password: String = "",
     val identifierError: String? = null,
     val passwordError: String? = null,
@@ -54,6 +55,20 @@ class LoginViewModel @Inject constructor(
 
     fun onIdentifierChange(value: String) {
         _state.update { it.copy(identifier = value, identifierError = null, errorMessage = null) }
+    }
+
+    fun onPhoneNumberChange(value: String) {
+        _state.update { it.copy(phoneNumber = value, errorMessage = null) }
+    }
+
+    fun continueWithPhoneOtp(onContinue: (String) -> Unit) {
+        val phone = _state.value.phoneNumber.trim().replace(" ", "")
+        if (_state.value.isSubmitting) return
+        if (!Regex("^\\+[1-9][0-9]{7,14}$").matches(phone)) {
+            _state.update { it.copy(errorMessage = "Enter a valid international number, including country code (for example +8801XXXXXXXXX).") }
+            return
+        }
+        onContinue(phone)
     }
 
     fun onPasswordChange(value: String) {
@@ -93,7 +108,7 @@ class LoginViewModel @Inject constructor(
                 is AppResult.Failure -> _state.update {
                     it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
                 }
-                AppResult.Loading -> Unit
+                AppResult.Loading -> _state.update { it.copy(isSubmitting = false) }
             }
         }
     }

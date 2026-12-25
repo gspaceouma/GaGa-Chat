@@ -46,7 +46,7 @@ cameraX = "1.4.1"
 # MapMakerInternalMap are deserialized. Guava arrives transitively through
 # io.grpc:grpc-android (Firestore) as well as directly for CameraX.
 guava = "33.7.2-android"
-livekit = "2.29.0"
+livekit = "2.29.1"
 # Play Integrity: on-device token minting. The verdict is always evaluated by
 # the `play-integrity` Edge Function, never on the client.
 playIntegrity = "1.4.0"

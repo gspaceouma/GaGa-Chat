@@ -227,10 +227,24 @@ class LiveKitCallManager @Inject constructor(
     /**
      * Where a newly connected call should start playing, from the user's
      * "Default speaker" preference. `null` means "decide from the call type"
-     * (loudspeaker for video, earpiece for audio), which is the phone-dialler
-     * behaviour. Set by [CallViewModel] before [connect].
+     * (loudspeaker for video, earpiece for audio). Bluetooth is handled by
+     * [defaultAudioRoute]. Set by [CallViewModel] before [connect].
      */
     var defaultSpeakerOn: Boolean? = null
+
+    /** Explicit Bluetooth choice from Default speaker (legacy per-call preference). */
+    var defaultAudioRoute: String? = null
+
+    /** Bluetooth routing policy from Settings → Calls. Applying Phone only mid-call
+     * must immediately move an active Bluetooth route back to a phone output. */
+    @Volatile
+    var bluetoothBehaviour: String = CallPreferences.BLUETOOTH_AUTOMATIC
+        set(value) {
+            field = value
+            val activeRoom = room ?: return
+            val handler = activeRoom.audioSwitchHandler ?: return
+            applyBluetoothPolicy(activeRoom, handler.availableAudioDevices, handler.selectedAudioDevice)
+        }
 
     /**
      * When true the camera is published at a low resolution instead of 720p so
@@ -513,6 +527,10 @@ class LiveKitCallManager @Inject constructor(
         _connection.value = CallConnection.CONNECTED
         _isEncrypted.value = e2eeOptions != null && newRoom.e2eeManager != null
 
+        newRoom.audioSwitchHandler?.let { handler ->
+            applyBluetoothPolicy(newRoom, handler.availableAudioDevices, handler.selectedAudioDevice)
+        }
+
         if (!publishInitialTracks(newRoom, isVideo)) {
             _connection.value = CallConnection.FAILED
             teardownRoom()
@@ -561,10 +579,31 @@ class LiveKitCallManager @Inject constructor(
             _isCameraEnabled.value = false
         }
 
-        // Route audio to the loudspeaker for video calls, earpiece for audio
-        // calls — matching the behaviour users expect from a phone dialler —
-        // unless Settings → Calls → Default speaker overrides it.
-        setSpeakerOn(defaultSpeakerOn ?: isVideo)
+        // Apply the explicit Bluetooth policy before the call-type default.
+        // Phone-only never selects a Bluetooth device; it prefers a wired headset,
+        // then the handset speaker/earpiece. Prefer-Bluetooth falls back safely
+        // when no Bluetooth headset is connected.
+        val bluetoothHandler = room.audioSwitchHandler
+        val available = bluetoothHandler?.availableAudioDevices.orEmpty()
+        val phoneOnlyDevice = if (bluetoothBehaviour == "phone_only") {
+            available.firstOrNull { it is AudioDevice.WiredHeadset }
+                ?: available.firstOrNull { if (isVideo) it is AudioDevice.Speakerphone else it is AudioDevice.Earpiece }
+                ?: available.firstOrNull { it is AudioDevice.Speakerphone }
+                ?: available.firstOrNull { it is AudioDevice.Earpiece }
+        } else null
+        val wantsBluetooth = defaultAudioRoute == "bluetooth" || bluetoothBehaviour == "prefer_bluetooth"
+        val bluetoothDevice = if (wantsBluetooth && bluetoothBehaviour != "phone_only") {
+            available.firstOrNull { it is AudioDevice.BluetoothHeadset }
+        } else null
+        val preferredDevice = phoneOnlyDevice ?: bluetoothDevice
+        if (bluetoothHandler != null && preferredDevice != null) {
+            bluetoothHandler.selectDevice(preferredDevice)
+            refreshAudioDevices(bluetoothHandler.availableAudioDevices, bluetoothHandler.selectedAudioDevice)
+        } else {
+            // Automatic uses loudspeaker for video and earpiece for audio calls.
+            // Phone-only has no Bluetooth fallback if a handset route is unavailable.
+            if (bluetoothBehaviour != "phone_only") setSpeakerOn(defaultSpeakerOn ?: isVideo)
+        }
         return true
     }
 
@@ -572,7 +611,7 @@ class LiveKitCallManager @Inject constructor(
      * Leaves the room gracefully. Safe to call when no call is active. Emits
      * [callEnded] so the UI can persist the final status.
      */
-    fun disconnect() {
+    fun disconnect(initiatedLocally: Boolean = true) {
         val current = room ?: return
         localDisconnectRequested = true
         stopTimer()
@@ -586,7 +625,7 @@ class LiveKitCallManager @Inject constructor(
             CallEndedInfo(
                 reason = "local_hangup",
                 error = null,
-                initiatedLocally = true,
+                initiatedLocally = initiatedLocally,
             ),
         )
         teardownRoom()
@@ -699,7 +738,7 @@ class LiveKitCallManager @Inject constructor(
         val handler = room.audioSwitchHandler ?: return
         unregisterAudioDeviceListener()
         val listener: AudioDeviceChangeListener = { devices, selected ->
-            if (this.room === room) refreshAudioDevices(devices, selected)
+            if (this.room === room) applyBluetoothPolicy(room, devices, selected)
         }
         try {
             handler.registerAudioDeviceChangeListener(listener)
@@ -708,6 +747,36 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "Audio device listener registration failed", t)
         }
+    }
+
+    /**
+     * Enforces Phone only when Android reports that Bluetooth became the active
+     * route. Automatic leaves AudioSwitch in control; Ask each call is handled by
+     * the call surface's explicit output picker.
+     */
+    private fun applyBluetoothPolicy(
+        targetRoom: Room,
+        devices: List<AudioDevice>,
+        selected: AudioDevice?,
+    ) {
+        if (this.room !== targetRoom) return
+        if (bluetoothBehaviour == CallPreferences.BLUETOOTH_PHONE_ONLY && selected is AudioDevice.BluetoothHeadset) {
+            val preferSpeaker = defaultSpeakerOn ?: _diagnostics.value.isVideo
+            val phoneRoute = if (preferSpeaker) {
+                devices.firstOrNull { it is AudioDevice.Speakerphone }
+                    ?: devices.firstOrNull { it is AudioDevice.Earpiece }
+            } else {
+                devices.firstOrNull { it is AudioDevice.Earpiece }
+                    ?: devices.firstOrNull { it is AudioDevice.Speakerphone }
+            }
+            if (phoneRoute != null) {
+                runCatching { targetRoom.audioSwitchHandler?.selectDevice(phoneRoute) }
+                    .onSuccess { refreshAudioDevices(devices, phoneRoute) }
+                    .onFailure { logger.w(TAG, "Phone-only audio fallback failed", it); refreshAudioDevices(devices, selected) }
+                return
+            }
+        }
+        refreshAudioDevices(devices, selected)
     }
 
     private fun unregisterAudioDeviceListener() {
@@ -729,6 +798,9 @@ class LiveKitCallManager @Inject constructor(
         return try {
             val target = handler.availableAudioDevices.firstOrNull { it.toAudioDeviceInfo().id == id }
                 ?: return false
+            if (bluetoothBehaviour == CallPreferences.BLUETOOTH_PHONE_ONLY && target is AudioDevice.BluetoothHeadset) {
+                return false
+            }
             handler.selectDevice(target)
             refreshAudioDevices(handler.availableAudioDevices, target)
             true
@@ -797,10 +869,16 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "detachRenderer(local) failed", t)
         }
-        try {
-            remoteVideoTrack(firstPeerIdentity())?.removeRenderer(renderer)
-        } catch (t: Throwable) {
-            logger.w(TAG, "detachRenderer(remote) failed", t)
+        // A renderer may belong to any participant in a group call. Removing
+        // it only from firstPeerIdentity() leaves other participant tracks
+        // retaining stale SurfaceViewRenderers after tiles are recycled.
+        room?.remoteParticipants?.values?.forEach { participant ->
+            try {
+                (participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack)
+                    ?.removeRenderer(renderer)
+            } catch (t: Throwable) {
+                logger.w(TAG, "detachRenderer(remote participant) failed", t)
+            }
         }
         try {
             remoteScreenShareTrack()?.removeRenderer(renderer)
@@ -1174,6 +1252,20 @@ class LiveKitCallManager @Inject constructor(
         if (peerLeftJob?.isActive == true) return
         peerLeftJob = scope.launch {
             delay(PEER_LEFT_GRACE_MS)
+
+            // A participant can disappear briefly while LiveKit is restoring
+            // the room after a mobile-network handoff. Do not turn that
+            // recoverable reconnect into a completed call.
+            val reconnectGraceStartedAt = SystemClock.elapsedRealtime()
+            while (
+                room != null &&
+                !localDisconnectRequested &&
+                (_connection.value == CallConnection.RECONNECTING || _networkRecovering.value) &&
+                SystemClock.elapsedRealtime() - reconnectGraceStartedAt < PEER_RECONNECT_GRACE_MS
+            ) {
+                delay(1_000L)
+            }
+
             if (_peers.value.isEmpty() && !localDisconnectRequested && room != null) {
                 stopTimer()
                 _connection.value = CallConnection.DISCONNECTED
@@ -1338,6 +1430,8 @@ class LiveKitCallManager @Inject constructor(
          * finished. Long enough to ride out a transient reconnect, short enough
          * that the remaining side is not left staring at a frozen tile.
          */
-        private const val PEER_LEFT_GRACE_MS = 3_000L
+        private const val PEER_LEFT_GRACE_MS = 8_000L
+        /** Maximum extra wait for a reconnect already in progress. */
+        private const val PEER_RECONNECT_GRACE_MS = 65_000L
     }
 }

@@ -33,6 +33,7 @@ import app.gagachat.core.data.media.StickerStore
 import app.gagachat.core.data.repository.MediaRepository
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.core.data.repository.NearbyMessageTransport
+import app.gagachat.core.data.repository.NearbyMediaAlbumSource
 import app.gagachat.core.data.repository.NearbyTransportKind
 import app.gagachat.core.data.repository.NearbyPairingQr
 import app.gagachat.core.data.repository.NearbyPeerDevice
@@ -47,6 +48,8 @@ import app.gagachat.core.data.preferences.DraftStore
 import app.gagachat.core.data.preferences.SettingsCenterPreferences
 import kotlinx.coroutines.flow.first
 import app.gagachat.core.model.Conversation
+import app.gagachat.core.model.DealCardPayload
+import app.gagachat.core.model.DealCardValidator
 import app.gagachat.core.model.ConversationMember
 import app.gagachat.core.model.ConversationType
 import app.gagachat.core.model.LinkPreview
@@ -406,6 +409,9 @@ class ChatViewModel @Inject constructor(
     /** Debounces media sends so a double-tap can't enqueue the same file twice. */
     @Volatile
     private var lastMediaSendAt = 0L
+    /** Prevents duplicate picker callbacks while the first selection is being resolved and queued. */
+    @Volatile
+    private var mediaSendInFlight = false
     private val messageLimit = MutableStateFlow(Constants.INITIAL_MESSAGE_PAGE_SIZE)
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -901,8 +907,14 @@ class ChatViewModel @Inject constructor(
     /** Cancels a message that is still waiting to be delivered at its scheduled time. */
     fun cancelScheduled(message: Message) {
         viewModelScope.launch {
-            messageRepository.cancelScheduled(message.localId)
-            notice.value = "Scheduled message cancelled"
+            try {
+                messageRepository.cancelScheduled(message.localId)
+                notice.value = "Scheduled message cancelled"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't cancel the scheduled message. Check your connection and retry."
+            }
         }
     }
 
@@ -930,6 +942,7 @@ class ChatViewModel @Inject constructor(
             if (type != MessageType.IMAGE) {
                 val limit = mediaUploadLimit(type)
                 if (resolved.third > limit) {
+                    java.io.File(resolved.first).delete()
                     error.value = "This ${mediaKindLabel(type)} is too large. " +
                         "Maximum size is ${mediaUploadLimitMb(type)} MB."
                     return@launch
@@ -945,9 +958,11 @@ class ChatViewModel @Inject constructor(
                 durationMs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { mediaDuration(resolved.first) }
             }
             if (type == MessageType.VIDEO && (durationMs ?: 0L) > 10L * 60L * 1000L) {
+                java.io.File(resolved.first).delete()
                 error.value = "This video is too long. Maximum duration is 10 minutes."
                 return@launch
             }
+            val nearbyFirst = nearbyMessageTransport.state.value is NearbyTransportSessionState.Connected
             val result = mediaRepository.enqueueUpload(
                 conversationId = conversationId,
                 senderId = currentUserId,
@@ -960,9 +975,28 @@ class ChatViewModel @Inject constructor(
                 durationMs = durationMs,
                 caption = caption,
                 compression = compression,
+                deferProcessing = nearbyFirst,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-        }
+            when (result) {
+                is AppResult.Failure -> {
+                    java.io.File(resolved.first).delete()
+                    error.value = result.error.toUserMessage()
+                }
+                is AppResult.Success -> if (nearbyFirst) {
+                    try {
+                        val nearby = nearbyMessageTransport.sendPendingMedia(result.data)
+                        if (nearby.isSuccess) {
+                            notice.value = "Delivered over nearby connection. Cloud synchronization will continue."
+                        }
+                    } finally {
+                        // Even if the peer disconnects or this coroutine is cancelled,
+                        // keep the durable cloud outbox moving.
+                        mediaRepository.startQueuedUploads()
+                    }
+                }
+                AppResult.Loading -> if (nearbyFirst) mediaRepository.startQueuedUploads()
+            }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     private var sendingViewOnce = false
@@ -970,7 +1004,10 @@ class ChatViewModel @Inject constructor(
 
     fun sendViewOnce(uri: Uri) {
         if (sendingViewOnce || !beginMediaSend()) return
-        val owner = authRepository.sessionFlow.value?.userId ?: return
+        val owner = authRepository.sessionFlow.value?.userId ?: run {
+            mediaSendInFlight = false
+            return
+        }
         sendingViewOnce = true
         val key = "$owner:$conversationId:$uri"
         val id = pendingViewOnce?.takeIf { it.first == key }?.second ?: java.util.UUID.randomUUID().toString()
@@ -994,7 +1031,7 @@ class ChatViewModel @Inject constructor(
                 if (t is kotlinx.coroutines.CancellationException) throw t
                 if (owner == currentUserId) error.value = "Couldn't send view-once photo. Use one JPEG, PNG or WebP under 10 MB in a direct chat, then retry."
             } finally { bytes?.fill(0); sendingViewOnce = false }
-        }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     /**
@@ -1011,13 +1048,25 @@ class ChatViewModel @Inject constructor(
     val recentStickers: kotlinx.coroutines.flow.StateFlow<List<String>> = stickerStore.recents
 
     private var stickersLoaded = false
+    private var stickersLoading = false
 
-    /** Loads the bundled packs once; safe to call every time the tray opens. */
+    /** Loads the bundled packs once; concurrent tray openings share one request. */
     fun loadStickers() {
-        if (stickersLoaded) return
-        stickersLoaded = true
+        if (stickersLoaded || stickersLoading) return
+        stickersLoading = true
         viewModelScope.launch {
-            runCatching { stickerCatalog.packs() }.getOrNull()?.let { _stickerPacks.value = it }
+            try {
+                val packs = stickerCatalog.packs()
+                _stickerPacks.value = packs
+                stickersLoaded = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the success guard unset so the next tray opening retries.
+                notice.value = "Couldn't load stickers. Try again."
+            } finally {
+                stickersLoading = false
+            }
         }
     }
 
@@ -1034,16 +1083,22 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
             val copied = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                runCatching {
-                    val out = java.io.File(
-                        context.cacheDir,
-                        "gaga_sticker_${System.currentTimeMillis()}_${sticker.id}.png",
-                    )
+                val out = java.io.File(
+                    context.cacheDir,
+                    "gaga_sticker_${System.currentTimeMillis()}_${sticker.id}.png",
+                )
+                try {
                     context.assets.open(sticker.assetPath).use { input ->
                         out.outputStream().use { output -> input.copyTo(output) }
                     }
                     out
-                }.getOrNull()
+                } catch (cancelled: CancellationException) {
+                    out.delete()
+                    throw cancelled
+                } catch (_: Exception) {
+                    out.delete()
+                    null
+                }
             }
             if (copied == null) {
                 error.value = "Couldn't load that sticker."
@@ -1062,8 +1117,11 @@ class ChatViewModel @Inject constructor(
                 sticker = true,
                 compression = MediaCompressionPolicy.ORIGINAL,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-        }
+            if (result is AppResult.Failure) {
+                copied.delete()
+                error.value = result.error.toUserMessage()
+            }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     fun sendImageAlbum(uris: List<Uri>, caption: String?, originalQuality: Boolean = false) {
@@ -1079,6 +1137,7 @@ class ChatViewModel @Inject constructor(
                 uris.map { uri -> resolveUri(uri) }
             }
             if (baseItems.any { it == null }) {
+                baseItems.filterNotNull().forEach { java.io.File(it.first).delete() }
                 error.value = "One or more selected photos couldn't be read. Review the album and try again."
                 return@launch
             }
@@ -1086,6 +1145,7 @@ class ChatViewModel @Inject constructor(
             // the reviewed selection is never silently dropped here.
             val resolved = baseItems.filterNotNull()
             val items = resolved.map { AlbumUploadItem(it.first, it.second, it.third) }
+            val nearbyFirst = nearbyMessageTransport.state.value is NearbyTransportSessionState.Connected
             val result = mediaRepository.enqueueAlbumUpload(
                 conversationId = conversationId,
                 senderId = currentUserId,
@@ -1098,16 +1158,52 @@ class ChatViewModel @Inject constructor(
                 } else {
                     MediaCompressionPolicy.HIGH
                 },
+                deferProcessing = nearbyFirst,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
-        }
+            when (result) {
+                is AppResult.Failure -> {
+                    resolved.forEach { java.io.File(it.first).delete() }
+                    error.value = result.error.toUserMessage()
+                }
+                is AppResult.Success -> if (nearbyFirst) {
+                    try {
+                        val paths = result.data.mediaUrls.ifEmpty { resolved.map { it.first } }
+                        val sources = paths.mapIndexed { index, localPath ->
+                            val original = resolved.getOrNull(index)
+                            NearbyMediaAlbumSource(
+                                localPath = localPath,
+                                // Recompression writes JPEG; unchanged files retain their
+                                // original provider MIME type.
+                                mimeType = if (original != null && localPath == original.first) {
+                                    original.second
+                                } else {
+                                    "image/jpeg"
+                                },
+                            )
+                        }
+                        val nearby = if (sources.size == 1) {
+                            nearbyMessageTransport.sendPendingMedia(result.data)
+                        } else {
+                            nearbyMessageTransport.sendPendingMediaAlbum(result.data, sources)
+                        }
+                        if (nearby.isSuccess) {
+                            notice.value = "Album delivered over nearby connection. Cloud synchronization will continue."
+                        }
+                    } finally {
+                        mediaRepository.startQueuedUploads()
+                    }
+                }
+                AppResult.Loading -> if (nearbyFirst) mediaRepository.startQueuedUploads()
+            }
+        }.also { job -> job.invokeOnCompletion { mediaSendInFlight = false } }
     }
 
     /** True when enough time has passed since the last media send (anti double-tap). */
     private fun beginMediaSend(): Boolean {
         val now = System.currentTimeMillis()
-        if (now - lastMediaSendAt < 700L) return false
+        if (mediaSendInFlight || now - lastMediaSendAt < 700L) return false
         lastMediaSendAt = now
+        mediaSendInFlight = true
         return true
     }
 
@@ -1276,8 +1372,14 @@ class ChatViewModel @Inject constructor(
     /** Clears every locally-cached message for this conversation ("clear chat"). */
     fun clearChat() {
         viewModelScope.launch {
-            messageRepository.clearConversation(conversationId)
-            notice.value = "Chat cleared"
+            try {
+                messageRepository.clearConversation(conversationId)
+                notice.value = "Chat cleared"
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't clear this chat. Check your connection and retry."
+            }
         }
     }
 
@@ -1300,7 +1402,13 @@ class ChatViewModel @Inject constructor(
     fun toggleReaction(message: Message, emoji: String) {
         selected.value = null
         viewModelScope.launch {
-            messageRepository.toggleReaction(message.localId, emoji, currentUserId)
+            try {
+                messageRepository.toggleReaction(message.localId, emoji, currentUserId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                notice.value = "Couldn't update the reaction. Check your connection and retry."
+            }
         }
     }
 
@@ -1309,13 +1417,19 @@ class ChatViewModel @Inject constructor(
         selected.value = null
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value ?: return@launch
-            val result = messageRepository.forwardMessage(
-                source = message, conversationId = conversationId, senderId = session.userId,
-                senderName = session.displayName, senderAvatar = myAvatar.value,
-            )
-            if (session.userId == currentUserId) notice.value = when (result) {
-                is AppResult.Success -> "Attachment added to the send queue"
-                else -> "Couldn't send this attachment. Check your connection and try again."
+            try {
+                val result = messageRepository.forwardMessage(
+                    source = message, conversationId = conversationId, senderId = session.userId,
+                    senderName = session.displayName, senderAvatar = myAvatar.value,
+                )
+                if (session.userId == currentUserId) notice.value = when (result) {
+                    is AppResult.Success -> "Attachment added to the send queue"
+                    else -> "Couldn't send this attachment. Check your connection and try again."
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error.value = "Couldn't forward this message. Check your connection and retry."
             }
         }
     }
@@ -1550,6 +1664,40 @@ class ChatViewModel @Inject constructor(
             val preview = runCatching { linkPreviewRepository.preview(url) }.getOrNull()
             if (preview != null) {
                 _linkPreviews.update { it + (url to preview) }
+            }
+        }
+    }
+
+    /**
+     * Sends a validated Deal Card through the same local-first durable message outbox.
+     * This records proposed terms only; participant confirmation is not implied.
+     */
+    fun sendDealCard(card: DealCardPayload) {
+        val errors = DealCardValidator.validate(card)
+        if (errors.isNotEmpty()) {
+            notice.value = errors.first()
+            return
+        }
+        if (currentUserId.isBlank() || conversationId.isBlank()) {
+            error.value = "The chat is not ready. Reopen it and try again."
+            return
+        }
+        viewModelScope.launch {
+            val session = authRepository.sessionFlow.value
+            if (session == null || session.userId != currentUserId) {
+                error.value = "Your session changed. Sign in again before sending."
+                return@launch
+            }
+            when (val result = messageRepository.sendDealCard(
+                conversationId = conversationId,
+                senderId = currentUserId,
+                senderName = session.displayName,
+                senderAvatar = myAvatar.value,
+                card = card,
+            )) {
+                is AppResult.Success -> notice.value = "Deal Card added to the chat."
+                is AppResult.Failure -> error.value = result.error.toUserMessage()
+                AppResult.Loading -> notice.value = "Sending Deal Card…"
             }
         }
     }

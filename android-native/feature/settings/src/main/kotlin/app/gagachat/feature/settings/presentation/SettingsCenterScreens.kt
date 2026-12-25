@@ -50,6 +50,7 @@ fun PeopleContactsSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "People & Contacts", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -89,6 +90,7 @@ fun SearchDiscoverySettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Search & Discovery", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -122,6 +124,7 @@ fun DailyRoutinesSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Daily Routines", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -160,6 +163,7 @@ fun AiAssistantSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "GaGa AI Assistant", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -198,6 +202,7 @@ fun SafeLocationSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     val context = LocalContext.current
     var locationPermission by remember { mutableStateOf(context.hasLocationPermission()) }
     // Re-check whenever the user comes back from the system permission screen so
@@ -214,7 +219,7 @@ fun SafeLocationSettingsScreen(
         ) {
             SettingsBanner("SOS alerts are best-effort. They are not a guaranteed connection to emergency services — always call your local emergency number when you can.")
             SettingsGroup("EMERGENCY") {
-                InfoRow("Trusted emergency contacts", "People who receive your SOS")
+                ComingSoonRow("Trusted emergency contacts", "Contact setup and SOS delivery verification are not implemented here yet")
                 ChoiceRow("SOS confirmation delay", listOf("None", "3 seconds", "5 seconds", "10 seconds"), s.choice("safe.sosDelay", "5 seconds"), { vm.setChoice("safe.sosDelay", it) }, key = "safe.sosDelay")
                 ToggleRow("Safety check-in reminders", s.toggle("safe.checkIn", false), { vm.setToggle("safe.checkIn", it) }, key = "safe.checkIn")
                 ToggleRow("Safe-arrival reminders", s.toggle("safe.arrival", false), { vm.setToggle("safe.arrival", it) }, key = "safe.arrival")
@@ -255,11 +260,11 @@ fun SafeLocationSettingsScreen(
                 } else {
                     InfoRow("Active location sharing", "Not active. Start a live share from any chat.")
                 }
-                InfoRow("Sharing history & expiry", "See past shares and when they ended")
+                ComingSoonRow("Sharing history & expiry", "A history screen is not available yet")
             }
             SettingsGroup("SAFETY SESSION") {
                 ChoiceRow("Session expiry behavior", listOf("Auto-stop", "Prompt to extend"), s.choice("safe.sessionExpiry", "Auto-stop"), { vm.setChoice("safe.sessionExpiry", it) }, key = "safe.sessionExpiry")
-                InfoRow("Emergency contact verification", "Verify contacts receive alerts")
+                ComingSoonRow("Emergency contact verification", "Delivery verification is not available yet")
             }
         }
     }
@@ -280,6 +285,7 @@ fun MultiDeviceSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Multi-Device & Sync", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -297,7 +303,7 @@ fun MultiDeviceSettingsScreen(
                 ToggleRow("Sync tasks, drafts & reminders", s.toggle("devices.syncToday", true), { vm.setToggle("devices.syncToday", it) }, key = "devices.syncToday")
                 ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) }, key = "devices.conflictPolicy")
                 ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) }, key = "devices.reminderDevice")
-                InfoRow("Last successful sync", "Up to date")
+                InfoRow("Last successful sync", "Not available — device synchronization is not implemented")
                 ComingSoonRow("Retry synchronization", "Device sync is not implemented yet")
             }
         }
@@ -311,6 +317,7 @@ fun BackupRestoreSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     GagaScaffold(title = "Backup & Restore", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -318,9 +325,9 @@ fun BackupRestoreSettingsScreen(
         ) {
             SettingsBanner("Backups are not end-to-end encrypted unless explicitly stated. We never claim protection that is not implemented.")
             SettingsGroup("BACKUP STATUS") {
-                InfoRow("Backup support", "Account backup is available", icon = Icons.Outlined.Backup)
-                InfoRow("Last successful backup", "Not yet backed up")
-                InfoRow("Destinations", "Your GaGa account")
+                InfoRow("Backup support", "Not available yet — backup service is not implemented", icon = Icons.Outlined.Backup)
+                InfoRow("Last successful backup", "No successful backup recorded")
+                InfoRow("Destinations", "Not configured — no backup destination is active")
                 InfoRow("Encryption", "Not end-to-end encrypted")
                 InfoRow("Size & categories", "Chats, People, Today, preferences")
             }
@@ -331,9 +338,9 @@ fun BackupRestoreSettingsScreen(
                 ComingSoonRow("Delete backup", "No backup exists to delete yet")
             }
             SettingsGroup("RECOVERY") {
-                InfoRow("Restore progress", "No restore in progress")
-                InfoRow("Failed restore recovery", "Retry safely without data loss")
-                InfoRow("Migrate to a new phone", "Move your account to a replacement device")
+                InfoRow("Restore progress", "Unavailable — restore has not been implemented")
+                InfoRow("Failed restore recovery", "Recovery guidance will be available when restore is implemented")
+                ComingSoonRow("Migrate to a new phone", "Device migration is not implemented yet")
             }
         }
     }
@@ -348,6 +355,7 @@ fun NetworkPerformanceSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    SettingsSaveFeedback(vm)
     val context = LocalContext.current
     GagaScaffold(title = "Network & Performance", onBack = onBack) { padding ->
         Column(
@@ -370,7 +378,7 @@ fun NetworkPerformanceSettingsScreen(
                 ActionRow("Battery optimization guidance", "Keep GaGa reliable in the background", onClick = onOpenPermissions)
                 InfoRow("Offline data", "Recent chats are available offline")
                 ActionRow("Storage & cache", "Manage cached media and files", onClick = onOpenStorage)
-                InfoRow("Last server connection", "Connected")
+                InfoRow("Last server connection", "Not measured on this screen")
                 ActionRow("Open Android app settings", "System-level controls", onClick = {
                     val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { context.startActivity(intent) }

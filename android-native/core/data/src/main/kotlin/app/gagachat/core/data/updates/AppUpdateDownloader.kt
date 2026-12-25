@@ -196,7 +196,7 @@ class AppUpdateDownloader @Inject constructor(
             "oumaga-chat-app.web.app",
             "oumaga-chat-app.firebaseapp.com",
             "oumagachat.web.app",
-            "fcjgbbmfqdkucfpqjxae.supabase.co",
+            "zgahmufhyiioewsxotjr.supabase.co",
             "github.com",
             "objects.githubusercontent.com",
             "release-assets.githubusercontent.com",

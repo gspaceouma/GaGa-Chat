@@ -86,8 +86,8 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.bluetooth",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.bluetoothBehaviour",
         ),
         SettingsEffect(
             key = "calls.callWaiting",
@@ -96,13 +96,13 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.lowDataMode",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.lowDataMode",
         ),
         SettingsEffect(
             key = "calls.mirrorSelfView",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> ActiveCallScreen local preview",
         ),
         SettingsEffect(
             key = "calls.missedFollowUp",
@@ -116,13 +116,13 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "calls.qualityWarnings",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> ActiveCallScreen ConnectionQualityPill",
         ),
         SettingsEffect(
             key = "calls.speakerDefault",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "CallViewModel.observeCallPreferences -> LiveKitCallManager.defaultSpeakerOn and defaultAudioRoute",
         ),
         SettingsEffect(
             key = "calls.unknownCallers",
@@ -276,8 +276,8 @@ object SettingsEffects {
         ),
         SettingsEffect(
             key = "people.confirmRemoveFriend",
-            status = SettingsStatus.PLANNED,
-            consumer = "No production consumer yet",
+            status = SettingsStatus.LIVE,
+            consumer = "PeopleViewModel.confirmRemoveFriend -> PeopleScreen and ChatInfoScreen",
         ),
         SettingsEffect(
             key = "people.contactSync",

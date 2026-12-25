@@ -66,9 +66,25 @@ class ExpandedSettingsPreferences @Inject constructor(
         context.expandedSettingsStore.edit { it[stringPreferencesKey(CHOICE_PREFIX + key)] = value }
     }
 
-    /** "Reset selected preferences" — clears the whole expansion store. */
+    /**
+     * Reset device-only preferences while retaining values mirrored from
+     * server-authoritative account policy. Clearing those local mirrors without
+     * updating the server would make the UI disagree with the effective policy.
+     */
     override suspend fun resetAll() {
-        context.expandedSettingsStore.edit { it.clear() }
+        val serverOwned = setOf(
+            TOGGLE_PREFIX + "people.searchable.username",
+            TOGGLE_PREFIX + "people.searchable.phone",
+            TOGGLE_PREFIX + "people.searchable.email",
+            TOGGLE_PREFIX + "chats.typingIndicator",
+            TOGGLE_PREFIX + "ai.priorityRecommendations",
+            CHOICE_PREFIX + "chats.disappearingDefault",
+        )
+        context.expandedSettingsStore.edit { preferences ->
+            preferences.asMap().keys
+                .filterNot { key -> key.name in serverOwned }
+                .forEach { key -> preferences.remove(key) }
+        }
     }
 
     companion object {

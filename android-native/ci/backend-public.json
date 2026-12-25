@@ -1,44 +1,62 @@
 {
- "SUPABASE_URL": "https://fcjgbbmfqdkucfpqjxae.supabase.co",
- "SUPABASE_ANON_KEY": "sb_publishable__A7rrB7-EmNnt9b_GSDaNQ_SAhSrJmv",
- "firebase": {
-  "google_app_id": "1:685284450078:android:5c09355b760faa9fa5730f",
-  "google_api_key": "AIzaSyAUiTgnC9jP4hNUwOzvWB5iGa6SyAlSoVI",
-  "project_id": "oumaga-chat-app",
-  "gcm_defaultSenderId": "685284450078",
-  "google_storage_bucket": "oumaga-chat-app.firebasestorage.app",
-  "firebase_database_url": "",
-  "oauth_client_id": "",
-  "android_oauth_clients": [],
-  "pending_android_oauth_clients": [],
-  "provisioned_oauth_client_id": "685284450078-kp39bbu7ic4qpfk148390g19qpt08cjk.apps.googleusercontent.com",
-  "provisioned_android_oauth_clients": [
-   {
-    "client_id": "685284450078-7hubprg0jh3rda5q1tt42nfbkv236ob2.apps.googleusercontent.com",
-    "certificate_hash": "10de83966c5e2bcde5d85aec2bec2f8042205cb4",
-    "note": "debug keystore"
-   },
-   {
-    "client_id": "685284450078-fd8up7v79l79ss1o3mea38cqbgr6sf02.apps.googleusercontent.com",
-    "certificate_hash": "306feb31ad3da8f8dcb10ed148441a87c1ac7c7b",
-    "note": "active production upload key"
-   },
-   {
-    "client_id": "685284450078-umvgd4qu0uc1js0lauv6pj2ehj6iebke.apps.googleusercontent.com",
-    "certificate_hash": "b5fd2c337522776356dd15e3e5c195a31508c0ed",
-    "note": "Play App Signing deployment key"
-   }
-  ]
- },
- "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjamdiYm1mcWRrdWNmcHFqeGFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNTYyOTAsImV4cCI6MjEwMjgzMjI5MH0.aB0eNNa9O8Kzg6dXJoF-ccJhXzz0t0bRchO6j6rupMs",
- "firebase_capabilities": {
-  "plan": "spark",
-  "fcm": true,
-  "crashlytics": true,
-  "firestore_mirror": false,
-  "realtime_database": false,
-  "firebase_auth": false,
-  "google_sign_in": false
- },
- "firebase_hosting_project": "oumaga-chat-app"
+  "SUPABASE_URL": "https://zgahmufhyiioewsxotjr.supabase.co",
+  "SUPABASE_ANON_KEY": "sb_publishable_DlNzMLT1jTJCblQPuNEepw_VEvxn8p6",
+  "firebase": {
+    "google_app_id": "1:685284450078:android:5c09355b760faa9fa5730f",
+    "google_api_key": "AIzaSyAUiTgnC9jP4hNUwOzvWB5iGa6SyAlSoVI",
+    "project_id": "oumaga-chat-app",
+    "gcm_defaultSenderId": "685284450078",
+    "google_storage_bucket": "oumaga-chat-app.firebasestorage.app",
+    "firebase_database_url": "",
+    "android_oauth_clients": [
+      {
+        "client_id": "685284450078-7hubprg0jh3rda5q1tt42nfbkv236ob2.apps.googleusercontent.com",
+        "certificate_hash": "10de83966c5e2bcde5d85aec2bec2f8042205cb4",
+        "note": "debug keystore"
+      },
+      {
+        "client_id": "685284450078-fd8up7v79l79ss1o3mea38cqbgr6sf02.apps.googleusercontent.com",
+        "certificate_hash": "306feb31ad3da8f8dcb10ed148441a87c1ac7c7b",
+        "note": "production upload certificate"
+      },
+      {
+        "client_id": "685284450078-umvgd4qu0uc1js0lauv6pj2ehj6iebke.apps.googleusercontent.com",
+        "certificate_hash": "b5fd2c337522776356dd15e3e5c195a31508c0ed",
+        "note": "Google Play App Signing certificate"
+      }
+    ],
+    "pending_android_oauth_clients": [],
+    "provisioned_oauth_client_id": "685284450078-kp39bbu7ic4qpfk148390g19qpt08cjk.apps.googleusercontent.com",
+    "provisioned_android_oauth_clients": [
+      {
+        "client_id": "685284450078-7hubprg0jh3rda5q1tt42nfbkv236ob2.apps.googleusercontent.com",
+        "certificate_hash": "10de83966c5e2bcde5d85aec2bec2f8042205cb4",
+        "note": "debug keystore"
+      },
+      {
+        "client_id": "685284450078-fd8up7v79l79ss1o3mea38cqbgr6sf02.apps.googleusercontent.com",
+        "certificate_hash": "306feb31ad3da8f8dcb10ed148441a87c1ac7c7b",
+        "note": "active production upload key"
+      },
+      {
+        "client_id": "685284450078-umvgd4qu0uc1js0lauv6pj2ehj6iebke.apps.googleusercontent.com",
+        "certificate_hash": "b5fd2c337522776356dd15e3e5c195a31508c0ed",
+        "note": "Play App Signing deployment key"
+      }
+    ],
+    "analytics_stream_id": "16537486146",
+    "app_name": "GaGa",
+    "platform": "Android"
+  },
+  "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpnYWhtdWZoeWlpb2V3c3hvdGpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3MjU4NDcsImV4cCI6MjExMzMwMTg0N30.tgqRV8UDhwXVuhOOwA5H6UuASc28n7GR3HtVx5tOam0",
+  "firebase_capabilities": {
+    "plan": "spark",
+    "fcm": true,
+    "crashlytics": true,
+    "firestore_mirror": false,
+    "realtime_database": false,
+    "firebase_auth": false,
+    "google_sign_in": false
+  },
+  "firebase_hosting_project": "oumaga-chat-app"
 }

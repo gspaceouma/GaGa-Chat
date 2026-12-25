@@ -43,8 +43,8 @@ android {
 
     defaultConfig {
         applicationId = "gagachat.app"
-        versionCode = 92
-        versionName = "2.11.1"
+        versionCode = 93
+        versionName = "2.11.2"
 
         // LiveKit ships its WebRTC native libraries for the two ABIs every real
         // Android phone uses (64-bit and 32-bit ARM). Restricting the set keeps
@@ -207,11 +207,9 @@ dependencies {
     // Firebase push (PDF §8). Requires google-services.json to initialize.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
-    // Firebase Analytics is intentionally NOT included: no code calls
-    // FirebaseAnalytics, and the SDK auto-merges com.google.android.gms.permission.AD_ID
-    // and starts background event collection. GaGa shows no ads, so dropping it keeps
-    // the Play Data Safety declaration accurate and avoids an unnecessary advertising-ID
-    // permission. Crashlytics does not depend on Analytics.
+    // Analytics is included but collection is disabled by default in the manifest.
+    // The user can opt in/out in Settings > Privacy; no usage data is collected before opt-in.
+    implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
 
     // Serialization for deep-link payloads

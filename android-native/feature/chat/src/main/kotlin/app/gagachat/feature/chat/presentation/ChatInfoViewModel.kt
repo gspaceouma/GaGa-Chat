@@ -10,6 +10,7 @@ import app.gagachat.core.data.repository.ConversationRepository
 import app.gagachat.core.data.repository.FriendsRepository
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.core.data.repository.UserRepository
+import app.gagachat.core.data.preferences.SettingsCenterPreferences
 import app.gagachat.core.model.Message
 import app.gagachat.core.model.directPeerId
 import app.gagachat.core.model.MessageType
@@ -98,7 +99,10 @@ class ChatInfoViewModel @Inject constructor(
     private val blockRepository: BlockRepository,
     private val friendsRepository: FriendsRepository,
     private val privacyApi: app.gagachat.core.network.rest.SupabaseRestApi,
+    settingsCenter: SettingsCenterPreferences,
 ) : ViewModel() {
+
+    val confirmRemoveFriend = settingsCenter.confirmRemoveFriend
 
     private val conversationId: String = savedStateHandle.get<String>("conversationId").orEmpty()
     private val currentUserId: String

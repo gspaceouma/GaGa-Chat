@@ -82,4 +82,6 @@ data class MessageEntity(
      * card and at a fixed size. Added in schema v13.
      */
     val sticker: Boolean = false,
+    /** Versioned Deal Card JSON payload; null for ordinary messages. */
+    val dealCardJson: String? = null,
 )

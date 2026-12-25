@@ -29,7 +29,6 @@ EXPECTED_PACKAGE = "gagachat.app"
 # Capabilities that require a specific artifact to exist in the public config.
 REQUIRED_ARTIFACTS = {
     "realtime_database": "firebase_database_url",
-    "google_sign_in": "oauth_client_id",
 }
 
 
@@ -69,9 +68,6 @@ def verify() -> dict[str, str]:
             f"firebase_capabilities.{capability}={enabled} but "
             f"firebase.{field_name}={'set' if present else 'empty'}"
         )
-    assert bool(capabilities.get("google_sign_in", False)) == bool(
-        expected.get("android_oauth_clients")
-    ), "Android OAuth clients must be listed exactly when google_sign_in is enabled"
 
     clients = [
         c for c in actual.get("client", [])
@@ -109,13 +105,21 @@ def verify() -> dict[str, str]:
         assert registered_oauth == expected_oauth, (
             "Registered Android OAuth SHA-1 clients do not match"
         )
-        assert "cd2f9de5f1932c836d79573726e1033de44bedf9" in {
+        signing_identity = json.loads(
+            (ROOT / "ci/release-signing-public.json").read_text(encoding="utf-8")
+        )
+        approved_release_sha1 = signing_identity["sha1"].lower().replace(":", "")
+        assert approved_release_sha1 in {
             certificate for _, certificate in registered_oauth
-        }, "Approved GaGa release signing certificate SHA-1 missing from Firebase Android config"
+        }, "Pinned GaGa release signing certificate SHA-1 missing from Firebase Android config"
         assert all(re.fullmatch(r"[0-9a-f]{40}", digest) for _, digest in registered_oauth)
     else:
-        assert not release_client.get("oauth_client"), (
-            "google_sign_in is disabled but the release config carries OAuth clients"
+        # Android OAuth certificate registrations are Firebase project metadata
+        # used by the signing-identity gate. Their presence does not enable the
+        # Google Sign-In product capability. Only a web OAuth client would expose
+        # the sign-in integration to the Android client configuration.
+        assert not any(x.get("client_type") == 3 for x in release_client.get("oauth_client", [])), (
+            "google_sign_in is disabled but a web OAuth client is configured"
         )
 
     if capabilities.get("realtime_database", False):

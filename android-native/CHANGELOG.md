@@ -13,6 +13,20 @@
 
 # Changelog
 
+## [2.11.4] — versionCode 95
+
+**Cumulative release candidate.** Preserves the complete 2.11.3 / versionCode 94 integrated application baseline and adds an FCM partial-delivery reliability correction.
+
+### Push delivery reliability
+- Treat an FCM `UNREGISTERED` token as a terminal per-device failure after invalidating that token.
+- Return a non-retryable response when at least one device accepted the push, preventing callers from retrying the entire batch and duplicating notifications on devices that already received it.
+- Return a non-retryable success when every failed token is permanently unregistered; continue returning a retryable error only when no device accepted the push and a non-terminal failure occurred.
+- Add regression tests for mixed valid/stale tokens, all-stale token batches, and mixed accepted/permission-denied batches.
+
+### Release boundaries
+- This is a candidate code change only. The updated Edge Function has not been deployed to production.
+- No production migration, production signing, Play upload, or publication is authorized by this change.
+
 ## [2.11.3] — versionCode 94
 
 **Integrated device-validated candidate.** Builds on the complete 2.11.2 / versionCode 93 baseline without replacing existing screens, features, assets, data flows, package identity or signing identity.

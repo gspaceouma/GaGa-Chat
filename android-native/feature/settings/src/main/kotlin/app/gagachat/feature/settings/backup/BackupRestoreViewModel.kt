@@ -411,9 +411,12 @@ class BackupRestoreViewModel @Inject constructor(
                     header(HttpHeaders.Authorization, "Bearer $token")
                     parameter("fields", "id,name,mimeType,size,parents,trashed")
                 }.body<GoogleDriveFile>()
+                val remoteSize = metadata.size?.toLongOrNull()
                 require(metadata.id == listed.id && metadata.mimeType == BACKUP_MIME_TYPE &&
                     metadata.name == listed.name && metadata.name?.endsWith(".gagabackup") == true &&
-                    metadata.parents?.contains(folderId) == true && metadata.trashed != true
+                    metadata.parents?.contains(folderId) == true && metadata.trashed != true &&
+                    remoteSize != null && remoteSize in 1..MAX_DRIVE_ARCHIVE_BYTES &&
+                    (listed.sizeBytes == null || listed.sizeBytes == remoteSize)
                 )
                 withContext(Dispatchers.IO) {
                     downloadDriveArchive(token, fileId, encryptedFile!!)

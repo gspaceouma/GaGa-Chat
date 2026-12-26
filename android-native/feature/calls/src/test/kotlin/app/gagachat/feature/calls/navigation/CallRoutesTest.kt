@@ -1,45 +1,26 @@
 package app.gagachat.feature.calls.navigation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CallRoutesTest {
 
     @Test
-    fun incomingCallRouteCarriesAcceptNotificationAction() {
-        assertEquals(
-            "call/incoming?conversationId=conversation-1&callId=call-1&video=true&action=accept",
-            CallRoutes.incomingCall(
-                conversationId = "conversation-1",
-                callId = "call-1",
-                isVideo = true,
-                action = CallRoutes.ACTION_ACCEPT,
-            ),
-        )
+    fun acceptsOnlyAcceptNotificationAction() {
+        assertEquals(CallRoutes.ACTION_ACCEPT, CallRoutes.validIncomingAction("accept"))
     }
 
     @Test
-    fun incomingCallRouteCarriesDeclineNotificationAction() {
-        assertEquals(
-            "call/incoming?conversationId=conversation-1&callId=call-1&video=false&action=decline",
-            CallRoutes.incomingCall(
-                conversationId = "conversation-1",
-                callId = "call-1",
-                isVideo = false,
-                action = CallRoutes.ACTION_DECLINE,
-            ),
-        )
+    fun acceptsOnlyDeclineNotificationAction() {
+        assertEquals(CallRoutes.ACTION_DECLINE, CallRoutes.validIncomingAction("decline"))
     }
 
     @Test
-    fun incomingCallRouteLeavesUserInitiatedTapWithoutAction() {
-        assertEquals(
-            "call/incoming?conversationId=conversation-1&callId=call-1&video=false&action=",
-            CallRoutes.incomingCall(
-                conversationId = "conversation-1",
-                callId = "call-1",
-                isVideo = false,
-            ),
-        )
+    fun ignoresUnknownOrMissingNotificationActions() {
+        assertNull(CallRoutes.validIncomingAction(null))
+        assertNull(CallRoutes.validIncomingAction(""))
+        assertNull(CallRoutes.validIncomingAction("answer"))
+        assertNull(CallRoutes.validIncomingAction("ACCEPT"))
     }
 }

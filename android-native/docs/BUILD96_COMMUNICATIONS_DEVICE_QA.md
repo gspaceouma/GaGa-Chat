@@ -64,6 +64,10 @@ These are separate future projects and are not release blockers for the communic
 
 Do not add these to the current release candidate or advertise them as available until implemented, secured and independently tested.
 
+## E. User-reported physical-device acceptance
+
+The user reports that they installed and tested the Build 96 / 2.11.5 debug test APK and that the communications reliability flows they tested worked well. This is recorded as user-reported acceptance, not independently observed device telemetry. Exact device models, Android versions, network conditions, and per-case evidence were not supplied. Therefore, do not infer that every individual row in sections A and B was tested or independently verified. Keep the row-level evidence statuses above unchanged until the corresponding case details are confirmed.
+
 ## E. Manual test sign-off record
 
 For each case above, attach:
@@ -73,4 +77,4 @@ For each case above, attach:
 - Timestamp, expected result, observed result, and PASS/FAIL/BLOCKED.
 - Relevant sanitized logcat excerpt or screen recording.
 
-**Current manual sign-off:** NOT COMPLETE. A physical two-device / OEM test session is still required.
+**Current manual sign-off:** User reports tested communications flows working well. Detailed per-case / two-device / OEM evidence remains unrecorded; the evidence matrix is not independently complete.

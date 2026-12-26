@@ -13,6 +13,10 @@ internal data class PushPayload(
     val isVideo: Boolean,
     val isGroup: Boolean,
 ) {
+    /** Incoming-call work is deduplicated by the normalized server call id. */
+    val isIncomingCall: Boolean
+        get() = type == "call" || type == "incoming_call"
+
     companion object {
         fun from(data: Map<String, String>): PushPayload {
             val type = data["type"]?.trim()?.lowercase()?.takeIf(String::isNotEmpty)

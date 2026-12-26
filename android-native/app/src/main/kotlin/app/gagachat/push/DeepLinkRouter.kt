@@ -77,14 +77,10 @@ object DeepLinkRouter {
 
     /** Builds a route from a push data payload (FCM `data` map). */
     fun routeForPush(data: Map<String, String>): String? {
-        val conversationId = data["conversationId"]
-            ?: data["conversation_id"]
-            ?: data["chatId"]
-            ?: data["chat_id"]
-        val type = data["type"]
-        val isVideo = data["callType"] == "video"
-            || data["call_type"] == "video"
-            || data["is_video"].equals("true", ignoreCase = true)
+        val payload = PushPayload.from(data)
+        val conversationId = payload.conversationId
+        val type = payload.type
+        val isVideo = payload.isVideo
         return when (type) {
             "call", "incoming_call" -> {
                 val callId = data["callId"] ?: data["call_id"]

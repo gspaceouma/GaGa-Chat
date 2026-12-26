@@ -88,4 +88,23 @@ class PushPayloadTest {
         assertTrue(PushPayload.from(mapOf("type" to "group_message")).isGroup)
         assertFalse(PushPayload.from(mapOf("type" to "message")).isGroup)
     }
+    @Test
+    fun normalizesEventTypeCaseAndWhitespaceAndFlagValues() {
+        val payload = PushPayload.from(
+            mapOf(
+                "type" to " INCOMING_CALL ",
+                "callId" to " call-4 ",
+                "conversationId" to " conversation-4 ",
+                "callType" to " VIDEO ",
+                "isGroup" to " TRUE ",
+            ),
+        )
+
+        assertEquals("incoming_call", payload.type)
+        assertEquals("call-4", payload.callId)
+        assertEquals("conversation-4", payload.conversationId)
+        assertTrue(payload.isVideo)
+        assertTrue(payload.isGroup)
+    }
+
 }

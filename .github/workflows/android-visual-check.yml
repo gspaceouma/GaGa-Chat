@@ -17,6 +17,7 @@ on:
       - 'android-native/feature/contacts/**'
       - 'android-native/core/data/**'
       - 'android-native/sync/workers/**'
+      - 'android-native/ci/run_visual_checks.sh'
       - '.github/workflows/android-visual-check.yml'
   workflow_dispatch:
 permissions:

@@ -208,6 +208,10 @@ class SeoSourceChecks(unittest.TestCase):
 
     def test_download_metadata_uses_messaging_and_calling_positioning(self) -> None:
         html = (PUBLIC / "download.html").read_text(encoding="utf-8")
+        head = read_head("download.html")
+        description = next(m["content"] for m in head.meta if m.get("name") == "description")
+        self.assertLessEqual(len("".join(head.title)), 60)
+        self.assertLessEqual(len(description), 155)
         self.assertIn("private messaging", html.lower())
         self.assertIn("group chats", html.lower())
         self.assertNotIn("daily planning", html.lower())

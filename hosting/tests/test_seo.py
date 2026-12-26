@@ -277,19 +277,16 @@ class SeoSourceChecks(unittest.TestCase):
             (PUBLIC / "app-updates" / "android.json").read_text(encoding="utf-8")
         )
         html = (PUBLIC / "download.html").read_text(encoding="utf-8")
-        # The old public APK channel is retired; both the website and updater
-        # registry now direct eligible users to the Build 96 Google Play test.
-        self.assertEqual(manifest["latestVersionName"], "2.11.5")
-        self.assertEqual(manifest["latestVersionCode"], 96)
-        self.assertEqual(manifest["channels"]["apk"]["versionCode"], 0)
-        self.assertEqual(manifest["channels"]["apk"]["url"], SITE + "/download")
-        self.assertEqual(manifest["channels"]["play"]["versionCode"], 96)
-        self.assertEqual(manifest["channels"]["play"]["url"],
-                         "https://play.google.com/apps/testing/gagachat.app")
+        # The immutable APK channel remains pinned for existing sideload installs;
+        # the public website no longer advertises that legacy artifact.
+        self.assertEqual(manifest["latestVersionName"], "2.11.0")
+        self.assertEqual(manifest["latestVersionCode"], 91)
+        self.assertEqual(manifest["channels"]["apk"]["versionCode"], 91)
+        self.assertEqual(manifest["channels"]["play"]["url"], SITE + "/download")
         self.assertIn("GaGa Chat 2.11.5", html)
         self.assertIn("Build 96", html)
         self.assertIn("https://play.google.com/apps/testing/gagachat.app", html)
-        self.assertIn("direct-APK channel is retired", manifest["releaseNotes"])
+        self.assertNotIn(manifest["channels"]["apk"]["sha256"], html)
         self.assertNotIn("Download APK", html)
         for config in (BASE / "firebase.json", BASE.parent / "firebase.json"):
             document = json.loads(config.read_text(encoding="utf-8"))

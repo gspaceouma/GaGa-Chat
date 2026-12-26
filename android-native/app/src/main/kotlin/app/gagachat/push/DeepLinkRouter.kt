@@ -113,8 +113,7 @@ object DeepLinkRouter {
             || uri.getQueryParameter("call_type") == "video"
         // Notification actions must survive routing so IncomingCallRoute can
         // execute Accept/Decline only after the invite has been prepared.
-        val action = uri.getQueryParameter(CallRoutes.ARG_ACTION)
-            ?.takeIf { it == CallRoutes.ACTION_ACCEPT || it == CallRoutes.ACTION_DECLINE }
+        val action = CallRoutes.validIncomingAction(uri.getQueryParameter(CallRoutes.ARG_ACTION))
         return CallRoutes.incomingCall(conversationId, callId, isVideo, action)
     }
 

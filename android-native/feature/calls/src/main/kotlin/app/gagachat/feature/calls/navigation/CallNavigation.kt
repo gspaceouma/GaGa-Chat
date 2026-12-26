@@ -21,6 +21,10 @@ object CallRoutes {
     const val ACTION_ACCEPT = "accept"
     const val ACTION_DECLINE = "decline"
 
+    /** Returns only supported notification actions; safe to unit-test without Android. */
+    fun validIncomingAction(action: String?): String? =
+        action?.takeIf { it == ACTION_ACCEPT || it == ACTION_DECLINE }
+
     /** Outgoing call: the surface places the call as soon as it composes. */
     const val ACTIVE_CALL =
         "call/active?$ARG_CONVERSATION_ID={$ARG_CONVERSATION_ID}&$ARG_VIDEO={$ARG_VIDEO}"

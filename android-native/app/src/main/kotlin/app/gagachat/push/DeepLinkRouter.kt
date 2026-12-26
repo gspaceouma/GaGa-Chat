@@ -77,17 +77,13 @@ object DeepLinkRouter {
 
     /** Builds a route from a push data payload (FCM `data` map). */
     fun routeForPush(data: Map<String, String>): String? {
-        val conversationId = data["conversationId"]
-            ?: data["conversation_id"]
-            ?: data["chatId"]
-            ?: data["chat_id"]
-        val type = data["type"]
-        val isVideo = data["callType"] == "video"
-            || data["call_type"] == "video"
-            || data["is_video"].equals("true", ignoreCase = true)
+        val payload = PushPayload.from(data)
+        val conversationId = payload.conversationId
+        val type = payload.type
+        val isVideo = payload.isVideo
         return when (type) {
             "call", "incoming_call" -> {
-                val callId = data["callId"] ?: data["call_id"]
+                val callId = payload.callId
                 if (conversationId != null && !callId.isNullOrBlank()) {
                     CallRoutes.incomingCall(conversationId, callId, isVideo)
                 } else {
@@ -115,7 +111,10 @@ object DeepLinkRouter {
         val isVideo = uri.getQueryParameter("video").equals("true", ignoreCase = true)
             || uri.getQueryParameter("callType") == "video"
             || uri.getQueryParameter("call_type") == "video"
-        return CallRoutes.incomingCall(conversationId, callId, isVideo)
+        // Notification actions must survive routing so IncomingCallRoute can
+        // execute Accept/Decline only after the invite has been prepared.
+        val action = CallRoutes.validIncomingAction(uri.getQueryParameter(CallRoutes.ARG_ACTION))
+        return CallRoutes.incomingCall(conversationId, callId, isVideo, action)
     }
 
     private fun routeFor(uri: Uri): String? {

@@ -65,20 +65,16 @@ class PushHandler @Inject constructor(
         val notificationsEnabled = settingsPreferences.notificationsEnabled.first()
         val soundsEnabled = settingsPreferences.messageSoundsEnabled.first()
 
-        val type = data["type"]
-        val conversationId = data["conversationId"]
-            ?: data["conversation_id"]
-            ?: data["chatId"]
-            ?: data["chat_id"]
-        val callId = data["callId"] ?: data["call_id"]
-        val callerName = data["callerName"] ?: data["caller_name"]
+        val payload = PushPayload.from(data)
+        val type = payload.type
+        val conversationId = payload.conversationId
+        val callId = payload.callId
+        val callerName = payload.callerName
         val rawTitle = data["title"] ?: callerName ?: notificationTitle ?: "GaGa Chat"
         val title = if (locked || preview == app.gagachat.core.data.preferences.NotificationPreview.NONE) "GaGa Chat" else rawTitle
         val body = if (!locked && preview == app.gagachat.core.data.preferences.NotificationPreview.FULL) data["body"] ?: data["message_preview"] ?: notificationBody ?: "New message" else "Open GaGa to view"
-        val isVideo = data["callType"] == "video"
-            || data["call_type"] == "video"
-            || data["is_video"].equals("true", ignoreCase = true)
-        val isGroup = data["isGroup"] == "true" || type == "group" || type == "group_message"
+        val isVideo = payload.isVideo
+        val isGroup = payload.isGroup
 
         when (type) {
             "app_update" -> {

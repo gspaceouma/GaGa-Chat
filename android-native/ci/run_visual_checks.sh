@@ -46,18 +46,55 @@ fi
 # 3 GiB heap and left the Kotlin daemon uncapped on the same runner that also
 # hosts the AVD; trimming both leaves headroom for the guest.
 # ---------------------------------------------------------------------------
+# Maven Central and Google Maven can briefly rate-limit CI runners. Retry the
+# complete connected-test invocation only when Gradle reports an HTTP 429/5xx
+# dependency fetch failure. Genuine compilation, assertion, and device-test
+# failures are returned immediately and are never hidden by retries.
+run_visual_gradle() {
+  local attempt=1
+  local max_attempts=3
+  local log_file
+  local gradle_status
+
+  while [ "$attempt" -le "$max_attempts" ]; do
+    log_file="$(mktemp)"
+    echo "Visual test attempt ${attempt}/${max_attempts}"
+    gradle -p android-native --no-daemon --max-workers=1 --continue \
+      '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
+      '-Dkotlin.daemon.jvm.options=-Xmx1024m' \
+      -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+      :core:ui:connectedDebugAndroidTest \
+      :feature:chat:connectedDebugAndroidTest \
+      :feature:contacts:connectedDebugAndroidTest \
+      :feature:profile:connectedDebugAndroidTest \
+      :feature:calls:connectedDebugAndroidTest \
+      :feature:wallet:connectedDebugAndroidTest \
+      :feature:qr:connectedDebugAndroidTest 2>&1 | tee "$log_file"
+    gradle_status=${PIPESTATUS[0]}
+
+    if [ "$gradle_status" -eq 0 ]; then
+      rm -f "$log_file"
+      return 0
+    fi
+
+    if [ "$attempt" -lt "$max_attempts" ] &&
+      grep -Eiq 'Received status code (429|5[0-9][0-9])|HTTP (429|5[0-9][0-9])' "$log_file"; then
+      echo "Transient Maven/Google repository rate limit detected; retrying after backoff."
+      rm -f "$log_file"
+      sleep $((attempt * 30))
+      attempt=$((attempt + 1))
+      continue
+    fi
+
+    rm -f "$log_file"
+    return "$gradle_status"
+  done
+
+  return 1
+}
+
 result=0
-gradle -p android-native --no-daemon --max-workers=1 --continue \
-  '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8' \
-  '-Dkotlin.daemon.jvm.options=-Xmx1024m' \
-  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
-  :core:ui:connectedDebugAndroidTest \
-  :feature:chat:connectedDebugAndroidTest \
-  :feature:contacts:connectedDebugAndroidTest \
-  :feature:profile:connectedDebugAndroidTest \
-  :feature:calls:connectedDebugAndroidTest \
-  :feature:wallet:connectedDebugAndroidTest \
-  :feature:qr:connectedDebugAndroidTest || result=$?
+run_visual_gradle || result=$?
 
 mkdir -p visual-checks
 for package in app.gagachat.core.ui app.gagachat.core.ui.test app.gagachat.feature.chat.test app.gagachat.feature.profile.test app.gagachat.feature.wallet.test; do

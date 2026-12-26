@@ -13,6 +13,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
+import app.gagachat.core.data.call.CallSignalingCoordinator
+import app.gagachat.core.model.CallSignal
+import app.gagachat.core.model.CallSignalKind
 import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +39,7 @@ import javax.inject.Inject
 class ActiveCallService : Service() {
 
     @Inject lateinit var calls: LiveKitCallManager
+    @Inject lateinit var callSignaling: CallSignalingCoordinator
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -43,6 +47,12 @@ class ActiveCallService : Service() {
     private var startedAt: Long = 0L
     private var peerName: String? = null
     private var isVideo: Boolean = false
+    private var activeCallId: String? = null
+    private var conversationId: String = ""
+    private var localUserId: String? = null
+    private var peerUserId: String? = null
+    private var isOutgoingCall: Boolean = false
+    private var endingCall: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -60,8 +70,30 @@ class ActiveCallService : Service() {
         }
         when (intent?.action) {
             ACTION_END -> {
-                calls.disconnect(initiatedLocally = false)
-                stopSelf()
+                if (endingCall) return START_NOT_STICKY
+                endingCall = true
+                scope.launch {
+                    val callId = activeCallId
+                    val userId = localUserId
+                    val peerId = peerUserId
+                    if (!callId.isNullOrBlank() && !userId.isNullOrBlank() && !peerId.isNullOrBlank()) {
+                        val hangup = CallSignal(
+                            callId = callId,
+                            conversationId = conversationId,
+                            fromUserId = userId,
+                            toUserId = peerId,
+                            kind = CallSignalKind.HANGUP,
+                            payload = null,
+                            createdAt = System.currentTimeMillis(),
+                        )
+                        // The callee may still be ringing and not yet joined to the
+                        // per-call topic. Also notify its personal inbox for outgoing calls.
+                        callSignaling.send(hangup)
+                        if (isOutgoingCall) callSignaling.ring(peerId, hangup)
+                    }
+                    calls.disconnect(initiatedLocally = false)
+                    stopSelf()
+                }
                 return START_NOT_STICKY
             }
             ACTION_TOGGLE_MUTE -> {
@@ -83,6 +115,11 @@ class ActiveCallService : Service() {
         if (startedAt == 0L) startedAt = System.currentTimeMillis()
         peerName = intent?.getStringExtra(EXTRA_NAME)?.takeIf { it.isNotBlank() } ?: peerName
         isVideo = intent?.getBooleanExtra(EXTRA_VIDEO, isVideo) ?: isVideo
+        activeCallId = intent?.getStringExtra(EXTRA_CALL_ID) ?: activeCallId
+        conversationId = intent?.getStringExtra(EXTRA_CONVERSATION_ID) ?: conversationId
+        localUserId = intent?.getStringExtra(EXTRA_USER_ID) ?: localUserId
+        peerUserId = intent?.getStringExtra(EXTRA_PEER_ID) ?: peerUserId
+        isOutgoingCall = intent?.getBooleanExtra(EXTRA_IS_OUTGOING, isOutgoingCall) ?: isOutgoingCall
 
         createChannel()
         val notification = buildNotification()
@@ -196,6 +233,11 @@ class ActiveCallService : Service() {
     companion object {
         const val EXTRA_VIDEO = "video"
         const val EXTRA_NAME = "peerName"
+        const val EXTRA_CALL_ID = "callId"
+        const val EXTRA_CONVERSATION_ID = "conversationId"
+        const val EXTRA_USER_ID = "userId"
+        const val EXTRA_PEER_ID = "peerId"
+        const val EXTRA_IS_OUTGOING = "isOutgoing"
         private const val ACTION_END = "app.gagachat.END_ACTIVE_CALL"
         private const val ACTION_TOGGLE_MUTE = "app.gagachat.TOGGLE_ACTIVE_CALL_MUTE"
         private const val CHANNEL = "gaga_active_call"

@@ -75,7 +75,7 @@ class CallConnectionTimeoutTest {
             every { manager.isRoomLocked } returns MutableStateFlow(false)
             every { manager.moderationNotice } returns MutableStateFlow<String?>(null)
             every { signaling.signals } returns MutableSharedFlow()
-            coEvery { manager.connect(any(), any(), any(), any()) } returns true
+            coEvery { manager.connect(any(), any(), any(), any(), any(), any(), any()) } returns true
             val vm = CallViewModel(calls, auth, conversations, friends, manager, signaling, sound, prefs)
             store.put("call", vm)
             vm.prepareIncomingCall("chat", "call", false)

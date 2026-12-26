@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -44,17 +43,10 @@ fun WidgetsShortcutsSettingsScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
         ) {
-            SettingsBanner("Widgets never reveal private messages, balances or sensitive reminders unless you allow it below.")
-            SettingsGroup("WIDGETS") {
-                ToggleRow("Today widget", s.toggle("widgets.today", false), { vm.setToggle("widgets.today", it) }, key = "widgets.today", icon = Icons.Outlined.Widgets)
-                ToggleRow("Upcoming reminders widget", s.toggle("widgets.reminders", false), { vm.setToggle("widgets.reminders", it) }, key = "widgets.reminders")
-                ToggleRow("Task checklist widget", s.toggle("widgets.tasks", false), { vm.setToggle("widgets.tasks", it) }, key = "widgets.tasks")
-            }
+            SettingsBanner("Widgets never reveal private messages or balances unless you allow it below.")
             SettingsGroup("SHORTCUTS") {
                 ToggleRow("Favorite contact shortcut", s.toggle("widgets.favoriteContact", false), { vm.setToggle("widgets.favoriteContact", it) }, key = "widgets.favoriteContact")
                 ToggleRow("New chat shortcut", s.toggle("widgets.newChat", false), { vm.setToggle("widgets.newChat", it) }, key = "widgets.newChat")
-                ToggleRow("Quick expense entry", s.toggle("widgets.quickExpense", false), { vm.setToggle("widgets.quickExpense", it) }, key = "widgets.quickExpense")
-                ToggleRow("Create reminder shortcut", s.toggle("widgets.createReminder", false), { vm.setToggle("widgets.createReminder", it) }, key = "widgets.createReminder")
                 ToggleRow("Quick SOS shortcut", s.toggle("widgets.quickSos", false), { vm.setToggle("widgets.quickSos", it) }, key = "widgets.quickSos")
                 ToggleRow("Pinned Circle shortcut", s.toggle("widgets.pinnedCircle", false), { vm.setToggle("widgets.pinnedCircle", it) }, key = "widgets.pinnedCircle")
                 ToggleRow("Notification quick actions", s.toggle("widgets.notificationActions", true), { vm.setToggle("widgets.notificationActions", it) }, key = "widgets.notificationActions")
@@ -214,16 +206,13 @@ fun PersonalDashboardSettingsScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
                 .padding(bottom = GagaDimens.space32),
         ) {
-            SettingsNote("These preferences shape the whole GaGa experience, not just Today.")
+            SettingsNote("Choose how GaGa opens and how navigation is displayed.")
             SettingsGroup("NAVIGATION") {
-                ChoiceRow("Default opening tab", listOf("Chats", "Today"), s.choice("dashboard.defaultTab", "Chats"), { vm.setChoice("dashboard.defaultTab", it) }, key = "dashboard.defaultTab", icon = Icons.Outlined.Dashboard)
+                ChoiceRow("Default opening tab", listOf("Chats", "Groups", "Calls", "People"), s.choice("dashboard.defaultTab", "Chats").takeIf { it in listOf("Chats", "Groups", "Calls", "People") } ?: "Chats", { vm.setChoice("dashboard.defaultTab", it) }, key = "dashboard.defaultTab", icon = Icons.Outlined.Dashboard)
                 ChoiceRow("View density", listOf("Compact", "Comfortable"), s.choice("dashboard.density", "Comfortable"), { vm.setChoice("dashboard.density", it) }, key = "dashboard.density")
-                ToggleRow("Remember last Today filter", s.toggle("dashboard.rememberFilter", true), { vm.setToggle("dashboard.rememberFilter", it) }, key = "dashboard.rememberFilter")
-                ToggleRow("Show recommended actions", s.toggle("dashboard.recommended", true), { vm.setToggle("dashboard.recommended", it) }, key = "dashboard.recommended")
                 ToggleRow("Personalized welcome summary", s.toggle("dashboard.welcomeSummary", true), { vm.setToggle("dashboard.welcomeSummary", it) }, key = "dashboard.welcomeSummary")
             }
             SettingsGroup("LAYOUT") {
-                InfoRow("Reorder Today cards", "Drag cards to reorder")
                 InfoRow("Pin frequently used features", "Keep favourites within reach")
                 InfoRow("Hide unused modules", "Tidy up your dashboard")
                 InfoRow("Default quick actions", "Choose which actions appear first")

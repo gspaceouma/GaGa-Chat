@@ -36,8 +36,6 @@ import app.gagachat.core.model.Wallet
 import app.gagachat.core.ui.component.GagaQrCode
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.MessengerActionCircle
-import app.gagachat.core.ui.component.MessengerPillButton
-import app.gagachat.core.ui.component.MessengerProgressCard
 import app.gagachat.core.ui.component.MessengerRewardCard
 import app.gagachat.core.ui.component.MessengerSectionCard
 import app.gagachat.core.ui.share.GagaShare
@@ -48,9 +46,6 @@ import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaGreenDeep
 import app.gagachat.core.ui.theme.GagaGreenContainer
 import app.gagachat.core.ui.theme.MessengerTokens
-import app.gagachat.core.ui.theme.WalletSetupStep
-import app.gagachat.core.ui.theme.walletSetupProgress
-import app.gagachat.core.ui.theme.walletSetupSteps
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -86,7 +81,6 @@ fun WalletScreen(
     var showReceive by remember { mutableStateOf(false) }
     var assetSheet by remember { mutableStateOf<AssetInfo?>(null) }
     var receipt by remember { mutableStateOf<CoinActivity?>(null) }
-    var showSetup by remember { mutableStateOf(false) }
 
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
@@ -167,27 +161,7 @@ fun WalletScreen(
                             onSend = onSendCoins,
                             onReceive = { showReceive = true },
                             onAdd = { viewModel.topUp(0) },
-                            onActivity = onActivity,
-                        )
-                    }
-
-                    // "Account Setup n/3": a single, ordered next step instead of
-                    // three competing calls to action. The checklist is derived
-                    // from real account facts only (see walletSetupSteps).
-                    val setupSteps = walletSetupSteps(
-                        identityVerified = false,
-                        hasFunds = wallet.coins > 0L || (wallet.usdBalance?.toBigDecimalOrNull()?.signum() ?: 0) > 0,
-                        hasCard = false,
-                        cardAvailable = WalletFeatureFlags.VIRTUAL_CARD,
-                    )
-                    item {
-                        MessengerProgressCard(
-                            step = walletSetupProgress(setupSteps),
-                            total = setupSteps.size,
-                            title = "Account setup",
-                            subtitle = setupSteps.firstOrNull { it.current }?.title
-                                ?: "Everything is set up",
-                            onClick = { showSetup = true },
+                            showTopUp = WalletFeatureFlags.COIN_TOP_UP,
                         )
                     }
 
@@ -247,11 +221,11 @@ fun WalletScreen(
                                 )
                             }
                             AssetRow(
-                                "$", "US Dollar", "USD · Server balance", usdAmount(wallet.usdBalance), "Read only",
+                                "$", "US Dollar", "USD · Provider integration pending", "Coming soon", "Coming soon",
                             ) {
                                 assetSheet = AssetInfo(
-                                    "$", "US Dollar", "USD · Server balance", usdAmount(wallet.usdBalance), "Read only",
-                                    "This is the USD record held in your GaGa account. It does not confirm bank custody or available withdrawal funds. Deposits, transfers and withdrawals are not connected.",
+                                    "$", "US Dollar", "USD · Provider integration pending", "Coming soon", "Coming soon",
+                                    "Real USD balances, deposits, withdrawals, transfers and payments will be enabled after a supported gateway provider is integrated and settlement, compliance and account checks are complete.",
                                 )
                             }
                             AssetRow(
@@ -277,7 +251,7 @@ fun WalletScreen(
                         item {
                             MessengerSectionCard(
                                 title = "Cards",
-                                subtitle = "No cards available",
+                                subtitle = "Coming soon",
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(vertical = GagaDimens.space8),
@@ -340,7 +314,7 @@ fun WalletScreen(
                                     SoonBadge()
                                 }
                                 Text(
-                                    "Deposits, withdrawals, exchange and external-asset transfers will be enabled after a supported payment provider is connected and verified. No live-money transaction is available yet.",
+                                    "Coming soon: USD transactions, deposits, withdrawals, transfers, exchange, supported digital assets and virtual-card funding. These services require an integrated gateway or issuing provider and completed eligibility, compliance and settlement checks.",
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                             }
@@ -479,21 +453,6 @@ fun WalletScreen(
                 AssetDetailSheet(info = info, onDismiss = { assetSheet = null })
             }
 
-            if (showSetup) {
-                SetupChecklistSheet(
-                    steps = walletSetupSteps(
-                        identityVerified = false,
-                        hasFunds = wallet.coins > 0L || (wallet.usdBalance?.toBigDecimalOrNull()?.signum() ?: 0) > 0,
-                        hasCard = false,
-                        cardAvailable = WalletFeatureFlags.VIRTUAL_CARD,
-                    ),
-                    onDismiss = { showSetup = false },
-                    onContinue = {
-                        showSetup = false
-                        onSendCoins()
-                    },
-                )
-            }
         }
     }
 
@@ -503,91 +462,6 @@ fun WalletScreen(
             onDismiss = { receipt = null },
             onCopy = { clipboard.setText(AnnotatedString(entry.id)) },
         )
-    }
-}
-
-/**
- * "Finish setting up" checklist. Rows are read-only status lines: a completed
- * step shows a filled check, the current step is outlined, and later steps stay
- * muted so the user is never pointed two steps ahead. The single primary action
- * is [onContinue], which routes to the one screen that can advance the current
- * step.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SetupChecklistSheet(
-    steps: List<WalletSetupStep>,
-    onDismiss: () -> Unit,
-    onContinue: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = GagaDimens.space20)
-                .padding(bottom = GagaDimens.space24),
-            verticalArrangement = Arrangement.spacedBy(GagaDimens.space12),
-        ) {
-            Text(
-                text = "Finish setting up",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = "Complete these steps to unlock sending, receiving and cards.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            steps.forEach { step ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
-                ) {
-                    Icon(
-                        imageVector = when {
-                            step.completed -> Icons.Filled.CheckCircle
-                            step.current -> Icons.Outlined.RadioButtonUnchecked
-                            else -> Icons.Outlined.Circle
-                        },
-                        contentDescription = when {
-                            step.completed -> "Completed"
-                            step.current -> "Next step"
-                            else -> "Not started"
-                        },
-                        tint = when {
-                            step.completed -> MaterialTheme.colorScheme.primary
-                            step.current -> MaterialTheme.colorScheme.onSurface
-                            else -> MaterialTheme.colorScheme.outline
-                        },
-                    )
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = step.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (step.current) FontWeight.SemiBold else FontWeight.Normal,
-                            color = if (step.completed || step.current) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                        )
-                        Text(
-                            text = step.subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.height(GagaDimens.space4))
-            MessengerPillButton(
-                text = "Continue",
-                onClick = onContinue,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
 
@@ -638,7 +512,7 @@ private fun QuickActions(
     onSend: () -> Unit,
     onReceive: () -> Unit,
     onAdd: () -> Unit,
-    onActivity: () -> Unit,
+    showTopUp: Boolean,
 ) {
     // Four gradient circles on a floating card, matching the reference wallet
     // layout. Labels stay GaGa's real capabilities (no fake "Swap"/"QR Pay"
@@ -661,18 +535,14 @@ private fun QuickActions(
                 gradientIndex = 1,
                 onClick = onSend,
             )
-            MessengerActionCircle(
-                icon = Icons.Default.Add,
-                label = "Top up",
-                gradientIndex = 2,
-                onClick = onAdd,
-            )
-            MessengerActionCircle(
-                icon = Icons.Outlined.History,
-                label = "Activity",
-                gradientIndex = 3,
-                onClick = onActivity,
-            )
+            if (showTopUp) {
+                MessengerActionCircle(
+                    icon = Icons.Default.Add,
+                    label = "Top up",
+                    gradientIndex = 2,
+                    onClick = onAdd,
+                )
+            }
         }
     }
 }
@@ -685,7 +555,7 @@ private fun SoonBadge() {
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
         Text(
-            "Soon",
+            "Coming soon",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),

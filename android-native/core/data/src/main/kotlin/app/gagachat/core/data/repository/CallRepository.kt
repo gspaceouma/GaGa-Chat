@@ -302,14 +302,13 @@ class DefaultCallRepository @Inject constructor(
     }
 
     /**
-     * Human-readable CALL_EVENT line. The wording is deliberately stable so the
-     * chat bubble can parse the outcome back out of [Message.text]: only a
-     * connected call carries the "\u2022 duration" suffix, so its presence is the
-     * "was answered" signal (P0).
+     * Human-readable CALL_EVENT line. ENDED is the authoritative answered
+     * state: a call can connect and finish in under one second, leaving a
+     * rounded duration of 0ms without becoming a missed or cancelled call.
      */
     private fun callEventText(session: CallSession, status: CallStatus, durationMs: Long?): String {
         val kind = if (session.type == CallType.VIDEO) "video call" else "voice call"
-        val answered = status == CallStatus.ENDED && (durationMs ?: 0L) > 0L
+        val answered = status == CallStatus.ENDED
         return when {
             answered -> {
                 val secs = (durationMs ?: 0L) / 1000

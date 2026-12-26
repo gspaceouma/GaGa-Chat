@@ -83,7 +83,7 @@ object DeepLinkRouter {
         val isVideo = payload.isVideo
         return when (type) {
             "call", "incoming_call" -> {
-                val callId = data["callId"] ?: data["call_id"]
+                val callId = payload.callId
                 if (conversationId != null && !callId.isNullOrBlank()) {
                     CallRoutes.incomingCall(conversationId, callId, isVideo)
                 } else {

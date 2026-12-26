@@ -127,33 +127,18 @@
     "redirects": [
       {
         "source": "/downloads/gaga-latest.apk",
-        "destination": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
+        "destination": "https://play.google.com/apps/testing/gagachat.app",
         "type": 302
       },
       {
         "source": "/downloads/gaga-latest-consolidated.apk",
-        "destination": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
-        "type": 302
-      },
-      {
-        "source": "/downloads/releases/2.9.2/GaGa-2.9.2-release.apk",
-        "destination": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
-        "type": 302
-      },
-      {
-        "source": "/downloads/releases/2.9.1/GaGa-2.9.1-release.apk",
-        "destination": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
-        "type": 302
-      },
-      {
-        "source": "/downloads/releases/2.8.20/GaGa-2.8.20-release.apk",
-        "destination": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
+        "destination": "https://play.google.com/apps/testing/gagachat.app",
         "type": 302
       },
       {
         "source": "/downloads/SHA256SUMS.txt",
-        "destination": "/downloads/releases/2.11.0/SHA256SUMS.txt",
-        "type": 301
+        "destination": "/download",
+        "type": 302
       }
     ],
     "rewrites": [

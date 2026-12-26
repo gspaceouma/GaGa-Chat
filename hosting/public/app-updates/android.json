@@ -1,22 +1,19 @@
 {
   "schemaVersion": 1,
   "packageName": "gagachat.app",
-  "latestVersionCode": 91,
-  "latestVersionName": "2.11.0",
+  "latestVersionCode": 96,
+  "latestVersionName": "2.11.5",
   "minimumSupportedVersionCode": 0,
-  "publishedAt": "2026-12-08T18:28:23+00:00",
-  "releaseNotes": "GaGa 2.11.0 production release: Retry synchronization now queues a fresh durable WorkManager sync attempt with network constraints. Firebase google-services.json is generated from verified public configuration, preventing disabled Google Sign-In OAuth client IDs from leaking into the build. Settings copy and changelog refreshed.",
+  "publishedAt": "2026-12-26T02:45:00+00:00",
+  "releaseNotes": "GaGa Chat 2.11.5 (Build 96) is in Google Play closed testing. Enroll through the official testing page to install from Google Play. The public direct-APK channel is retired; no older APK is offered by the website.",
   "channels": {
     "apk": {
-      "versionCode": 91,
-      "url": "https://github.com/gspaceouma/GaGa-Chat/releases/download/android-2.11.0-build91/GaGa-2.11.0-release.apk",
-      "sha256": "9b4bad4e36263efbd202a534a56d544468576b6bfd70bf836961837e7320758f",
-      "signingCertSha256": "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
-      "sizeBytes": 52539788
-    },
-    "play": {
       "versionCode": 0,
       "url": "https://gagachat.app/download"
+    },
+    "play": {
+      "versionCode": 96,
+      "url": "https://play.google.com/apps/testing/gagachat.app"
     }
   }
 }

@@ -15,7 +15,7 @@ internal data class PushPayload(
 ) {
     companion object {
         fun from(data: Map<String, String>): PushPayload {
-            val type = data["type"]?.trim()?.takeIf(String::isNotEmpty)
+            val type = data["type"]?.trim()?.lowercase()?.takeIf(String::isNotEmpty)
             val conversationId = firstNonBlank(
                 data["conversationId"],
                 data["conversation_id"],
@@ -24,10 +24,10 @@ internal data class PushPayload(
             )
             val callId = firstNonBlank(data["callId"], data["call_id"])
             val callerName = firstNonBlank(data["callerName"], data["caller_name"])
-            val isVideo = data["callType"].equals("video", ignoreCase = true) ||
-                data["call_type"].equals("video", ignoreCase = true) ||
-                data["is_video"].equals("true", ignoreCase = true)
-            val isGroup = data["isGroup"].equals("true", ignoreCase = true) ||
+            val isVideo = data["callType"].isVideoValue() ||
+                data["call_type"].isVideoValue() ||
+                data["is_video"].isTrueValue()
+            val isGroup = data["isGroup"].isTrueValue() ||
                 type == "group" || type == "group_message"
 
             return PushPayload(
@@ -39,6 +39,10 @@ internal data class PushPayload(
                 isGroup = isGroup,
             )
         }
+
+        private fun String?.isVideoValue(): Boolean = this?.trim().equals("video", ignoreCase = true)
+
+        private fun String?.isTrueValue(): Boolean = this?.trim().equals("true", ignoreCase = true)
 
         private fun firstNonBlank(vararg values: String?): String? =
             values.firstOrNull { !it.isNullOrBlank() }?.trim()

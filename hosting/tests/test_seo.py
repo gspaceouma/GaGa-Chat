@@ -202,7 +202,8 @@ class SeoSourceChecks(unittest.TestCase):
                     "https://github.com/gspaceouma/GaGa-Chat"):
             self.assertIn(url, html)
         self.assertIn("Official GaGa Chat links", html)
-        self.assertNotIn("play.google.com", html)
+        self.assertIn("Join closed testing", html)
+        self.assertIn("https://play.google.com/apps/testing/gagachat.app", html)
 
 
     def test_download_metadata_uses_messaging_and_calling_positioning(self) -> None:
@@ -255,7 +256,7 @@ class SeoSourceChecks(unittest.TestCase):
                 self.assertNotIn("2.8.20", html)
                 self.assertNotIn("2.10.0", html)
                 app = app_node(read_head(name))
-                self.assertEqual(app["softwareVersion"], "2.11.0")
+                self.assertEqual(app["softwareVersion"], "2.11.5")
                 organization = next(
                     n for n in graph_nodes(read_head(name))
                     if n.get("@type") == "Organization"
@@ -272,29 +273,27 @@ class SeoSourceChecks(unittest.TestCase):
             (PUBLIC / "app-updates" / "android.json").read_text(encoding="utf-8")
         )
         html = (PUBLIC / "download.html").read_text(encoding="utf-8")
+        # The in-app APK channel remains pinned for legacy sideload installs,
+        # but the public website no longer exposes its old binary or checksum.
         self.assertEqual(manifest["latestVersionName"], "2.11.0")
         self.assertEqual(manifest["latestVersionCode"], 91)
         self.assertEqual(manifest["channels"]["apk"]["versionCode"], 91)
-        self.assertEqual(manifest["channels"]["apk"]["sizeBytes"], 52539788)
-        self.assertEqual(
-            manifest["channels"]["apk"]["url"],
-            "https://github.com/gspaceouma/GaGa-Chat/releases/download/"
-            "android-2.11.0-build91/GaGa-2.11.0-release.apk",
-        )
-        self.assertIn(manifest["channels"]["apk"]["sha256"], html)
-        self.assertIn("Version 2.11.0 (build 91)", html)
-        self.assertIn("52.5 MB", html)
         self.assertEqual(manifest["channels"]["play"]["url"], SITE + "/download")
-        sums = (PUBLIC / "downloads" / "releases" / "2.11.0" / "SHA256SUMS.txt").read_text(encoding="utf-8")
-        self.assertIn(manifest["channels"]["apk"]["sha256"], sums)
-        self.assertIn("GaGa-2.11.0-release.apk", sums)
+        self.assertIn("GaGa Chat 2.11.5", html)
+        self.assertIn("Build 96", html)
+        self.assertIn("https://play.google.com/apps/testing/gagachat.app", html)
+        self.assertNotIn(manifest["channels"]["apk"]["sha256"], html)
+        self.assertNotIn("Download APK", html)
         for config in (BASE / "firebase.json", BASE.parent / "firebase.json"):
             document = json.loads(config.read_text(encoding="utf-8"))
             redirects = {row["source"]: row["destination"]
                          for row in document["hosting"]["redirects"]}
-            self.assertEqual(redirects["/downloads/SHA256SUMS.txt"],
-                             "/downloads/releases/2.11.0/SHA256SUMS.txt")
-            self.assertIn("android-2.11.0-build91", redirects["/downloads/gaga-latest.apk"])
+            self.assertEqual(redirects["/downloads/gaga-latest.apk"],
+                             "https://play.google.com/apps/testing/gagachat.app")
+            self.assertEqual(redirects["/downloads/gaga-latest-consolidated.apk"],
+                             "https://play.google.com/apps/testing/gagachat.app")
+            self.assertEqual(redirects["/downloads/SHA256SUMS.txt"], "/download")
+            self.assertFalse(any("/downloads/releases/" in source for source in redirects))
 
     def test_manifest_and_robots_advertise_only_official_domain(self) -> None:
         robots = (PUBLIC / "robots.txt").read_text(encoding="utf-8")
